@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8"><title>Rundgang aus Laserscan und OSM</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:#0f1114;color:#eceef1;font:14px system-ui,"Segoe UI",sans-serif;overflow:hidden}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -20,6 +20,27 @@ label{display:block;margin:7px 0 2px;color:#aab}input[type=range]{width:100%}
 .sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 #hud div{margin:2px 0}#hud b{color:#fff}.dim{color:#8a93a0}
 h1{font-size:15px;margin:0 0 8px}
+#mTog,#mLeg,#mbar,.onlyM{display:none}
+/* ---- Handy: nur bei schmalem Fenster oder Querformat auf Touchgeräten; Desktop bleibt unverändert ---- */
+@media (max-width:720px),(pointer:coarse) and (max-height:520px){
+ .onlyD{display:none}.onlyM{display:inline}
+ #mTog,#mLeg{display:block;position:fixed;top:8px;z-index:30;background:rgba(15,17,20,.82);border:1px solid #2c323b;padding:9px 13px;font-size:14px}
+ #mTog{right:8px}#mLeg{left:8px}
+ #ctl{z-index:20;top:52px;left:8px;right:8px;width:auto;max-height:calc(100% - 52px - 104px - env(safe-area-inset-bottom))}
+ #ctl.mhide{display:none}
+ #leg{display:none;z-index:20;top:52px;left:8px;right:8px;max-width:none;max-height:calc(100% - 52px - 104px - env(safe-area-inset-bottom));overflow:auto}
+ #leg.mshow{display:block}
+ button{padding:11px 14px}
+ input[type=checkbox]{width:22px;height:22px;flex:0 0 auto}
+ input[type=range]{height:30px}
+ #hud{left:8px;right:8px;min-width:0;bottom:calc(104px + env(safe-area-inset-bottom));font-size:13px;z-index:10;padding:7px 10px}
+ #hud:not(.mopen) div:nth-child(n+3){display:none}
+ #mbar.on{display:flex;flex-direction:column;gap:6px;position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:25;background:rgba(15,17,20,.86);border:1px solid #2c323b;border-radius:10px;padding:8px 10px}
+ #mbar .row{display:flex;gap:8px}#mbar .row button{flex:1}
+ #mbar input[type=range]{margin:0}
+ .gbtns{flex-wrap:wrap;justify-content:center}
+ #galBox{padding:12px}
+}
 </style></head><body>
 <canvas id="c"></canvas>
 <div class="panel" id="leg">
@@ -64,15 +85,17 @@ h1{font-size:15px;margin:0 0 8px}
  <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="galOn" checked> 🖼 Galerie: Fotorahmen zeigen</label>
  <div style="display:flex;gap:6px;margin-top:6px"><label class="btnlike" style="flex:1;text-align:center;cursor:pointer;background:#2c323b;border-radius:8px;padding:8px 6px;margin:0;font-size:13px">Fotos wählen …<input id="galFile" type="file" accept="image/*" multiple style="display:none"></label><button id="galClear" class="sec" style="flex:0 0 auto">Leeren</button></div>
  <div class="dim" id="galInfo" style="font-size:12px;margin-top:4px">Fotos auswählen oder ins Fenster ziehen. Position: GPS im Foto, sonst Aufnahmezeit ↔ GPX-Zeit. Klick auf Rahmen = groß.</div>
- <div class="dim" style="margin-top:8px;font-size:12px">Mit der Maus ziehen: umsehen. Doppelklick: Blick zurücksetzen. Nur Chrome/Edge getestet.</div>
+ <div class="dim" style="margin-top:8px;font-size:12px"><span class="onlyD">Mit der Maus ziehen: umsehen. Doppelklick: Blick zurücksetzen. Nur Chrome/Edge getestet.</span><span class="onlyM">Mit dem Finger ziehen: umsehen. ☰ Menü ein-/ausblenden, Tipp auf die Infotafel: mehr Angaben.</span></div>
 </div>
 <div class="panel" id="hud" style="display:none"></div>
+<button id="mTog" type="button">☰ Menü</button><button id="mLeg" type="button" class="sec">ⓘ Legende</button>
+<div class="panel" id="mbar"><div class="row"><button id="mPlay" type="button">▶ Gehen</button><button id="mView" type="button" class="sec">👁 Augenhöhe</button></div><input id="mTl" type="range" min="0" max="1000" value="0"></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js"></script>
 <div id="galBox" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(8,10,14,.88);align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:20px">
  <div style="background:#e9dfc8;padding:16px;border-radius:4px;box-shadow:0 12px 50px rgba(0,0,0,.7),inset 0 0 0 3px #b9a982;max-width:92vw;max-height:78vh;display:flex"><img id="galImg" alt="" style="display:block;max-width:calc(92vw - 32px);max-height:calc(78vh - 32px);object-fit:contain;border:3px solid #6b5a3e;background:#222"></div>
  <div id="galCap" style="color:#dfe5ee;font-size:14px;text-align:center"></div>
- <div style="display:flex;gap:8px"><button id="galPrev" class="sec">‹ Zurück</button><button id="galGo" class="sec">Zum Foto springen</button><button id="galNext" class="sec">Weiter ›</button><button id="galClose">Schließen ✕</button></div>
+ <div class="gbtns" style="display:flex;gap:8px"><button id="galPrev" class="sec">‹ Zurück</button><button id="galGo" class="sec">Zum Foto springen</button><button id="galNext" class="sec">Weiter ›</button><button id="galClose">Schließen ✕</button></div>
 </div>
 <script>
 'use strict';
@@ -1441,6 +1464,22 @@ addEventListener('keydown',e=>{if($('galBox').style.display!=='flex')return;if(e
 cv.addEventListener('dragover',e=>{if([...(e.dataTransfer.types||[])].includes('Files'))e.preventDefault()});
 cv.addEventListener('drop',e=>{const fs=[...e.dataTransfer.files].filter(f=>/^image\//.test(f.type));if(fs.length){e.preventDefault();galAdd(fs)}});
 
+/* ---------- Handy-Bedienung ---------- */
+(()=>{const mq=matchMedia('(max-width:720px),(pointer:coarse) and (max-height:520px)');
+ const ctl=$('ctl'),leg=$('leg'),bar=$('mbar'),hud=$('hud');let drag=false,wasDis=true;
+ $('mTog').onclick=()=>{ctl.classList.toggle('mhide');leg.classList.remove('mshow')};
+ $('mLeg').onclick=()=>{leg.classList.toggle('mshow');if(leg.classList.contains('mshow'))ctl.classList.add('mhide')};
+ hud.addEventListener('click',()=>hud.classList.toggle('mopen'));
+ $('mPlay').onclick=()=>$('play').click();
+ $('mView').onclick=()=>$('view').click();
+ const mt=$('mTl');mt.onpointerdown=()=>{drag=true};mt.onpointerup=mt.onpointercancel=()=>{drag=false};
+ mt.oninput=()=>{$('tl').value=mt.value;$('tl').oninput&&$('tl').oninput()};
+ setInterval(()=>{const dis=$('play').disabled;
+  $('mPlay').textContent=$('play').textContent;$('mView').textContent=$('view').textContent.replace('Ansicht: ','👁 ');
+  if(!drag)mt.value=$('tl').value;
+  bar.classList.toggle('on',!dis);
+  if(wasDis&&!dis&&mq.matches)ctl.classList.add('mhide');
+  wasDis=dis},250)})();
 window.__loadGPX=loadText;window.__build=buildWorld;
 if(window.THREE&&window.GeoTIFF)initThree();else msg('Bibliotheken konnten nicht geladen werden (Internet?).');
 </script>
