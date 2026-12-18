@@ -1,0 +1,43 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+The repo holds two separate single-file browser apps for GPX tracks recorded in Austria. Each one is a self-contained HTML file with inline CSS and JS. The UI and all user-facing strings are in German. There is no build step, no package.json, no tests and no linter. Libraries load from CDNs via `<script>` tags. The code is written in a dense, minified-looking style: short names, many statements per line, a `$` helper for `getElementById`. Keep edits in that style rather than reformatting whole files.
+
+- **`index.html` – "GPX-Flug → Video (9:16)"**: turns a GPX file into an animated 3D camera flight and exports it as an MP4 at 540×960 (`W`,`H`).
+- **`Rundgang.html` – "Rundgang aus Laserscan und OSM"**: builds a walkable 3D world along the track from Austrian airborne laser scan (ALS) elevation data plus OSM features, rendered with Three.js.
+
+To run either app, open the file in Chrome or Edge, or serve the folder with any static server (e.g. `python3 -m http.server`). You need internet access for the CDNs and data sources. MP4 export requires WebCodecs (`VideoEncoder`), so it only works in Chromium-based browsers.
+
+## index.html architecture
+
+- **Map**: MapLibre GL 4.7.1. It is created with `interactive:false` and `preserveDrawingBuffer:true` so frames can be captured. Sources are the basemap.at orthophoto (`ORTHO`, restricted to Austria's bounds), AWS Terrarium DEM tiles for terrain, and GeoJSON sources `full`/`prog`/`head` for the full track, the progress line and the current position.
+- **Track pipeline**: `parseGPX` → optional `collapsePauses` (the "merge" checkbox) → a `track` object with per-point arrays (`clon`,`clat`,`bear`, …). The camera interpolates over a fractional index using `at()` and `atBear()`.
+- **Timeline**: `phases()` splits the duration into intro (overview) → follow flight → outro. `stateAt(t)` mixes `overviewCam()` and `followCam(f)`. `buildWarp()` builds a time-warp curve (looked up with `warpP`) that slows the camera at climbs, curves and summits.
+- **Overlay**: a separate `#hud` canvas holds the HUD via `drawHUD`, an optional procedural avatar (`drawAvatar`, activity guessed by `detectKind`, with a photo face crop), and a snow effect (`drawSnow`, `applyWinter`).
+- **Playback vs. export**: `tick()` drives live playback with requestAnimationFrame. `exportVideo()` steps frame by frame instead: `renderAt(t)` → `settle()` waits for map idle and tile loading → composites map + HUD → `VideoEncoder` → `Mp4Muxer`. `pickEnc` finds a supported codec config. Global flags `playing` and `exporting` gate most UI handlers.
+
+## Rundgang.html architecture
+
+- **Coordinates**: EPSG:3035 (LAEA Europe). Conversion uses the hand-written `laea` and `laeaInv`.
+- **Elevation**: DTM and DSM GeoTIFFs are read straight from `data.bev.gv.at` with geotiff.js. Tiles are 50 km and chosen by date (`tiffFor`, `readBlockNet`). Vegetation height is DSM minus DTM, and it drives tree and building detection (`detectTrees`, `detectLidarBuildings`).
+- **OSM**: Overpass queries rotate through several mirrors (`overpassNet`). Results are cached in `localStorage` under keys `osm:*` for 7 days. `classify(tags)` maps tags to world features.
+- **World build**: `buildWorld()` creates a grid strip along the track. The slider settings are strip width and cell size. Ground color can come from orthophoto tiles. Geometry for trees, cars, rocks and so on is procedural, merged via `mergeNI`, and textured with canvas textures (`mkTex`).
+- **Data pack**: all data access goes through cached wrappers (`readBlock`, `overpass`, `getTile`) that check `PK` (the loaded pack) before the network and record every fetch in `PK.rec`. `packSave` and `packLoad` write and read one gzip-compressed (CompressionStream) file containing the DEM blocks, OSM JSON, tiles and the GPX. That makes it possible to rebuild a scene offline. New data sources should use the same wrapper pattern so they end up in the pack.
+
+## Notes
+
+- Both files duplicate some helpers (`msg`, `parseGPX`, `collapsePauses`, `loadFile`, `ORTHO`). There is no shared module, so a fix in one file may be needed in the other too.
+- In this dev environment the Playwright MCP browser's WebGL runs on a virtual VMware GPU (ANGLE on SVGA3D), so rendering in automated tests is slow. That is not a real-device performance signal.
+- Commits so far are GitHub web uploads ("Add files via upload").
+
+## Working rules
+
+- Only publicly available data sources. Coverage is Austria only.
+- Targets are desktop Chrome and Chrome on a Pixel 9 Pro. Hosting is via GitHub Pages, and HTTPS is required on mobile.
+- Testing: serve the repo with `python3 -m http.server 8000`. Open both apps through the Playwright MCP server, once at desktop size and once in Pixel 9 Pro emulation. Take screenshots, check the console for errors, and report findings before changing code.
+- Git: never push without the user's explicit OK. Work on a separate branch for each change, with small commits.
+- Scratch and test scripts never go into the repo. Use `/tmp`.
+- No API keys, tokens or other secrets in code or commits.
