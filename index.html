@@ -14,6 +14,7 @@ body{margin:0;background:#0f1114;color:#eceef1;font:14px system-ui,"Segoe UI",sa
 #hud{position:absolute;left:0;top:0;width:540px;height:960px;pointer-events:none}
 #cover{position:absolute;inset:0;z-index:5;background:#0f1114;border-radius:6px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
 #cover.on{display:flex}
+#tapIc{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:32px;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .6s;z-index:4}#tapIc.on{opacity:1;transition:none}#stageWrap{cursor:pointer}
 #cover .sp{width:46px;height:46px;border-radius:50%;border:4px solid #272c34;border-top-color:#e8392d;animation:spin 1s linear infinite}
 #cover .pb{width:70%;height:8px;background:#272c34;border-radius:4px;overflow:hidden}#cover .pb i{display:block;height:100%;width:0;background:#e8392d}
 #cover b{font-size:18px}#cover small{color:#8a93a0}
@@ -39,7 +40,7 @@ small{color:#8a93a0}
 .val{float:right;color:#fff}
 </style></head><body>
 <div id="app">
- <div id="stageWrap"><div id="stage"><div id="map"></div><canvas id="hud" width="1080" height="1920"></canvas></div><div id="cover"><div class="sp"></div><b id="cvT">Karte wird geladen</b><div class="pb"><i id="cvB"></i></div><small id="cvS"></small></div></div>
+ <div id="stageWrap"><div id="stage"><div id="map"></div><canvas id="hud" width="1080" height="1920"></canvas></div><div id="tapIc"></div><div id="cover"><div class="sp"></div><b id="cvT">Karte wird geladen</b><div class="pb"><i id="cvB"></i></div><small id="cvS"></small></div></div>
  <div id="panel">
   <h1>GPX-Flug → Video (9:16)</h1>
   <div id="msg"></div>
@@ -47,6 +48,14 @@ small{color:#8a93a0}
    <div id="drop">GPX-Datei hierher ziehen<br>oder klicken zum Auswählen</div>
    <input id="file" type="file" accept=".gpx,application/gpx+xml,text/xml" hidden>
    <label>Titel im Video</label><input id="title" type="text" value="">
+  </div>
+  <div class="card">
+   <div style="display:flex;gap:8px">
+    <button id="play" disabled>▶ Abspielen</button>
+    <button id="rewind" class="sec" disabled>⏮</button>
+   </div>
+   <input id="tl" type="range" min="0" max="1000" value="0" style="margin-top:10px" disabled>
+   <small id="bgInfo" style="display:block;margin-top:4px"></small>
   </div>
   <div class="card">
    <label>Dauer <span class="val" id="vDur">30 s</span></label><input id="dur" type="range" min="15" max="180" value="30">
@@ -73,14 +82,6 @@ small{color:#8a93a0}
   <div class="card">
    <label style="display:flex;gap:6px;align-items:center;margin-top:0"><input type="checkbox" id="snow"> Schnee (Schneefall + Winter-Look)</label>
    <small>Kein echter Schnee: Schneefall im Bild und eine aufgehellte, bläuliche Karte.</small>
-  </div>
-  <div class="card">
-   <div style="display:flex;gap:8px">
-    <button id="play" disabled>▶ Abspielen</button>
-    <button id="rewind" class="sec" disabled>⏮</button>
-   </div>
-   <input id="tl" type="range" min="0" max="1000" value="0" style="margin-top:10px" disabled>
-   <small id="bgInfo" style="display:block;margin-top:4px"></small>
   </div>
   <div class="card">
    <label style="margin:0 0 8px">Encoder <select id="encsel" style="float:right;background:#0f1114;color:#fff;border:1px solid #333a44;border-radius:6px;padding:4px"><option value="sw" selected>Software (genaue Datenrate)</option><option value="hw">Grafikkarte (schnell, ungenau)</option></select></label>
@@ -322,7 +323,6 @@ function loadText(text,fname,keepDur){
  map.getSource('full').setData({type:'Feature',geometry:{type:'LineString',coordinates:tr.coords},properties:{}});
  setUIEnabled(true);playing=false;$('play').textContent='▶ Abspielen';renderAt(0);bgPreload();
 
- msg('Track geladen. Satellitenkacheln laden beim ersten Abspielen nach.',true);setTimeout(()=>{if($('msg').className==='info')msg('')},4000);
 }
 $('merge').addEventListener('change',()=>{if(lastText&&!exporting)loadText(lastText,lastName,true)});
 if(location.protocol==='content:')setTimeout(()=>{if(!window.__bannerShown){window.__bannerShown=1;msg('Hinweis: Die Seite läuft über content:// (Download/Drive). Auf Handys fehlen dann Linien und Gelände. Öffne sie stattdessen über die https-Adresse (z. B. GitHub Pages).',true)}},1200);
@@ -574,6 +574,8 @@ function tick(now){if(!playing)return;const dt=Math.min(0.1,(now-lastNow)/1000);
 $('play').onclick=async()=>{if(!track||exporting)return;if(playing){playing=false;$('play').textContent='▶ Abspielen';return}
  if(preKey!==curKey()){if(bgKey===curKey()){preKey=bgKey;try{$('stageWrap').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}}else{bgStop();const ok=await preload();$('play').textContent='▶ Abspielen';if(!ok)return}}
  if(curT>=phases().D-0.01)renderAt(0);PS.f=0;PS.slow=0;PS.busy=0;PS.ras=0;PS.geo=0;PS.t0=performance.now();playing=true;$('play').textContent='❚❚ Pause';lastNow=performance.now();requestAnimationFrame(tick)};
+/* Tippen/Klicken auf die Vorschau: ohne Track Datei wählen, sonst Abspielen/Pause */
+$('stageWrap').addEventListener('click',async e=>{if(exporting||$('cover').classList.contains('on'))return;if(!track){$('file').click();return}if($('play').disabled)return;await $('play').onclick();const ic=$('tapIc');ic.textContent=playing?'❚❚':'▶';ic.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>ic.classList.remove('on')))});
 $('rewind').onclick=()=>{playing=false;$('play').textContent='▶ Abspielen';renderAt(0)};
 $('tl').oninput=()=>{playing=false;$('play').textContent='▶ Abspielen';renderAt($('tl').value/1000*phases().D)};
 const bind=(id,out,fmt)=>$(id).addEventListener('input',()=>{$(out).textContent=fmt($(id).value);if(id==='exag'&&map)map.setTerrain({source:'dem',exaggeration:+$(id).value});if(track&&!playing&&!exporting)renderAt(id==='dur'?Math.min(curT,+$(id).value):curT)});
