@@ -76,11 +76,11 @@ small{color:#8a93a0}
     <label>Aktivität <span class="val" id="avDet" style="font-size:12px"></span></label><select id="avKind"><option value="auto">Automatisch erkennen</option><option value="hike">Wandern</option><option value="run">Laufen</option><option value="bike">Radfahren</option><option value="ski">Skifahren</option><option value="dog">Gassi gehen</option></select>
     <label>Kopfbedeckung</label><select id="avGear" style="width:100%"><option value="auto">Automatisch (je Aktivität)</option><option value="cap">Kappe</option><option value="band">Stirnband</option><option value="helmet">Helm</option><option value="beanie">Mütze</option><option value="none">Keine</option></select>
     <div style="display:flex;gap:10px;align-items:center;margin-top:8px"><canvas id="avPrev" width="160" height="160" style="width:96px;height:96px;border-radius:50%;background:#0f1114;border:1px solid #333a44;touch-action:none"></canvas>
-     <div style="flex:1"><button class="sec" id="avPick" style="padding:7px 10px">Gesichtsfoto wählen</button> <button class="sec" id="avClear" style="padding:7px 10px">Entfernen</button><br><small>Das Foto bleibt auf deinem Gerät.</small></div></div>
+     <div style="flex:1"><button class="sec" id="avPick" style="padding:7px 10px">Gesichtsfoto wählen</button> <button class="sec" id="avClear" style="padding:7px 10px">Entfernen</button><br><small>Das Foto bleibt auf deinem Gerät.</small><br><small id="avFace"></small></div></div>
     <label id="avRemL" style="display:none;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="avRem"> Foto auf diesem Gerät merken (nur in diesem Browser gespeichert)</label>
     <input id="avFile" type="file" accept="image/*" hidden>
     <div id="avPhotoOpts" style="display:none">
-    <small style="display:block;margin-top:6px">Ausschnitt: im Kreis ziehen, zoomen mit zwei Fingern oder Mausrad.</small>
+    <small style="display:block;margin-top:6px">Ausschnitt: im Oval ziehen, zoomen mit zwei Fingern oder Mausrad.</small>
     <label>Foto-Zoom <span class="val" id="vAvZ">1.0×</span></label><input id="avZ" type="range" min="100" max="600" value="100">
     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="avMouth"> Mund animieren (gezeichneter Mund über dem Foto)</label>
     <div id="avMouthOpts" style="display:none">
@@ -433,6 +433,27 @@ function avSave(){if(avRestoring||!AV.img||!$('avRem').checked)return;clearTimeo
  await avDBdo(o=>o.put({blob:AV.blob,cx:AV.cx,cy:AV.cy,z:+$('avZ').value,mouth:$('avMouth').checked,m:+$('avM').value,mx:+$('avMX').value,ms:+$('avMS').value,s:+$('avS').value,g:$('avGear').value},'photo'))}
  catch(e){msg('Das Foto konnte nicht gespeichert werden ('+(e&&e.message||e)+').',true)}},400)}
 const avForget=()=>{clearTimeout(avSaveT);return avDBdo(o=>o.delete('photo')).catch(()=>{})};
+/* Gesichtserkennung lokal mit pico.js (lib/, MIT, siehe lib/LICENSE-pico.txt); wird erst beim ersten Foto geladen */
+let picoP=null;
+function picoLoad(){return picoP||(picoP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='lib/pico.js';sc.onload=ok;sc.onerror=()=>no(new Error('pico.js'));document.head.appendChild(sc)})
+ .then(()=>fetch('lib/facefinder')).then(r=>{if(!r.ok)throw new Error('facefinder');return r.arrayBuffer()}).then(b=>pico.unpack_cascade(new Int8Array(b))).catch(e=>{picoP=null;throw e}))}
+async function findFace(src){const cls=await picoLoad();let best=null;
+ for(const ms of[640,1024]){const k=Math.min(1,ms/Math.max(src.width,src.height)),w=Math.round(src.width*k),h=Math.round(src.height*k),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data,g=new Uint8Array(w*h);for(let i=0;i<w*h;i++)g[i]=(2*d[i*4]+7*d[i*4+1]+d[i*4+2])/10;
+  let ds=pico.run_cascade({pixels:g,nrows:h,ncols:w,ldim:w},cls,{shiftfactor:0.1,minsize:Math.max(20,Math.min(w,h)*0.06),maxsize:Math.min(w,h),scalefactor:1.1});
+  /* Wertung ≥ 5 (Empfehlung des Autors); bei mehreren das größte und deutlichste */
+  for(const q of pico.cluster_detections(ds,0.2))if(q[3]>=5&&(!best||q[3]*q[2]>best.q*best.s*k))best={x:q[1]/k,y:q[0]/k,s:q[2]/k,q:q[3]};
+  if(best)break}
+ return best}
+/* Ausschnitt aufs Gesicht: Quadrat 1,6 × Gesichtsgröße, leicht nach oben (Haaransatz); Mund aufs Gesicht legen */
+async function avAutoFace(){const im=AV.img,st=$('avFace');st.textContent='Suche Gesicht …';let f=null;
+ try{f=await findFace(im)}catch(e){st.textContent='Gesichtserkennung nicht verfügbar – bitte Ausschnitt im Oval selbst wählen.';return}
+ if(AV.img!==im)return;
+ if(!f){st.textContent='Kein Gesicht erkannt – bitte Ausschnitt im Oval selbst wählen.';return}
+ const z=Math.min(6,Math.max(1,Math.min(im.width,im.height)/(1.6*f.s)));$('avZ').value=Math.round(z*100);$('vAvZ').textContent=z.toFixed(1)+'×';
+ AV.cx=f.x;AV.cy=f.y-0.08*f.s;avMakeCrop();
+ const half=Math.min(im.width,im.height)/z/2;$('avM').value=Math.round(Math.min(40,Math.max(-60,((f.y+0.32*f.s-AV.cy)/half-0.5)*100)));$('avMX').value=Math.round(Math.min(50,Math.max(-50,(f.x-AV.cx)/half*100)));/* Mundbreite ≈ 40 % der Gesichtsgröße */$('avMS').value=65;$('vAvMS').textContent='65 %';
+ avPreview();avRedraw();avSave();st.textContent='Gesicht erkannt – Ausschnitt automatisch gesetzt. Feinjustieren im Oval möglich.'}
 function avSetImg(src){/* große Fotos verkleinern: spart Speicher, Ausschnitt bleibt scharf genug */const k=Math.min(1,2048/Math.max(src.width,src.height));if(k>=1)return src;const c=document.createElement('canvas');c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c}
 /* Ausschnitt direkt in der runden Vorschau: ziehen = verschieben, zwei Finger/Mausrad = zoomen */
 {const cv=$('avPrev'),pts=new Map();let last=null;
@@ -447,8 +468,8 @@ $('avatar').addEventListener('change',()=>{$('avBox').style.display=$('avatar').
 $('avKind').addEventListener('change',()=>{if(track&&!playing&&!exporting)renderAt(curT)});
 $('avGear').addEventListener('change',()=>{avRedraw();avSave()});
 $('avPick').onclick=()=>$('avFile').click();
-$('avFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{AV.img=avSetImg(im);AV.blob=null;AV.cx=AV.img.width/2;AV.cy=AV.img.height/2;$('avZ').value=100;$('vAvZ').textContent='1.0×';avMakeCrop();avOpts();URL.revokeObjectURL(u);if(track&&!playing&&!exporting)renderAt(curT)};im.onerror=()=>msg('Das Foto konnte nicht gelesen werden.');im.src=u};
-$('avClear').onclick=()=>{AV.img=null;AV.crop=null;AV.blob=null;$('avRem').checked=false;avForget();$('avFile').value='';avMakeCrop();avOpts();if(track&&!playing&&!exporting)renderAt(curT)};
+$('avFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{AV.img=avSetImg(im);AV.blob=null;AV.cx=AV.img.width/2;AV.cy=AV.img.height/2;$('avZ').value=100;$('vAvZ').textContent='1.0×';$('avM').value=0;$('avMX').value=0;$('avMS').value=100;$('vAvMS').textContent='100 %';avMakeCrop();avOpts();avAutoFace();URL.revokeObjectURL(u);if(track&&!playing&&!exporting)renderAt(curT)};im.onerror=()=>msg('Das Foto konnte nicht gelesen werden.');im.src=u};
+$('avClear').onclick=()=>{AV.img=null;AV.crop=null;AV.blob=null;$('avFace').textContent='';$('avRem').checked=false;avForget();$('avFile').value='';avMakeCrop();avOpts();if(track&&!playing&&!exporting)renderAt(curT)};
 for(const id of['avM','avMX','avMS'])$(id).addEventListener('input',()=>{$('vAvMS').textContent=$('avMS').value+' %';avPreview();avRedraw();avSave()});
 $('avMouth').addEventListener('change',()=>{avOpts();avPreview();avRedraw();avSave()});
 $('avRem').addEventListener('change',()=>{if($('avRem').checked)avSave();else avForget()});

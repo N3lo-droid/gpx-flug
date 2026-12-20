@@ -29,6 +29,7 @@ To run either app, open the file in Chrome or Edge, or serve the folder with any
 
 ## Notes
 
+- index.html also uses `start.webp` (start screen) and, only after a face photo is chosen, `lib/pico.js` + `lib/facefinder` for local face detection (MIT, sources in `lib/LICENSE-pico.txt`). No external service is involved.
 - Both files duplicate some helpers (`msg`, `parseGPX`, `collapsePauses`, `loadFile`, `ORTHO`). There is no shared module, so a fix in one file may be needed in the other too.
 - In this dev environment the Playwright MCP browser's WebGL runs on a virtual VMware GPU (ANGLE on SVGA3D), so rendering in automated tests is slow. That is not a real-device performance signal.
 - Commits so far are GitHub web uploads ("Add files via upload").
