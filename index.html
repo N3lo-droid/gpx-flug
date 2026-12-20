@@ -29,6 +29,8 @@ h1{font-size:18px;margin:0 0 10px}
 label{display:block;margin:8px 0 2px;color:#aab}
 input[type=text]{width:100%;padding:7px;border-radius:6px;border:1px solid #333a44;background:#0f1114;color:#fff;font:inherit}
 input[type=range]{width:100%}
+select{font:inherit;font-size:13px;background:#0f1114;color:#fff;border:1px solid #333a44;border-radius:6px;padding:5px 6px}#avKind{width:100%}
+label.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}label.row select{width:calc(100% - 100px);flex:none}
 button{font:inherit;padding:9px 14px;border-radius:7px;border:0;background:#e8392d;color:#fff;cursor:pointer}
 button.sec{background:#2b313a} button:disabled{opacity:.4;cursor:default}
 #drop{border:2px dashed #3a4350;border-radius:10px;padding:18px;text-align:center;cursor:pointer;color:#aab}
@@ -86,8 +88,8 @@ small{color:#8a93a0}
    <small>Kein echter Schnee: Schneefall im Bild und eine aufgehellte, bläuliche Karte.</small>
   </div>
   <div class="card">
-   <label style="margin:0 0 8px">Encoder <select id="encsel" style="float:right;background:#0f1114;color:#fff;border:1px solid #333a44;border-radius:6px;padding:4px"><option value="sw" selected>Software (genaue Datenrate)</option><option value="hw">Grafikkarte (schnell, ungenau)</option></select></label>
-   <label style="margin:0 0 8px">Exportqualität <select id="qual" style="float:right;background:#0f1114;color:#fff;border:1px solid #333a44;border-radius:6px;padding:4px"><option value="12">Standard (12 Mbit/s)</option><option value="25" selected>Hoch (25 Mbit/s)</option><option value="40">Maximal (40 Mbit/s)</option></select></label>
+   <label class="row">Encoder <select id="encsel"><option value="sw" selected>Software (genaue Datenrate)</option><option value="hw">Grafikkarte (schnell, ungenau)</option></select></label>
+   <label class="row">Exportqualität <select id="qual"><option value="12">Standard (12 Mbit/s)</option><option value="25" selected>Hoch (25 Mbit/s)</option><option value="40">Maximal (40 Mbit/s)</option></select></label>
    <button id="export" disabled>Video exportieren (MP4, 1080×1920)</button>
    <button id="cancel" class="sec" style="display:none;margin-left:6px">Abbrechen</button>
    <small id="sizeEst" style="display:block;margin-top:6px"></small>
