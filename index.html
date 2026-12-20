@@ -94,6 +94,7 @@ small{color:#8a93a0}
   <div class="card">
    <label style="display:flex;gap:6px;align-items:center;margin-top:0"><input type="checkbox" id="snow"> Schnee (Schneefall + Winter-Look)</label>
    <small>Kein echter Schnee: Schneefall im Bild und eine aufgehellte, bläuliche Karte.</small>
+   <div id="snowOpts" style="display:none"><label>Schneefall</label><select id="snowAmt"><option value="0.5">Leicht</option><option value="1" selected>Normal</option><option value="1.9">Gestöber</option></select></div>
   </div>
   <div class="card">
    <label class="row">Encoder <select id="encsel"><option value="sw" selected>Software (genaue Datenrate)</option><option value="hw">Grafikkarte (schnell, ungenau)</option></select></label>
@@ -333,7 +334,7 @@ function renderAt(t){
 function fmtTime(s){s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h>0?h+':'+String(m).padStart(2,'0')+' h':m+' min'}
 function fitText(ctx,text,maxW,size,weight){let s=size;do{ctx.font=weight+' '+s+'px '+FONT;if(ctx.measureText(text).width<=maxW||s<=16)break;s-=1}while(true);return s}
 function drawHUD(ctx,st){
- ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,W,H);drawAvatar(ctx,st);drawSnow(ctx,st.t);
+ ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,W,H);drawAvatar(ctx,st);drawSnow(ctx,st);
  let g=ctx.createLinearGradient(0,0,0,270);g.addColorStop(0,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,270);
  g=ctx.createLinearGradient(0,560,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.35,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,.85)');ctx.fillStyle=g;ctx.fillRect(0,560,W,H-560);
  ctx.textBaseline='alphabetic';ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=6;
@@ -779,16 +780,24 @@ function drawAvatar(ctx,st){
 let snowTouched=false;
 function applyWinter(){
  if(!map||!map.getLayer('ortho'))return;
- const on=$('snow').checked;
+ const on=$('snow').checked;$('snowOpts').style.display=on?'block':'none';
  for(const id of['ortho','orthohi']){map.setPaintProperty(id,'raster-saturation',on?-0.55:0);map.setPaintProperty(id,'raster-brightness-min',on?0.3:0);map.setPaintProperty(id,'raster-contrast',on?-0.2:0);map.setPaintProperty(id,'raster-hue-rotate',on?12:0)}
  if(track&&!playing&&!exporting)renderAt(curT)}
 $('snow').addEventListener('change',()=>{snowTouched=true;applyWinter()});
+$('snowAmt').addEventListener('change',()=>{if(track&&!playing&&!exporting)renderAt(curT)});
 function hsh(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)}
-function drawSnow(ctx,t){
+/* Flocken-Sprites: scharf (fern) und weich (nah, wie unscharf vor der Kamera) */
+let snowSpr=null;
+function snowSprites(){if(snowSpr)return snowSpr;snowSpr=[0.3,0.6].map(k=>{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(1-k,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,32,32);return c});return snowSpr}
+/* Schneefall in drei Tiefenebenen: fern klein/langsam, nah groß/schnell/weich; Wind mit Böen; dreht die Kamera, wandern die Flocken seitlich (nah stärker).
+   1,5 px pro Grad × Ebene (1–3): eine volle Drehung verschiebt um ein Vielfaches der Bildbreite, daher kein Sprung bei 360°→0° */
+function drawSnow(ctx,st){
  if(!$('snow').checked)return;
- ctx.save();ctx.fillStyle='#fff';
- for(let i=0;i<150;i++){const z=0.3+hsh(i*3.1)*0.7,sp=26+z*60,x=((hsh(i)*W+Math.sin(t*0.9+i)*14*z+t*8*z)%W+W)%W,y=((hsh(i+500)*H+t*sp)%H+H)%H,r=0.9+z*2.6;
-  ctx.globalAlpha=0.35+z*0.6;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+ const t=st.t,br=st.cam?st.cam.bearing:0,amt=+$('snowAmt').value||1,N=Math.round(150*amt),spr=snowSprites(),gust=Math.sin(t*0.37)*0.6+Math.sin(t*0.91+1)*0.4;
+ ctx.save();
+ for(let i=0;i<N;i++){const L=i%7<3?1:i%7<6?2:3,z=(L-1)/2*0.75+hsh(i*3.1)*0.25,sp=22+z*95,r=1.5+z*1.3+z*z*4.5,
+   x=((hsh(i)*W+t*(10+z*28)+gust*z*26+Math.sin(t*(0.8+hsh(i+9))+i)*(5+9*z)-br*1.5*L)%W+W)%W,y=((hsh(i+500)*H+t*sp)%H+H)%H;
+  ctx.globalAlpha=L===3?0.7:0.6+z*0.4;const d=r*2.4*(L===3?1.5:1);ctx.drawImage(spr[L===3?1:0],x-d/2,y-d/2,d,d)}
  ctx.restore()}
 
 /* ---------- Bildschirm anlassen (Wake Lock) während Abspielen und Export ---------- */
