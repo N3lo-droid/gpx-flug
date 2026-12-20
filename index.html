@@ -110,7 +110,11 @@ let orthoErr=0,orthoOk=0;
 function msg(t,info){const m=$('msg');if(!t){m.style.display='none';return}m.textContent=t;m.className=info?'info':'';m.style.display='block'}
 
 /* ---------- Skalierung der Vorschau ---------- */
-function fit(){const cw=document.documentElement.clientWidth||innerWidth,narrow=cw<760;const s=narrow?Math.min(1,(cw-16)/W):Math.min(1,(innerHeight-32)/H,(cw-32)/W);const w=$('stageWrap');w.style.width=W*s+'px';w.style.height=H*s+'px';$('stage').style.transform='scale('+s+')'}
+/* PR: Karten-Pixeldichte passend zu Bühnengröße × Gerätepixeldichte (max. 2 = Exportauflösung) */
+/* Ab PR 1.5 nutzt die Vorschau wie der Export die feineren 128er-Orthokacheln (orthohi) */
+let PR=1;
+function fit(){const cw=document.documentElement.clientWidth||innerWidth,narrow=cw<760;const s=narrow?Math.min(1,(cw-16)/W):Math.min(1,(innerHeight-32)/H,(cw-32)/W);const w=$('stageWrap');w.style.width=W*s+'px';w.style.height=H*s+'px';$('stage').style.transform='scale('+s+')';PR=Math.min(2,Math.max(1,Math.round(s*(devicePixelRatio||1)*4)/4));if(map&&!exporting&&map.getPixelRatio()!==PR){map.setPixelRatio(PR);orthoHi(PR>=1.5)}}
+function orthoHi(on){try{map.setLayoutProperty('orthohi','visibility',on?'visible':'none');map.setLayoutProperty('ortho','visibility',on?'none':'visible')}catch(e){}}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));addEventListener('load',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();setTimeout(fit,300);
 
 
@@ -119,7 +123,7 @@ const ORTHO='https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3
 const mapErrs=[];
 function initMap(){
  if(!window.maplibregl){msg('MapLibre konnte nicht geladen werden (Internet?).');return}
- map=new maplibregl.Map({container:'map',interactive:false,attributionControl:false,fadeDuration:0,maxPitch:80,maxTileCacheSize:4000,maxTileCacheZoomLevels:12,pixelRatio:1,
+ map=new maplibregl.Map({container:'map',interactive:false,attributionControl:false,fadeDuration:0,maxPitch:80,maxTileCacheSize:4000,maxTileCacheZoomLevels:12,pixelRatio:PR,
   canvasContextAttributes:{preserveDrawingBuffer:true},preserveDrawingBuffer:true,
   center:[13.3,47.6],zoom:7,pitch:0,
   style:{version:8,sources:{
@@ -129,15 +133,15 @@ function initMap(){
     full:{type:'geojson',data:emptyLine()},prog:{type:'geojson',data:emptyLine()},head:{type:'geojson',data:{type:'FeatureCollection',features:[]}}},
    layers:[
     {id:'bg',type:'background',paint:{'background-color':'#9fb8d0'}},
-    {id:'ortho',type:'raster',source:'ortho',paint:{'raster-fade-duration':0}},
-    {id:'orthohi',type:'raster',source:'orthohi',layout:{visibility:'none'},paint:{'raster-fade-duration':0}},
+    {id:'ortho',type:'raster',source:'ortho',layout:{visibility:PR>=1.5?'none':'visible'},paint:{'raster-fade-duration':0}},
+    {id:'orthohi',type:'raster',source:'orthohi',layout:{visibility:PR>=1.5?'visible':'none'},paint:{'raster-fade-duration':0}},
     {id:'full',type:'line',source:'full',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':3,'line-opacity':.65,'line-dasharray':[1.5,2]}},
     {id:'case',type:'line',source:'prog',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':10}},
     {id:'line',type:'line',source:'prog',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff2418','line-width':6}},
     {id:'head',type:'circle',source:'head',paint:{'circle-radius':9,'circle-color':'#ff2418','circle-stroke-color':'#fff','circle-stroke-width':3,'circle-pitch-alignment':'viewport'}}
    ],terrain:{source:'dem',exaggeration:1.2}}});
- map.on('error',e=>{const u=(e&&e.error&&e.error.message)||'';if(e&&e.sourceId==='ortho'){orthoErr++;if(orthoErr>8&&orthoOk===0)msg('Orthofoto-Kacheln (basemap.at) lassen sich nicht laden. Karte bleibt einfarbig. Bitte test-bev.html ausführen.')}else if(e&&e.sourceId==='dem'){/* ignorieren */}});
- map.on('data',e=>{if(e.sourceId==='ortho'&&e.tile)orthoOk++});
+ map.on('error',e=>{const u=(e&&e.error&&e.error.message)||'';if(e&&(e.sourceId==='ortho'||e.sourceId==='orthohi')){orthoErr++;if(orthoErr>8&&orthoOk===0)msg('Orthofoto-Kacheln (basemap.at) lassen sich nicht laden. Karte bleibt einfarbig. Bitte test-bev.html ausführen.')}else if(e&&e.sourceId==='dem'){/* ignorieren */}});
+ map.on('data',e=>{if((e.sourceId==='ortho'||e.sourceId==='orthohi')&&e.tile)orthoOk++});
  map.on('error',e=>{mapErrs.push(((e&&e.sourceId)?e.sourceId+': ':'')+((e&&e.error&&e.error.message)||String(e&&e.error)).slice(0,140))});
  map.on('style.load',()=>{try{map.setSky({'sky-color':'#7aa7d6','horizon-color':'#d8e6f2','fog-color':'#d8e6f2','sky-horizon-blend':.6,'horizon-fog-blend':.7,'fog-ground-blend':.2})}catch(e){}});
 }
@@ -556,7 +560,7 @@ function drawSnow(ctx,t){
 /* ---------- Bedienung ---------- */
 let lastNow=0;
 const PS={f:0,slow:0,busy:0,ras:0,geo:0,t0:0,tot:0,last:null};
-function tick(now){if(!playing)return;const dt=Math.min(0.1,(now-lastNow)/1000);if(now-lastNow>50)PS.slow++;if(!map.areTilesLoaded())PS.busy++;if(!map.isSourceLoaded('ortho')||!map.isSourceLoaded('dem'))PS.ras++;if(!map.isSourceLoaded('prog')||!map.isSourceLoaded('head'))PS.geo++;PS.f++;lastNow=now;let t=curT+dt;const D=phases().D;if(t>=D){t=D;playing=false;$('play').textContent='▶ Abspielen'}renderAt(t);if(playing)requestAnimationFrame(tick)}
+function tick(now){if(!playing)return;const dt=Math.min(0.1,(now-lastNow)/1000);if(now-lastNow>50)PS.slow++;if(!map.areTilesLoaded())PS.busy++;if(!map.isSourceLoaded(PR>=1.5?'orthohi':'ortho')||!map.isSourceLoaded('dem'))PS.ras++;if(!map.isSourceLoaded('prog')||!map.isSourceLoaded('head'))PS.geo++;PS.f++;lastNow=now;let t=curT+dt;const D=phases().D;if(t>=D){t=D;playing=false;$('play').textContent='▶ Abspielen'}renderAt(t);if(playing)requestAnimationFrame(tick)}
 $('play').onclick=async()=>{if(!track||exporting)return;if(playing){playing=false;$('play').textContent='▶ Abspielen';return}
  if(preKey!==curKey()){const ok=await preload();$('play').textContent='▶ Abspielen';if(!ok)return}
  if(curT>=phases().D-0.01)renderAt(0);PS.f=0;PS.slow=0;PS.busy=0;PS.ras=0;PS.geo=0;PS.t0=performance.now();playing=true;$('play').textContent='❚❚ Pause';lastNow=performance.now();requestAnimationFrame(tick)};
@@ -610,7 +614,7 @@ async function exportVideo(){
   $('expInfo').textContent='Fertig: '+window.__lastExport;ok=true;window.__exportDone=blob.size;
  }catch(e){msg('Export fehlgeschlagen: '+(e&&e.message||e));$('expInfo').textContent='';window.__exportErr=String(e&&e.message||e)}
  finally{try{if(enc&&enc.state!=='closed')enc.close()}catch(e){}
-  cover.hide();map.setPixelRatio(1);try{map.setLayoutProperty('orthohi','visibility','none');map.setLayoutProperty('ortho','visibility','visible')}catch(e){}exporting=false;$('cancel').style.display='none';setUIEnabled(true);if(ok)setTimeout(()=>{$('bar').style.display='none'},2000);renderAt(0)}
+  cover.hide();map.setPixelRatio(PR);orthoHi(PR>=1.5);exporting=false;$('cancel').style.display='none';setUIEnabled(true);if(ok)setTimeout(()=>{$('bar').style.display='none'},2000);renderAt(0)}
 }
 const cover={show(t){$('cvT').textContent=t;$('cvB').style.width='0';$('cvS').textContent='';$('cover').classList.add('on');try{$('stageWrap').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}},set(p,sub){$('cvB').style.width=Math.round(p)+'%';$('cvS').textContent=sub||''},hide(){$('cover').classList.remove('on')}};
 let preKey='';
