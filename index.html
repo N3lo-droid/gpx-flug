@@ -169,6 +169,12 @@ function parseGPX(text,merge){
  let last=pts.find(p=>isFinite(p.ele));const lastE=last?last.ele:0;let prev=lastE;for(const p of pts){if(isFinite(p.ele))prev=p.ele;else p.ele=prev}
  const hasTime0=pts.every(p=>isFinite(p.t));
  const pts0=pts.length;
+ /* Bewegungszeit (kumuliert je Originalpunkt in p.mv, vor dem Zusammenfassen, damit sie nicht von der Checkbox abhängt):
+    ein Abschnitt zählt, wenn die Luftlinien-Geschwindigkeit im Fenster ±15 s um ihn mind. 0,3 m/s beträgt.
+    Das Fenster glättet GPS-Zittern im Stand; Lücken (Auto-Pause) zählen nur bei echter Fortbewegung. */
+ {const m=pts.length;let a=0,b=0,c=0;pts[0].mv=0;for(let i=1;i<m;i++){const dt=(pts[i].t-pts[i-1].t)/1000,tm=(pts[i].t+pts[i-1].t)/2;
+  if(hasTime0&&dt>0){while(a<i-1&&pts[a+1].t<=tm-15000)a++;if(b<i)b=i;while(b<m-1&&pts[b+1].t<=tm+15000)b++;
+   if(hav(pts[a].lat,pts[a].lon,pts[b].lat,pts[b].lon)/((pts[b].t-pts[a].t)/1000)>=0.3)c+=dt}pts[i].mv=c}}
  if(merge){const c=collapsePauses(pts,(a,b)=>hav(a.lat,a.lon,b.lat,b.lon),hasTime0);if(c.length>=2){pts.length=0;for(const p of c)pts.push(p)}}
  const hasTime=hasTime0;const pausesMerged=pts0-pts.length;
  const n=pts.length;
@@ -176,8 +182,7 @@ function parseGPX(text,merge){
  for(let i=0;i<n;i++){let s=0,c=0;for(let j=Math.max(0,i-3);j<=Math.min(n-1,i+3);j++){s+=pts[j].ele;c++}E[i]=s/c}
  let ref=E[0],asc=0;
  for(let i=1;i<n;i++){
-  D[i]=D[i-1]+hav(pts[i-1].lat,pts[i-1].lon,pts[i].lat,pts[i].lon);
-  M[i]=M[i-1];if(hasTime){const dt=(pts[i].t-pts[i-1].t)/1000;if(dt>=0&&dt<600)M[i]+=Math.max(0,dt-(pts[i-1].pause||0))}
+  D[i]=D[i-1]+hav(pts[i-1].lat,pts[i-1].lon,pts[i].lat,pts[i].lon);M[i]=pts[i].mv;
   if(E[i]-ref>=3){asc+=E[i]-ref;ref=E[i]}else if(ref-E[i]>=3)ref=E[i];
   A[i]=asc}
  const total=D[n-1];if(total<50)throw new Error('Track ist kürzer als 50 m.');
