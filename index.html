@@ -476,7 +476,9 @@ function findLips(img,f,rot){const N=128,s=f.s,c=document.createElement('canvas'
  const ja=Math.max(1,j0+qa-2),jb=Math.min(N-2,j0+qb+2),col=[];for(let i=i0;i<i1;i++){let t=0;for(let j=ja;j<=jb;j++)t+=Math.abs(lum(i,j+1)-lum(i,j-1))+Math.max(0,red(i,j)-10);col.push(t)}
  const cs=sm(sm(col)),cl=cs.length;let ci=0,cb=-1;cs.forEach((t,q)=>{const u=(i0+q+0.5)/N-0.5,w=t*Math.exp(-(u*u)/0.02);if(w>cb){cb=w;ci=q}});
  let ca=ci,cz=ci;const th=0.45*cs[ci];while(ca>0&&cs[ca-1]>=th)ca--;while(cz<cl-1&&cs[cz+1]>=th)cz++;const tw=1,tx=(i0+(ca+cz)/2+0.5)/N-0.5;
- const u=tw>0?tx/tw:0,v=(j0+(qa+qb)/2+0.5)/N-0.5,cr=Math.cos(rot),sr=Math.sin(rot);return{x:f.x+(cr*u-sr*v)*s,y:f.y+(sr*u+cr*v)*s,u,v}}
+ /* senkrecht: Lippenspalt = dunkelste Zeile im Mund-Band (geschlossener Mund: Linie zwischen den Lippen statt Schatten unter der Unterlippe), leicht zur Band-Mitte gezogen */
+ let lq=qa,lb=-1e9;for(let q=qa;q<=qb;q++){const w=(1-Ls[q])-0.15*Math.abs(q-(qa+qb)/2)/Math.max(1,(qb-qa)/2);if(w>lb){lb=w;lq=q}}
+ const u=tw>0?tx/tw:0,v=(j0+lq+0.5)/N-0.5,cr=Math.cos(rot),sr=Math.sin(rot);return{x:f.x+(cr*u-sr*v)*s,y:f.y+(sr*u+cr*v)*s,u,v}}
 /* Ausschnitt aufs Gesicht: Quadrat 1,6 × Gesichtsgröße, leicht nach oben (Haaransatz); Mund aufs Gesicht legen */
 async function avAutoFace(){const im=AV.img,st=$('avFace');st.textContent='Suche Gesicht …';let f=null;
  try{f=await findFaceTilt(im)}catch(e){st.textContent='Gesichtserkennung nicht verfügbar – bitte Ausschnitt im Oval selbst wählen.';return}
