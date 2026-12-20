@@ -80,6 +80,7 @@ small{color:#8a93a0}
     <button id="rewind" class="sec" disabled>⏮</button>
    </div>
    <input id="tl" type="range" min="0" max="1000" value="0" style="margin-top:10px" disabled>
+   <small id="bgInfo" style="display:block;margin-top:4px"></small>
   </div>
   <div class="card">
    <label style="margin:0 0 8px">Encoder <select id="encsel" style="float:right;background:#0f1114;color:#fff;border:1px solid #333a44;border-radius:6px;padding:4px"><option value="sw" selected>Software (genaue Datenrate)</option><option value="hw">Grafikkarte (schnell, ungenau)</option></select></label>
@@ -318,7 +319,7 @@ function loadText(text,fname,keepDur){
  $('stats').innerHTML=[['Punkte (neu abgetastet)',tr.N],['Distanz',(tr.total/1000).toFixed(2)+' km'],['Aufstieg',Math.round(tr.asc)+' m'],['Höhe min/max',Math.round(tr.minE)+' / '+Math.round(tr.maxE)+' m'],['Bewegungszeit',tr.hasTime?fmtTime(tr.movTotal):'–'],['Gesamtzeit',tr.hasTime?fmtTime(tr.elapsed):'–']].map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');
  if(!map){msg(window.maplibregl?NOGL:'MapLibre konnte nicht geladen werden (Internet?).');return}
  map.getSource('full').setData({type:'Feature',geometry:{type:'LineString',coordinates:tr.coords},properties:{}});
- setUIEnabled(true);playing=false;$('play').textContent='▶ Abspielen';renderAt(0);
+ setUIEnabled(true);playing=false;$('play').textContent='▶ Abspielen';renderAt(0);bgPreload();
 
  msg('Track geladen. Satellitenkacheln laden beim ersten Abspielen nach.',true);setTimeout(()=>{if($('msg').className==='info')msg('')},4000);
 }
@@ -570,12 +571,13 @@ let lastNow=0;
 const PS={f:0,slow:0,busy:0,ras:0,geo:0,t0:0,tot:0,last:null};
 function tick(now){if(!playing)return;const dt=Math.min(0.1,(now-lastNow)/1000);if(now-lastNow>50)PS.slow++;if(!map.areTilesLoaded())PS.busy++;if(!map.isSourceLoaded(PR>=1.5?'orthohi':'ortho')||!map.isSourceLoaded('dem'))PS.ras++;if(!map.isSourceLoaded('prog')||!map.isSourceLoaded('head'))PS.geo++;PS.f++;lastNow=now;let t=curT+dt;const D=phases().D;if(t>=D){t=D;playing=false;$('play').textContent='▶ Abspielen'}renderAt(t);if(playing)requestAnimationFrame(tick)}
 $('play').onclick=async()=>{if(!track||exporting)return;if(playing){playing=false;$('play').textContent='▶ Abspielen';return}
- if(preKey!==curKey()){const ok=await preload();$('play').textContent='▶ Abspielen';if(!ok)return}
+ if(preKey!==curKey()){if(bgKey===curKey()){preKey=bgKey;try{$('stageWrap').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}}else{bgStop();const ok=await preload();$('play').textContent='▶ Abspielen';if(!ok)return}}
  if(curT>=phases().D-0.01)renderAt(0);PS.f=0;PS.slow=0;PS.busy=0;PS.ras=0;PS.geo=0;PS.t0=performance.now();playing=true;$('play').textContent='❚❚ Pause';lastNow=performance.now();requestAnimationFrame(tick)};
 $('rewind').onclick=()=>{playing=false;$('play').textContent='▶ Abspielen';renderAt(0)};
 $('tl').oninput=()=>{playing=false;$('play').textContent='▶ Abspielen';renderAt($('tl').value/1000*phases().D)};
 const bind=(id,out,fmt)=>$(id).addEventListener('input',()=>{$(out).textContent=fmt($(id).value);if(id==='exag'&&map)map.setTerrain({source:'dem',exaggeration:+$(id).value});if(track&&!playing&&!exporting)renderAt(id==='dur'?Math.min(curT,+$(id).value):curT)});
 $('var').addEventListener('input',buildWarp);$('hl').addEventListener('change',()=>{$('var').disabled=!$('hl').checked;buildWarp();if(track&&!playing&&!exporting)renderAt(curT)});bind('var','vVar',v=>v+' %');bind('dur','vDur',v=>v+' s');bind('pitch','vPitch',v=>v+'°');bind('zoom','vZoom',v=>(+v).toFixed(1));bind('exag','vExag',v=>(+v).toFixed(1)+'×');
+['pitch','zoom'].forEach(id=>$(id).addEventListener('change',()=>{if(track&&!exporting&&bgKey!==curKey())bgPreload()}));
 $('title').addEventListener('input',()=>{if(track&&!playing&&!exporting)renderAt(curT)});
 
 /* ---------- Export ---------- */
@@ -595,7 +597,7 @@ async function exportVideo(){
  if(!window.VideoEncoder||!window.Mp4Muxer){msg('MP4-Export benötigt Chrome oder Edge (WebCodecs) und Internet für den MP4-Baustein.');return}
  const VW=1080,VH=1920,fps=window.__fps||30;
  const BR=(+$('qual').value||25)*1e6;const encCfg=await pickEnc(VW,VH,fps,BR,$('encsel').value);const codec=encCfg&&encCfg.codec;if(!codec){msg('Dieser Browser kann H.264 mit 1080×1920 nicht kodieren.');return}
- settleTO=0;exporting=true;cancelExp=false;playing=false;$('play').textContent='▶ Abspielen';setUIEnabled(false);$('cancel').style.display='inline-block';$('bar').style.display='block';cover.show('Video wird erstellt');
+ bgStop();settleTO=0;exporting=true;cancelExp=false;playing=false;$('play').textContent='▶ Abspielen';setUIEnabled(false);$('cancel').style.display='inline-block';$('bar').style.display='block';cover.show('Video wird erstellt');
  const D=phases().D,frames=Math.round(D*fps);let enc=null,ok=false;
  try{
   const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:VW,height:VH},fastStart:'in-memory'});
@@ -627,6 +629,25 @@ async function exportVideo(){
 const cover={show(t){$('cvT').textContent=t;$('cvB').style.width='0';$('cvS').textContent='';$('cover').classList.add('on');try{$('stageWrap').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}},set(p,sub){$('cvB').style.width=Math.round(p)+'%';$('cvS').textContent=sub||''},hide(){$('cover').classList.remove('on')}};
 let preKey='';
 const curKey=()=>lastText.length+'|'+$('pitch').value+'|'+$('zoom').value+'|'+$('merge').checked;
+/* Hintergrund-Vorladen gleich nach dem Laden des Tracks: eine unsichtbare Zweitkarte fliegt die Kamerapositionen ab,
+   damit Orthofoto- und Höhenkacheln im Browser-Cache liegen. Die Bedienung bleibt frei; preload() beim Abspielen ist danach kurz. */
+let bg=null,bgKey='';
+function bgStop(){if(!bg)return;bg.stop=true;try{bg.m.remove()}catch(e){}bg.el.remove();bg=null;if(bgKey!==curKey())$('bgInfo').textContent=''}
+async function bgPreload(){
+ bgStop();if(!track||!map||!window.maplibregl||exporting)return;const key=curKey();if(bgKey===key)return;
+ const el=document.createElement('div');el.style.cssText='position:fixed;left:-'+(W+100)+'px;top:0;width:'+W+'px;height:'+H+'px;pointer-events:none';document.body.appendChild(el);
+ const st=map.getStyle(),hi=map.getLayoutProperty('orthohi','visibility')==='visible';let m;
+ try{m=new maplibregl.Map({container:el,interactive:false,attributionControl:false,fadeDuration:0,maxPitch:80,pixelRatio:1,maxTileCacheSize:300,
+  style:{version:8,sources:{o:st.sources[hi?'orthohi':'ortho'],dem:st.sources.dem},layers:[{id:'o',type:'raster',source:'o'}],terrain:{source:'dem',exaggeration:+$('exag').value}}})}
+ catch(e){el.remove();return}
+ const me=bg={m,el,stop:false};
+ const idle=()=>new Promise(r=>{let d=0;const f=()=>{if(d)return;d=1;clearTimeout(tm);m.off('idle',f);r()};const tm=setTimeout(f,20000);m.on('idle',f);m.triggerRepaint()});
+ await new Promise(r=>{if(m.loaded())r();else m.once('load',r)});
+ const D=phases().D,n=Math.max(40,Math.min(300,Math.ceil(track.total/300)));
+ for(let i=0;i<=n;i++){if(me.stop||curKey()!==key)return;
+  const c=stateAt(Math.min(D,i*D/n)).cam;m.jumpTo({center:c.center,zoom:c.zoom,pitch:c.pitch,bearing:c.bearing,padding:{top:Math.max(0,Math.round(c.top)),bottom:0,left:0,right:0}});
+  await idle();if(me.stop)return;$('bgInfo').textContent='Karte wird im Hintergrund vorgeladen … '+Math.round(100*i/n)+' %'}
+ bgKey=key;$('bgInfo').textContent='Karte vorgeladen.';bgStop()}
 async function preload(){
  if(!track||exporting)return false;exporting=true;cancelExp=false;playing=false;setUIEnabled(false);$('cancel').style.display='inline-block';$('bar').style.display='block';cover.show('Karte wird geladen');
  const D=phases().D,n=Math.max(40,Math.min(300,Math.ceil(track.total/300)));let ok=true;
