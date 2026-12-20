@@ -76,6 +76,7 @@ small{color:#8a93a0}
     <label>Aktivität <span class="val" id="avDet" style="font-size:12px"></span></label><select id="avKind"><option value="auto">Automatisch erkennen</option><option value="hike">Wandern</option><option value="run">Laufen</option><option value="bike">Radfahren</option><option value="ski">Skifahren</option></select>
     <div style="display:flex;gap:10px;align-items:center;margin-top:8px"><canvas id="avPrev" width="160" height="160" style="width:96px;height:96px;border-radius:50%;background:#0f1114;border:1px solid #333a44;touch-action:none"></canvas>
      <div style="flex:1"><button class="sec" id="avPick" style="padding:7px 10px">Gesichtsfoto wählen</button> <button class="sec" id="avClear" style="padding:7px 10px">Entfernen</button><br><small>Das Foto bleibt auf deinem Gerät.</small></div></div>
+    <label id="avRemL" style="display:none;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="avRem"> Foto auf diesem Gerät merken (nur in diesem Browser gespeichert)</label>
     <input id="avFile" type="file" accept="image/*" hidden>
     <div id="avPhotoOpts" style="display:none">
     <small style="display:block;margin-top:6px">Ausschnitt: im Kreis ziehen, zoomen mit zwei Fingern oder Mausrad.</small>
@@ -379,16 +380,26 @@ $('diagBtn').onclick=()=>{
 
 
 /* ---------- Avatar ---------- */
-const AV={img:null,crop:null,cx:0,cy:0};
+const AV={img:null,crop:null,cx:0,cy:0,blob:null};
 function avMakeCrop(){
  if(!AV.img){AV.crop=null;avPreview();return}
  /* Ausschnitt: Mittelpunkt AV.cx/AV.cy in Bildpixeln, Kantenlänge = kürzere Bildseite / Zoom; bleibt im Bild */
  const z=(+$('avZ').value)/100,iw=AV.img.width,ih=AV.img.height,sz=Math.min(iw,ih)/z;
  AV.cx=Math.min(iw-sz/2,Math.max(sz/2,AV.cx));AV.cy=Math.min(ih-sz/2,Math.max(sz/2,AV.cy));
  const c=AV.crop&&AV.crop.width===320?AV.crop:document.createElement('canvas');c.width=c.height=320;/* Neusetzen der Größe leert die Fläche (wichtig bei Fotos mit Transparenz) */c.getContext('2d').drawImage(AV.img,AV.cx-sz/2,AV.cy-sz/2,sz,sz,0,0,320,320);AV.crop=c;
- avPreview()}
-function avOpts(){$('avPhotoOpts').style.display=AV.img?'block':'none';$('avMouthOpts').style.display=$('avMouth').checked?'block':'none'}
+ avPreview();avSave()}
+function avOpts(){$('avPhotoOpts').style.display=AV.img?'block':'none';$('avRemL').style.display=AV.img?'flex':'none';$('avMouthOpts').style.display=$('avMouth').checked?'block':'none'}
 const avRedraw=()=>{if(track&&!playing&&!exporting)renderAt(curT)};
+/* Foto merken: nur lokal in IndexedDB dieses Browsers, nur wenn angehakt; verkleinert auf max. 2048 px */
+const avDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('gpxflug',1);r.onupgradeneeded=()=>r.result.createObjectStore('av');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const avDBdo=(fn)=>avDB().then(db=>new Promise((ok,no)=>{const tx=db.transaction('av','readwrite'),q=fn(tx.objectStore('av'));tx.oncomplete=()=>{db.close();ok(q&&q.result)};tx.onerror=()=>{db.close();no(tx.error)}}));
+let avSaveT=0,avRestoring=false;
+function avSave(){if(avRestoring||!AV.img||!$('avRem').checked)return;clearTimeout(avSaveT);avSaveT=setTimeout(async()=>{try{
+ if(!AV.blob){const c=document.createElement('canvas');c.width=AV.img.width;c.height=AV.img.height;c.getContext('2d').drawImage(AV.img,0,0);AV.blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.9))}
+ await avDBdo(o=>o.put({blob:AV.blob,cx:AV.cx,cy:AV.cy,z:+$('avZ').value,mouth:$('avMouth').checked,m:+$('avM').value,mx:+$('avMX').value,ms:+$('avMS').value,s:+$('avS').value},'photo'))}
+ catch(e){msg('Das Foto konnte nicht gespeichert werden ('+(e&&e.message||e)+').',true)}},400)}
+const avForget=()=>{clearTimeout(avSaveT);return avDBdo(o=>o.delete('photo')).catch(()=>{})};
+function avSetImg(src){/* große Fotos verkleinern: spart Speicher, Ausschnitt bleibt scharf genug */const k=Math.min(1,2048/Math.max(src.width,src.height));if(k>=1)return src;const c=document.createElement('canvas');c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c}
 /* Ausschnitt direkt in der runden Vorschau: ziehen = verschieben, zwei Finger/Mausrad = zoomen */
 {const cv=$('avPrev'),pts=new Map();let last=null;
  const apply=(dx,dy,zf)=>{if(!AV.img)return;const el=$('avZ');let z=(+el.value)/100;if(zf){z=Math.min(6,Math.max(1,z*zf));el.value=Math.round(z*100);$('vAvZ').textContent=z.toFixed(1)+'×'}
@@ -401,12 +412,17 @@ const avRedraw=()=>{if(track&&!playing&&!exporting)renderAt(curT)};
 $('avatar').addEventListener('change',()=>{$('avBox').style.display=$('avatar').checked?'block':'none';if(track&&!playing&&!exporting)renderAt(curT)});
 $('avKind').addEventListener('change',()=>{if(track&&!playing&&!exporting)renderAt(curT)});
 $('avPick').onclick=()=>$('avFile').click();
-$('avFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{AV.img=im;AV.cx=im.width/2;AV.cy=im.height/2;$('avZ').value=100;$('vAvZ').textContent='1.0×';avMakeCrop();avOpts();URL.revokeObjectURL(u);if(track&&!playing&&!exporting)renderAt(curT)};im.onerror=()=>msg('Das Foto konnte nicht gelesen werden.');im.src=u};
-$('avClear').onclick=()=>{AV.img=null;AV.crop=null;$('avFile').value='';avMakeCrop();avOpts();if(track&&!playing&&!exporting)renderAt(curT)};
-for(const id of['avM','avMX','avMS'])$(id).addEventListener('input',()=>{$('vAvMS').textContent=$('avMS').value+' %';avPreview();avRedraw()});
-$('avMouth').addEventListener('change',()=>{avOpts();avPreview();avRedraw()});
-$('avS').addEventListener('input',()=>{$('vAvS').textContent=$('avS').value+' %';avRedraw()});
+$('avFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{AV.img=avSetImg(im);AV.blob=null;AV.cx=AV.img.width/2;AV.cy=AV.img.height/2;$('avZ').value=100;$('vAvZ').textContent='1.0×';avMakeCrop();avOpts();URL.revokeObjectURL(u);if(track&&!playing&&!exporting)renderAt(curT)};im.onerror=()=>msg('Das Foto konnte nicht gelesen werden.');im.src=u};
+$('avClear').onclick=()=>{AV.img=null;AV.crop=null;AV.blob=null;$('avRem').checked=false;avForget();$('avFile').value='';avMakeCrop();avOpts();if(track&&!playing&&!exporting)renderAt(curT)};
+for(const id of['avM','avMX','avMS'])$(id).addEventListener('input',()=>{$('vAvMS').textContent=$('avMS').value+' %';avPreview();avRedraw();avSave()});
+$('avMouth').addEventListener('change',()=>{avOpts();avPreview();avRedraw();avSave()});
+$('avRem').addEventListener('change',()=>{if($('avRem').checked)avSave();else avForget()});
+$('avS').addEventListener('input',()=>{$('vAvS').textContent=$('avS').value+' %';avRedraw();avSave()});
 $('avZ').addEventListener('input',()=>{$('vAvZ').textContent=((+$('avZ').value)/100).toFixed(1)+'×';avMakeCrop();avRedraw()});
+/* gemerktes Foto beim Start wiederherstellen */
+try{avDBdo(o=>o.get('photo')).then(r=>{if(!r||!r.blob||AV.img)return;const u=URL.createObjectURL(r.blob),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);if(AV.img)return;avRestoring=true;
+ AV.img=im;AV.blob=r.blob;AV.cx=r.cx;AV.cy=r.cy;$('avZ').value=r.z;$('vAvZ').textContent=(r.z/100).toFixed(1)+'×';$('avMouth').checked=!!r.mouth;$('avM').value=r.m;$('avMX').value=r.mx;$('avMS').value=r.ms;$('vAvMS').textContent=r.ms+' %';$('avS').value=r.s;$('vAvS').textContent=r.s+' %';$('avRem').checked=true;
+ avMakeCrop();avOpts();avRestoring=false;avRedraw()};im.src=u}).catch(()=>{})}catch(e){}
 
 function drawMouth(ctx,cx,cy,hr,open,effort){open*=(+$('avMS').value)/100;
  const ms=(+$('avMS').value)/100;cx+=hr*(+$('avMX').value)/100;const sm=Math.max(0,1-effort*1.6),my=cy+hr*(0.50+(+$('avM').value)/100),mw=hr*(0.27+0.05*effort)*1.2*(1+0.25*sm)*ms,mh=hr*open,c=hr*0.11*sm,tc=my-c+hr*0.16*sm,bc=tc+2*Math.max(mh,hr*0.03);
