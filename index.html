@@ -107,6 +107,7 @@ let map,track=null,playing=false,exporting=false,cancelExp=false,curT=0,tStart=0
 let orthoErr=0,orthoOk=0;
 
 /* ---------- Meldungen ---------- */
+const NOGL='Die 3D-Karte kann nicht angezeigt werden: Der Browser stellt kein WebGL bereit. In Chrome unter Einstellungen → System „Grafikbeschleunigung verwenden, falls verfügbar“ einschalten und Chrome neu starten. Status prüfen: chrome://gpu';
 function msg(t,info){const m=$('msg');if(!t){m.style.display='none';return}m.textContent=t;m.className=info?'info':'';m.style.display='block'}
 
 /* ---------- Skalierung der Vorschau ---------- */
@@ -119,6 +120,7 @@ const ORTHO='https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3
 const mapErrs=[];
 function initMap(){
  if(!window.maplibregl){msg('MapLibre konnte nicht geladen werden (Internet?).');return}
+ {const c=document.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl'))){msg(NOGL);return}}
  map=new maplibregl.Map({container:'map',interactive:false,attributionControl:false,fadeDuration:0,maxPitch:80,maxTileCacheSize:4000,maxTileCacheZoomLevels:12,pixelRatio:1,
   canvasContextAttributes:{preserveDrawingBuffer:true},preserveDrawingBuffer:true,
   center:[13.3,47.6],zoom:7,pitch:0,
@@ -305,6 +307,7 @@ function loadText(text,fname,keepDur){
  if(!keepDur){const km=track.total/1000,d=Math.min(90,Math.max(15,Math.round(30*Math.sqrt(km/10.7)/5)*5));$('dur').value=d;$('vDur').textContent=d+' s'}
  const tr=track;buildWarp();
  $('stats').innerHTML=[['Punkte (neu abgetastet)',tr.N],['Distanz',(tr.total/1000).toFixed(2)+' km'],['Aufstieg',Math.round(tr.asc)+' m'],['Höhe min/max',Math.round(tr.minE)+' / '+Math.round(tr.maxE)+' m'],['Bewegungszeit',tr.hasTime?fmtTime(tr.movTotal):'–'],['Gesamtzeit',tr.hasTime?fmtTime(tr.elapsed):'–']].map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');
+ if(!map){msg(window.maplibregl?NOGL:'MapLibre konnte nicht geladen werden (Internet?).');return}
  map.getSource('full').setData({type:'Feature',geometry:{type:'LineString',coordinates:tr.coords},properties:{}});
  setUIEnabled(true);playing=false;$('play').textContent='▶ Abspielen';renderAt(0);
 
@@ -624,5 +627,5 @@ async function preload(){
 $('export').onclick=exportVideo;$('cancel').onclick=()=>{cancelExp=true};
 window.__loadGPX=loadText;
 $('map').classList.add('br');
-initMap();if(map)hookAv();
+try{initMap()}catch(e){map=null;msg(NOGL+' (Fehler: '+(e&&e.message||e)+')')}if(map)hookAv();
 </script></body></html>
