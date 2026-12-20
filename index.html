@@ -2,7 +2,7 @@
 <html lang="de"><head><meta charset="utf-8">
 <title>GPX-Flug</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23181b20'/%3E%3Cpath d='M2 56 L21 22 L31 36 L41 14 L62 56 Z' fill='%237c9168'/%3E%3Cpath d='M9 52 Q20 40 27 45 T43 29' fill='none' stroke='%23ff2418' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='45' cy='27' r='8' fill='%23ff2418' stroke='%23fff' stroke-width='3.5'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0f1114;color:#eceef1;font:14px system-ui,"Segoe UI",sans-serif}
@@ -56,7 +56,7 @@ small{color:#8a93a0}
   <div class="card">
    <div style="display:flex;gap:8px">
     <button id="play" disabled>▶ Abspielen</button>
-    <button id="rewind" class="sec" disabled>⏮</button>
+    <button id="rewind" class="sec" title="Zum Anfang" aria-label="Zum Anfang" disabled>⏮</button>
    </div>
    <input id="tl" type="range" min="0" max="1000" value="0" style="margin-top:10px" disabled>
    <small id="bgInfo" style="display:block;margin-top:4px"></small>
@@ -103,7 +103,7 @@ small{color:#8a93a0}
   </details>
  </div>
 </div>
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
 <script>
 'use strict';
@@ -149,7 +149,7 @@ function initMap(){
     {id:'line',type:'line',source:'prog',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff2418','line-width':6}},
     {id:'head',type:'circle',source:'head',paint:{'circle-radius':9,'circle-color':'#ff2418','circle-stroke-color':'#fff','circle-stroke-width':3,'circle-pitch-alignment':'viewport'}}
    ]}});
- map.on('error',e=>{const u=(e&&e.error&&e.error.message)||'';if(e&&(e.sourceId==='ortho'||e.sourceId==='orthohi')){orthoErr++;if(orthoErr>8&&orthoOk===0)msg('Orthofoto-Kacheln (basemap.at) lassen sich nicht laden. Karte bleibt einfarbig. Bitte test-bev.html ausführen.')}else if(e&&e.sourceId==='dem'){/* ignorieren */}});
+ map.on('error',e=>{const u=(e&&e.error&&e.error.message)||'';if(e&&(e.sourceId==='ortho'||e.sourceId==='orthohi')){orthoErr++;if(orthoErr>8&&orthoOk===0)msg('Orthofoto-Kacheln (basemap.at) lassen sich nicht laden. Karte bleibt einfarbig. Bitte Internetverbindung prüfen und die Seite neu laden.')}else if(e&&e.sourceId==='dem'){/* ignorieren */}});
  map.on('data',e=>{if((e.sourceId==='ortho'||e.sourceId==='orthohi')&&e.tile)orthoOk++});
  map.on('error',e=>{mapErrs.push(((e&&e.sourceId)?e.sourceId+': ':'')+((e&&e.error&&e.error.message)||String(e&&e.error)).slice(0,140))});
  map.on('style.load',()=>{try{map.setSky({'sky-color':'#7aa7d6','horizon-color':'#d8e6f2','fog-color':'#d8e6f2','sky-horizon-blend':.6,'horizon-fog-blend':.7,'fog-ground-blend':.2})}catch(e){}});
@@ -581,15 +581,23 @@ function drawSnow(ctx,t){
   ctx.globalAlpha=0.35+z*0.6;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
  ctx.restore()}
 
+/* ---------- Bildschirm anlassen (Wake Lock) während Abspielen und Export ---------- */
+let wl=null;
+async function wakeOn(){try{if(!wl&&navigator.wakeLock&&document.visibilityState==='visible'){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+function wakeOff(){try{if(wl)wl.release()}catch(e){}wl=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(playing||exporting))wakeOn()});
+
 /* ---------- Bedienung ---------- */
 let lastNow=0;
 const PS={f:0,slow:0,busy:0,ras:0,geo:0,t0:0,tot:0,last:null};
-function tick(now){if(!playing)return;const dt=Math.min(0.1,(now-lastNow)/1000);if(now-lastNow>50)PS.slow++;if(!map.areTilesLoaded())PS.busy++;if(!map.isSourceLoaded(PR>=1.5?'orthohi':'ortho')||!map.isSourceLoaded('dem'))PS.ras++;if(!map.isSourceLoaded('prog')||!map.isSourceLoaded('head'))PS.geo++;PS.f++;lastNow=now;let t=curT+dt;const D=phases().D;if(t>=D){t=D;playing=false;$('play').textContent='▶ Abspielen'}renderAt(t);if(playing)requestAnimationFrame(tick)}
+function tick(now){if(!playing){if(!exporting)wakeOff();return}const dt=Math.min(0.1,(now-lastNow)/1000);if(now-lastNow>50)PS.slow++;if(!map.areTilesLoaded())PS.busy++;if(!map.isSourceLoaded(PR>=1.5?'orthohi':'ortho')||!map.isSourceLoaded('dem'))PS.ras++;if(!map.isSourceLoaded('prog')||!map.isSourceLoaded('head'))PS.geo++;PS.f++;lastNow=now;let t=curT+dt;const D=phases().D;if(t>=D){t=D;playing=false;$('play').textContent='▶ Abspielen'}renderAt(t);if(playing)requestAnimationFrame(tick);else if(!exporting)wakeOff()}
 $('play').onclick=async()=>{if(!track||exporting)return;if(playing){playing=false;$('play').textContent='▶ Abspielen';return}
  if(preKey!==curKey()){if(bgKey===curKey()){preKey=bgKey;try{$('stageWrap').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}}else{bgStop();const ok=await preload();$('play').textContent='▶ Abspielen';if(!ok)return}}
- if(curT>=phases().D-0.01)renderAt(0);PS.f=0;PS.slow=0;PS.busy=0;PS.ras=0;PS.geo=0;PS.t0=performance.now();playing=true;$('play').textContent='❚❚ Pause';lastNow=performance.now();requestAnimationFrame(tick)};
+ if(curT>=phases().D-0.01)renderAt(0);PS.f=0;PS.slow=0;PS.busy=0;PS.ras=0;PS.geo=0;PS.t0=performance.now();playing=true;$('play').textContent='❚❚ Pause';wakeOn();lastNow=performance.now();requestAnimationFrame(tick)};
 /* Tippen/Klicken auf die Vorschau: ohne Track Datei wählen, sonst Abspielen/Pause */
 $('stageWrap').addEventListener('click',async e=>{if(exporting||$('cover').classList.contains('on'))return;if(!track){$('file').click();return}if($('play').disabled)return;await $('play').onclick();const ic=$('tapIc');ic.textContent=playing?'❚❚':'▶';ic.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>ic.classList.remove('on')))});
+/* Leertaste: Abspielen/Pause (nicht in Eingabefeldern und Knöpfen, die die Taste selbst nutzen) */
+addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;if(/^(INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY)$/.test(e.target.tagName))return;if(!track||exporting||$('play').disabled)return;e.preventDefault();$('play').onclick()});
 $('rewind').onclick=()=>{playing=false;$('play').textContent='▶ Abspielen';renderAt(0)};
 $('tl').oninput=()=>{playing=false;$('play').textContent='▶ Abspielen';renderAt($('tl').value/1000*phases().D)};
 const bind=(id,out,fmt)=>$(id).addEventListener('input',()=>{$(out).textContent=fmt($(id).value);if(id==='exag'&&map&&track)map.setTerrain({source:'dem',exaggeration:+$(id).value});if(track&&!playing&&!exporting)renderAt(id==='dur'?Math.min(curT,+$(id).value):curT)});
@@ -618,7 +626,7 @@ async function exportVideo(){
  if(!window.VideoEncoder||!window.Mp4Muxer){msg('MP4-Export benötigt Chrome oder Edge (WebCodecs) und Internet für den MP4-Baustein.');return}
  const VW=1080,VH=1920,fps=FPS;
  const BR=(+$('qual').value||25)*1e6;const encCfg=await pickEnc(VW,VH,fps,BR,$('encsel').value);const codec=encCfg&&encCfg.codec;if(!codec){msg('Dieser Browser kann H.264 mit 1080×1920 nicht kodieren.');return}
- bgStop();settleTO=0;exporting=true;cancelExp=false;playing=false;$('play').textContent='▶ Abspielen';setUIEnabled(false);$('cancel').style.display='inline-block';$('bar').style.display='block';cover.show('Video wird erstellt');
+ bgStop();settleTO=0;exporting=true;cancelExp=false;playing=false;$('play').textContent='▶ Abspielen';setUIEnabled(false);$('cancel').style.display='inline-block';$('bar').style.display='block';cover.show('Video wird erstellt');wakeOn();
  const D=phases().D,frames=Math.round(D*fps);let enc=null,ok=false;
  try{
   /* Fertige Daten gleich als Blob-Teile ablegen statt das ganze Video im JS-Speicher zu sammeln (Chrome kann große Blobs auf die Platte auslagern).
@@ -653,9 +661,9 @@ async function exportVideo(){
    blob=new Blob([blob.slice(0,lo),reg,blob.slice(hi)],{type:'video/mp4'});patches.length=0}window.__lastExport=Math.round(blob.size/1e5)/10+' MB ≈ '+Math.round(blob.size*8/D/1e6)+' Mbit/s (Ziel '+(BR/1e6)+'), Encoder: '+(encCfg.hardwareAcceleration==='prefer-software'?'Software':encCfg.hardwareAcceleration==='prefer-hardware'?'Grafikkarte':'automatisch')+', '+encCfg.codec+(encCfg.bitrateMode?', konstant':'')+', Karten-Wartezeit überschritten: '+settleTO+'x';
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=safeName($('title').value)+'.mp4';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);
   $('expInfo').textContent='Fertig: '+window.__lastExport;ok=true;window.__exportDone=blob.size;
- }catch(e){msg('Export fehlgeschlagen: '+(e&&e.message||e));$('expInfo').textContent='';window.__exportErr=String(e&&e.message||e)}
+ }catch(e){if(cancelExp)msg('Export abgebrochen.',true);else msg('Export fehlgeschlagen: '+(e&&e.message||e));$('expInfo').textContent='';window.__exportErr=String(e&&e.message||e)}
  finally{try{if(enc&&enc.state!=='closed')enc.close()}catch(e){}
-  cover.hide();map.setPixelRatio(PR);orthoHi(PR>=1.5);exporting=false;$('cancel').style.display='none';setUIEnabled(true);if(ok)setTimeout(()=>{$('bar').style.display='none'},2000);renderAt(0)}
+  cover.hide();map.setPixelRatio(PR);orthoHi(PR>=1.5);exporting=false;wakeOff();$('cancel').style.display='none';setUIEnabled(true);if(ok)setTimeout(()=>{$('bar').style.display='none'},2000);else $('bar').style.display='none';renderAt(0)}
 }
 const cover={show(t){$('cvT').textContent=t;$('cvB').style.width='0';$('cvS').textContent='';$('cover').classList.add('on');try{$('stageWrap').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}},set(p,sub){$('cvB').style.width=Math.round(p)+'%';$('cvS').textContent=sub||''},hide(){$('cover').classList.remove('on')}};
 let preKey='';
