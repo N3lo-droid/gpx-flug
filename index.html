@@ -87,6 +87,7 @@ small{color:#8a93a0}
    <label style="margin:0 0 8px">Exportqualität <select id="qual" style="float:right;background:#0f1114;color:#fff;border:1px solid #333a44;border-radius:6px;padding:4px"><option value="12">Standard (12 Mbit/s)</option><option value="25" selected>Hoch (25 Mbit/s)</option><option value="40">Maximal (40 Mbit/s)</option></select></label>
    <button id="export" disabled>Video exportieren (MP4, 1080×1920)</button>
    <button id="cancel" class="sec" style="display:none;margin-left:6px">Abbrechen</button>
+   <small id="sizeEst" style="display:block;margin-top:6px"></small>
    <div id="bar"><i></i></div><small id="expInfo"></small>
    <small style="display:block;margin-top:8px">Nur Chrome/Edge. Tab beim Export im Vordergrund lassen.</small>
   </div>
@@ -314,7 +315,7 @@ function loadText(text,fname,keepDur){
   msg('');track=parseGPX(text,$('merge').checked);avUpdateKind();if(track.kind==='ski'&&!snowTouched){$('snow').checked=true;applyWinter()}
  }catch(e){msg('GPX konnte nicht gelesen werden: '+e.message);return}
  $('title').value=track.name||fname.replace(/\.gpx$/i,'');
- if(!keepDur){const km=track.total/1000,d=Math.min(90,Math.max(15,Math.round(30*Math.sqrt(km/10.7)/5)*5));$('dur').value=d;$('vDur').textContent=d+' s'}
+ if(!keepDur){const km=track.total/1000,d=Math.min(90,Math.max(15,Math.round(30*Math.sqrt(km/10.7)/5)*5));$('dur').value=d;$('vDur').textContent=d+' s'}sizeEst();
  const tr=track;buildWarp();
  $('stats').innerHTML=[['Punkte (neu abgetastet)',tr.N],['Distanz',(tr.total/1000).toFixed(2)+' km'],['Aufstieg',Math.round(tr.asc)+' m'],['Höhe min/max',Math.round(tr.minE)+' / '+Math.round(tr.maxE)+' m'],['Bewegungszeit',tr.hasTime?fmtTime(tr.movTotal):'–'],['Gesamtzeit',tr.hasTime?fmtTime(tr.elapsed):'–']].map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');
  if(!map){msg(window.maplibregl?NOGL:'MapLibre konnte nicht geladen werden (Internet?).');return}
@@ -581,6 +582,9 @@ $('var').addEventListener('input',buildWarp);$('hl').addEventListener('change',(
 $('title').addEventListener('input',()=>{if(track&&!playing&&!exporting)renderAt(curT)});
 
 /* ---------- Export ---------- */
+/* Geschätzte Dateigröße = Dauer × Datenrate (konstante Bitrate) */
+function sizeEst(){const mb=Math.round((+$('dur').value)*(+$('qual').value||25)/8);$('sizeEst').textContent='Geschätzte Dateigröße: ca. '+mb+' MB'+(mb>=300&&matchMedia('(pointer:coarse)').matches?' – sehr groß fürs Handy, ggf. kürzere Dauer oder geringere Qualität wählen.':'')}
+$('dur').addEventListener('input',sizeEst);$('qual').addEventListener('change',sizeEst);sizeEst();
 let settleTO=0;
 function settle(){return new Promise(res=>{let done=false;let tm;const fin=to=>{if(done)return;done=true;clearTimeout(tm);map.off('idle',on);if(to)settleTO++;res()};
  const on=()=>requestAnimationFrame(()=>{if(map.areTilesLoaded()&&map.loaded())fin(false);else map.triggerRepaint()});
@@ -600,9 +604,15 @@ async function exportVideo(){
  bgStop();settleTO=0;exporting=true;cancelExp=false;playing=false;$('play').textContent='▶ Abspielen';setUIEnabled(false);$('cancel').style.display='inline-block';$('bar').style.display='block';cover.show('Video wird erstellt');
  const D=phases().D,frames=Math.round(D*fps);let enc=null,ok=false;
  try{
-  const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:VW,height:VH},fastStart:'in-memory'});
+  /* Fertige Daten gleich als Blob-Teile ablegen statt das ganze Video im JS-Speicher zu sammeln (Chrome kann große Blobs auf die Platte auslagern).
+     fastStart mit bekannter Bildanzahl: moov-Platz wird vorne reserviert, die Datei bleibt ein normales MP4 mit moov vor mdat. */
+  const parts=[],patches=[];let wpos=0;
+  const sink=(data,pos)=>{const n=data.byteLength;if(pos<wpos){const k=Math.min(n,wpos-pos);patches.push({p:pos,d:data.slice(0,k)});if(k<n)sink(data.subarray(k),wpos);return}
+   if(pos>wpos){parts.push(new Blob([new Uint8Array(pos-wpos)]));wpos=pos}/* Lücke = reservierter moov-Platz, wird am Ende überschrieben */
+   parts.push(new Blob([data]));wpos+=n};
+  const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.StreamTarget({chunked:true,chunkSize:2**24,onData:sink}),video:{codec:'avc',width:VW,height:VH},fastStart:{expectedVideoChunks:frames}});
   let encErr=null;
-  enc=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:e=>{encErr=e}});
+  enc=new VideoEncoder({output:(c,m)=>{try{muxer.addVideoChunk(c,m)}catch(e){encErr=encErr||e}},error:e=>{encErr=e}});
   enc.configure(encCfg)
   map.setPixelRatio(2);map.setLayoutProperty('orthohi','visibility','visible');map.setLayoutProperty('ortho','visibility','none');await settle();
   const comp=document.createElement('canvas');comp.width=VW;comp.height=VH;const cx=comp.getContext('2d');
@@ -619,7 +629,11 @@ async function exportVideo(){
    $('expInfo').textContent='Bild '+(i+1)+' / '+frames+' · noch ca. '+fmtTime(eta);cover.set(100*(i+1)/frames,'Noch ca. '+fmtTime(eta)+' · Bitte diesen Tab im Vordergrund lassen');
   }
   await enc.flush();if(encErr)throw encErr;muxer.finalize();
-  const blob=new Blob([muxer.target.buffer],{type:'video/mp4'});window.__lastExport=Math.round(blob.size/1e5)/10+' MB ≈ '+Math.round(blob.size*8/D/1e6)+' Mbit/s (Ziel '+(BR/1e6)+'), Encoder: '+(encCfg.hardwareAcceleration==='prefer-software'?'Software':encCfg.hardwareAcceleration==='prefer-hardware'?'Grafikkarte':'automatisch')+', '+encCfg.codec+(encCfg.bitrateMode?', konstant':'')+', Karten-Wartezeit überschritten: '+settleTO+'x';
+  let blob=new Blob(parts,{type:'video/mp4'});parts.length=0;
+  /* Nachträgliche Korrekturen (moov, mdat-Größe) betreffen nur einen kleinen Bereich am Anfang: diesen Bereich laden, korrigieren, wieder einsetzen */
+  if(patches.length){let lo=Infinity,hi=0;for(const q of patches){lo=Math.min(lo,q.p);hi=Math.max(hi,q.p+q.d.byteLength)}
+   const reg=new Uint8Array(await blob.slice(lo,hi).arrayBuffer());for(const q of patches)reg.set(q.d,q.p-lo);
+   blob=new Blob([blob.slice(0,lo),reg,blob.slice(hi)],{type:'video/mp4'});patches.length=0}window.__lastExport=Math.round(blob.size/1e5)/10+' MB ≈ '+Math.round(blob.size*8/D/1e6)+' Mbit/s (Ziel '+(BR/1e6)+'), Encoder: '+(encCfg.hardwareAcceleration==='prefer-software'?'Software':encCfg.hardwareAcceleration==='prefer-hardware'?'Grafikkarte':'automatisch')+', '+encCfg.codec+(encCfg.bitrateMode?', konstant':'')+', Karten-Wartezeit überschritten: '+settleTO+'x';
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=safeName($('title').value)+'.mp4';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);
   $('expInfo').textContent='Fertig: '+window.__lastExport;ok=true;window.__exportDone=blob.size;
  }catch(e){msg('Export fehlgeschlagen: '+(e&&e.message||e));$('expInfo').textContent='';window.__exportErr=String(e&&e.message||e)}
