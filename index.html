@@ -15,6 +15,8 @@ body{margin:0;background:#0f1114;color:#eceef1;font:14px system-ui,"Segoe UI",sa
 #cover{position:absolute;inset:0;z-index:5;background:#0f1114;border-radius:6px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
 #cover.on{display:flex}
 #tapIc{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:32px;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .6s;z-index:4}#tapIc.on{opacity:1;transition:none}#stageWrap{cursor:pointer}
+#startImg{position:absolute;inset:0;z-index:3;border-radius:6px;background:#1b2027 url(start.webp) center/cover;display:flex;align-items:center;justify-content:center}#startImg.off{display:none}
+#startImg span{background:rgba(15,17,20,.62);border:2px dashed rgba(255,255,255,.55);border-radius:12px;padding:16px 22px;color:#fff;text-align:center;font-size:17px;line-height:1.45}#startImg .tc{display:none}@media(pointer:coarse){#startImg .tc{display:inline}#startImg .mc{display:none}}
 #cover .sp{width:46px;height:46px;border-radius:50%;border:4px solid #272c34;border-top-color:#e8392d;animation:spin 1s linear infinite}
 #cover .pb{width:70%;height:8px;background:#272c34;border-radius:4px;overflow:hidden}#cover .pb i{display:block;height:100%;width:0;background:#e8392d}
 #cover b{font-size:18px}#cover small{color:#8a93a0}
@@ -40,7 +42,7 @@ small{color:#8a93a0}
 .val{float:right;color:#fff}
 </style></head><body>
 <div id="app">
- <div id="stageWrap"><div id="stage"><div id="map"></div><canvas id="hud" width="1080" height="1920"></canvas></div><div id="tapIc"></div><div id="cover"><div class="sp"></div><b id="cvT">Karte wird geladen</b><div class="pb"><i id="cvB"></i></div><small id="cvS"></small></div></div>
+ <div id="stageWrap"><div id="stage"><div id="map"></div><canvas id="hud" width="1080" height="1920"></canvas></div><div id="tapIc"></div><div id="startImg"><span>GPX-Datei hierher ziehen<br>oder <b class="mc">klicken</b><b class="tc">tippen</b> zum Auswählen</span></div><div id="cover"><div class="sp"></div><b id="cvT">Karte wird geladen</b><div class="pb"><i id="cvB"></i></div><small id="cvS"></small></div></div>
  <div id="panel">
   <h1>GPX-Flug → Video (9:16)</h1>
   <div id="msg"></div>
@@ -118,7 +120,7 @@ function msg(t,info){const m=$('msg');if(!t){m.style.display='none';return}m.tex
 /* Ab PR 1.5 nutzt die Vorschau wie der Export die feineren 128er-Orthokacheln (orthohi) */
 let PR=1;
 function fit(){const cw=document.documentElement.clientWidth||innerWidth,narrow=cw<760;const s=narrow?Math.min(1,(cw-16)/W):Math.min(1,(innerHeight-32)/H,(cw-32)/W);const w=$('stageWrap');w.style.width=W*s+'px';w.style.height=H*s+'px';$('stage').style.transform='scale('+s+')';PR=Math.min(2,Math.max(1,Math.round(s*(devicePixelRatio||1)*4)/4));if(map&&!exporting&&map.getPixelRatio()!==PR){map.setPixelRatio(PR);orthoHi(PR>=1.5)}}
-function orthoHi(on){try{map.setLayoutProperty('orthohi','visibility',on?'visible':'none');map.setLayoutProperty('ortho','visibility',on?'none':'visible')}catch(e){}}
+function orthoHi(on){if(!track)return;try{map.setLayoutProperty('orthohi','visibility',on?'visible':'none');map.setLayoutProperty('ortho','visibility',on?'none':'visible')}catch(e){}}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));addEventListener('load',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();setTimeout(fit,300);
 
 
@@ -138,13 +140,13 @@ function initMap(){
     full:{type:'geojson',data:emptyLine()},prog:{type:'geojson',data:emptyLine()},head:{type:'geojson',data:{type:'FeatureCollection',features:[]}}},
    layers:[
     {id:'bg',type:'background',paint:{'background-color':'#45523d'}},
-    {id:'ortho',type:'raster',source:'ortho',layout:{visibility:PR>=1.5?'none':'visible'},paint:{'raster-fade-duration':0}},
-    {id:'orthohi',type:'raster',source:'orthohi',layout:{visibility:PR>=1.5?'visible':'none'},paint:{'raster-fade-duration':0}},
+    {id:'ortho',type:'raster',source:'ortho',layout:{visibility:'none'},paint:{'raster-fade-duration':0}},
+    {id:'orthohi',type:'raster',source:'orthohi',layout:{visibility:'none'},paint:{'raster-fade-duration':0}},
     {id:'full',type:'line',source:'full',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':3,'line-opacity':.65,'line-dasharray':[1.5,2]}},
     {id:'case',type:'line',source:'prog',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':10}},
     {id:'line',type:'line',source:'prog',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff2418','line-width':6}},
     {id:'head',type:'circle',source:'head',paint:{'circle-radius':9,'circle-color':'#ff2418','circle-stroke-color':'#fff','circle-stroke-width':3,'circle-pitch-alignment':'viewport'}}
-   ],terrain:{source:'dem',exaggeration:1.2}}});
+   ]}});
  map.on('error',e=>{const u=(e&&e.error&&e.error.message)||'';if(e&&(e.sourceId==='ortho'||e.sourceId==='orthohi')){orthoErr++;if(orthoErr>8&&orthoOk===0)msg('Orthofoto-Kacheln (basemap.at) lassen sich nicht laden. Karte bleibt einfarbig. Bitte test-bev.html ausführen.')}else if(e&&e.sourceId==='dem'){/* ignorieren */}});
  map.on('data',e=>{if((e.sourceId==='ortho'||e.sourceId==='orthohi')&&e.tile)orthoOk++});
  map.on('error',e=>{mapErrs.push(((e&&e.sourceId)?e.sourceId+': ':'')+((e&&e.error&&e.error.message)||String(e&&e.error)).slice(0,140))});
@@ -320,6 +322,8 @@ function loadText(text,fname,keepDur){
  const tr=track;buildWarp();
  $('stats').innerHTML=[['Punkte (neu abgetastet)',tr.N],['Distanz',(tr.total/1000).toFixed(2)+' km'],['Aufstieg',Math.round(tr.asc)+' m'],['Höhe min/max',Math.round(tr.minE)+' / '+Math.round(tr.maxE)+' m'],['Bewegungszeit',tr.hasTime?fmtTime(tr.movTotal):'–'],['Gesamtzeit',tr.hasTime?fmtTime(tr.elapsed):'–']].map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');
  if(!map){msg(window.maplibregl?NOGL:'MapLibre konnte nicht geladen werden (Internet?).');return}
+/* Startbild weg; Luftbild und Gelände erst jetzt einschalten (beim Start lädt die Karte nichts) */
+ $('startImg').classList.add('off');orthoHi(PR>=1.5);if(!map.getTerrain())map.setTerrain({source:'dem',exaggeration:+$('exag').value});
  map.getSource('full').setData({type:'Feature',geometry:{type:'LineString',coordinates:tr.coords},properties:{}});
  setUIEnabled(true);playing=false;$('play').textContent='▶ Abspielen';renderAt(0);bgPreload();
 
@@ -578,7 +582,7 @@ $('play').onclick=async()=>{if(!track||exporting)return;if(playing){playing=fals
 $('stageWrap').addEventListener('click',async e=>{if(exporting||$('cover').classList.contains('on'))return;if(!track){$('file').click();return}if($('play').disabled)return;await $('play').onclick();const ic=$('tapIc');ic.textContent=playing?'❚❚':'▶';ic.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>ic.classList.remove('on')))});
 $('rewind').onclick=()=>{playing=false;$('play').textContent='▶ Abspielen';renderAt(0)};
 $('tl').oninput=()=>{playing=false;$('play').textContent='▶ Abspielen';renderAt($('tl').value/1000*phases().D)};
-const bind=(id,out,fmt)=>$(id).addEventListener('input',()=>{$(out).textContent=fmt($(id).value);if(id==='exag'&&map)map.setTerrain({source:'dem',exaggeration:+$(id).value});if(track&&!playing&&!exporting)renderAt(id==='dur'?Math.min(curT,+$(id).value):curT)});
+const bind=(id,out,fmt)=>$(id).addEventListener('input',()=>{$(out).textContent=fmt($(id).value);if(id==='exag'&&map&&track)map.setTerrain({source:'dem',exaggeration:+$(id).value});if(track&&!playing&&!exporting)renderAt(id==='dur'?Math.min(curT,+$(id).value):curT)});
 $('var').addEventListener('input',buildWarp);$('hl').addEventListener('change',()=>{$('var').disabled=!$('hl').checked;buildWarp();if(track&&!playing&&!exporting)renderAt(curT)});bind('var','vVar',v=>v+' %');bind('dur','vDur',v=>v+' s');bind('pitch','vPitch',v=>v+'°');bind('zoom','vZoom',v=>(+v).toFixed(1));bind('exag','vExag',v=>(+v).toFixed(1)+'×');
 ['pitch','zoom'].forEach(id=>$(id).addEventListener('change',()=>{if(track&&!exporting&&bgKey!==curKey())bgPreload()}));
 $('title').addEventListener('input',()=>{if(track&&!playing&&!exporting)renderAt(curT)});
