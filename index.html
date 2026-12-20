@@ -598,6 +598,7 @@ function settle(){return new Promise(res=>{let done=false;let tm;const fin=to=>{
  const on=()=>requestAnimationFrame(()=>{if(map.areTilesLoaded()&&map.loaded())fin(false);else map.triggerRepaint()});
  tm=setTimeout(()=>fin(true),30000);map.on('idle',on);map.triggerRepaint()})}
 function safeName(s){return (s||'gpx-flug').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().replace(/\s+/g,' ').slice(0,60)||'gpx-flug'}
+const FPS=30; /* Export-Bildrate (ganzzahlig: ein Schlüsselbild pro Sekunde über i%fps) */
 async function pickEnc(w,h,fps,br,pref){
  for(const hw of (pref==='hw'?['prefer-hardware','no-preference']:['prefer-software','no-preference']))for(const codec of ['avc1.64002A','avc1.640028','avc1.4D002A','avc1.42002A'])
   for(const extra of [{bitrateMode:'constant',latencyMode:'quality'},{}]){
@@ -607,7 +608,7 @@ async function pickEnc(w,h,fps,br,pref){
 async function exportVideo(){
  if(!track||exporting)return;
  if(!window.VideoEncoder||!window.Mp4Muxer){msg('MP4-Export benötigt Chrome oder Edge (WebCodecs) und Internet für den MP4-Baustein.');return}
- const VW=1080,VH=1920,fps=window.__fps||30;
+ const VW=1080,VH=1920,fps=FPS;
  const BR=(+$('qual').value||25)*1e6;const encCfg=await pickEnc(VW,VH,fps,BR,$('encsel').value);const codec=encCfg&&encCfg.codec;if(!codec){msg('Dieser Browser kann H.264 mit 1080×1920 nicht kodieren.');return}
  bgStop();settleTO=0;exporting=true;cancelExp=false;playing=false;$('play').textContent='▶ Abspielen';setUIEnabled(false);$('cancel').style.display='inline-block';$('bar').style.display='block';cover.show('Video wird erstellt');
  const D=phases().D,frames=Math.round(D*fps);let enc=null,ok=false;
