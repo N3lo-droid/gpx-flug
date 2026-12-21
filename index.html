@@ -325,13 +325,14 @@ function drawHUD(ctx,st){
  ctx.fillText(sub,28,186);
  ctx.shadowBlur=0;
  /* Höhenprofil */
- const px=28,pw=W-56,py=640,ph=66,N=track.N,e0=track.minE,e1=Math.max(track.maxE,e0+10);
+ /* mind. 300 m Höhenspanne, damit flache Touren auch flach aussehen (sonst füllt jedes Hügelchen die volle Höhe) */
+ const px=28,pw=W-56,py=640,ph=66,N=track.N,e0=track.minE,e1=Math.max(track.maxE,e0+300);
  const X=k=>px+pw*k/(N-1),Y=e=>py+ph-(e-e0)/(e1-e0)*ph;
  const stp=Math.max(1,Math.floor(N/pw));
  ctx.beginPath();ctx.moveTo(X(0),py+ph);for(let k=0;k<N;k+=stp)ctx.lineTo(X(k),Y(track.ele[k]));ctx.lineTo(X(N-1),Y(track.ele[N-1]));ctx.lineTo(X(N-1),py+ph);ctx.closePath();ctx.fillStyle='rgba(255,255,255,.22)';ctx.fill();
  const kf=Math.floor(st.f);ctx.beginPath();ctx.moveTo(X(0),py+ph);for(let k=0;k<=kf;k+=stp)ctx.lineTo(X(k),Y(track.ele[k]));ctx.lineTo(X(st.f),Y(at(track.ele,st.f)));ctx.lineTo(X(st.f),py+ph);ctx.closePath();ctx.fillStyle='rgba(255,36,24,.85)';ctx.fill();
  ctx.beginPath();ctx.arc(X(st.f),Y(at(track.ele,st.f)),5,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#ff2418';ctx.stroke();
- ctx.font='500 11px '+FONT;ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillText(Math.round(e1)+' m',px,py-5);ctx.textAlign='right';ctx.fillText(Math.round(e0)+' m',px+pw,py-5);ctx.textAlign='left';
+ ctx.font='500 11px '+FONT;ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillText(Math.round(track.maxE)+' m',px,Math.max(py-5,Y(track.maxE)-5));ctx.textAlign='right';ctx.fillText(Math.round(e0)+' m',px+pw,py-5);ctx.textAlign='left';
  /* Kennzahlen */
  const dist=st.p*track.total/1000,asc=at(track.asc2,st.f),alt=at(track.ele,st.f),mv=at(track.mov,st.f);
  const items=[['Distanz',dist.toFixed(1).replace('.',',')+' km'],['Aufstieg','+'+Math.round(asc)+' m'],['Höhe',Math.round(alt)+' m']];
