@@ -143,7 +143,9 @@ const mapErrs=[];
 function initMap(){
  if(!window.maplibregl){msg('MapLibre konnte nicht geladen werden (Internet?).');return}
  {const c=document.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl'))){msg(NOGL);return}}
- map=new maplibregl.Map({container:'map',interactive:false,attributionControl:false,fadeDuration:0,maxPitch:80,maxTileCacheSize:4000,maxTileCacheZoomLevels:12,pixelRatio:PR,
+ /* Kachelspeicher: MapLibre rechnet ihn als Kacheln-im-Bild × maxTileCacheZoomLevels (bei 12 nur ~240 Kacheln, eine Fahrt braucht ~1000);
+    40 hält den Großteil einer Fahrt, gedeckelt auf 800 Kacheln (~200 MB Grafikspeicher). Weniger Lücken beim Abspielen (gemessen 8,5 % → 1,5 % der Bilder). */
+ map=new maplibregl.Map({container:'map',interactive:false,attributionControl:false,fadeDuration:0,maxPitch:80,maxTileCacheSize:800,maxTileCacheZoomLevels:40,pixelRatio:PR,
   canvasContextAttributes:{preserveDrawingBuffer:true},preserveDrawingBuffer:true,
   center:[13.3,47.6],zoom:7,pitch:0,
   style:{version:8,sources:{
