@@ -16,7 +16,7 @@ body{margin:0;background:#0f1114;color:#eceef1;font:14px system-ui,"Segoe UI",sa
 #cover.on{display:flex}
 #tapIc{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:32px;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .6s;z-index:4}#tapIc.on{opacity:1;transition:none}#stageWrap{cursor:pointer}
 #startImg{position:absolute;inset:0;z-index:3;border-radius:6px;background:#1b2027 url(start.webp) center/cover;display:flex;align-items:center;justify-content:center}#startImg.off{display:none}
-#startImg span{background:rgba(15,17,20,.62);border:2px dashed rgba(255,255,255,.55);border-radius:12px;padding:16px 22px;color:#fff;text-align:center;font-size:17px;line-height:1.45}#startImg .tc{display:none}@media(pointer:coarse){#startImg .tc{display:inline}#startImg .mc{display:none}}
+#startImg span{background:rgba(15,17,20,.62);border:2px dashed rgba(255,255,255,.55);border-radius:12px;padding:16px 22px;color:#fff;text-align:center;font-size:17px;line-height:1.45}#startImg small{display:block;margin-top:10px;font-size:13px;color:#d5dbe3}#startImg .tc{display:none}@media(pointer:coarse){#startImg .tc{display:inline}#startImg .mc{display:none}}
 #cover .sp{width:46px;height:46px;border-radius:50%;border:4px solid #272c34;border-top-color:#e8392d;animation:spin 1s linear infinite}
 #cover .pb{width:70%;height:8px;background:#272c34;border-radius:4px;overflow:hidden}#cover .pb i{display:block;height:100%;width:0;background:#e8392d}
 #cover b{font-size:18px}#cover small{color:#8a93a0}
@@ -34,6 +34,7 @@ label.row{display:flex;align-items:center;justify-content:space-between;gap:10px
 button{font:inherit;padding:9px 14px;border-radius:7px;border:0;background:#e8392d;color:#fff;cursor:pointer}
 button.sec{background:#2b313a} button:disabled{opacity:.4;cursor:default}
 #drop{border:2px dashed #3a4350;border-radius:10px;padding:18px;text-align:center;cursor:pointer;color:#aab}
+#drop small{display:block;margin-top:8px;font-size:12px}
 #drop.over{border-color:#e8392d;color:#fff}
 #msg{display:none;background:#4a1d1a;border:1px solid #8a3a33;padding:8px 10px;border-radius:8px;margin-bottom:12px}
 #msg.info{background:#1d3a4a;border-color:#33698a}
@@ -44,12 +45,12 @@ small{color:#8a93a0}
 .val{float:right;color:#fff}
 </style></head><body>
 <div id="app">
- <div id="stageWrap"><div id="stage"><div id="map"></div><canvas id="hud" width="1080" height="1920"></canvas></div><div id="tapIc"></div><div id="startImg"><span>GPX-Datei hierher ziehen<br>oder <b class="mc">klicken</b><b class="tc">tippen</b> zum Auswählen</span></div><div id="cover"><div class="sp"></div><b id="cvT">Karte wird geladen</b><div class="pb"><i id="cvB"></i></div><small id="cvS"></small></div></div>
+ <div id="stageWrap"><div id="stage"><div id="map"></div><canvas id="hud" width="1080" height="1920"></canvas></div><div id="tapIc"></div><div id="startImg"><span>GPX-Datei hierher ziehen<br>oder <b class="mc">klicken</b><b class="tc">tippen</b> zum Auswählen<small>Nur für Touren in Österreich</small></span></div><div id="cover"><div class="sp"></div><b id="cvT">Karte wird geladen</b><div class="pb"><i id="cvB"></i></div><small id="cvS"></small></div></div>
  <div id="panel">
   <h1>GPX-Flug → Video (9:16)</h1>
   <div id="msg"></div>
   <div class="card">
-   <div id="drop">GPX-Datei hierher ziehen<br>oder klicken zum Auswählen</div>
+   <div id="drop">GPX-Datei hierher ziehen<br>oder klicken zum Auswählen<small>Nur Österreich: Das Luftbild (basemap.at) deckt nur Österreich ab.</small></div>
    <input id="file" type="file" accept=".gpx,application/gpx+xml,text/xml" hidden>
    <label>Titel im Video</label><input id="title" type="text" value="">
   </div>
@@ -365,10 +366,16 @@ function drawHUD(ctx,st){
 /* ---------- Laden ---------- */
 function setUIEnabled(on){['play','rewind','tl','export'].forEach(i=>$(i).disabled=!on)}
 let lastText='',lastName='';
+/* Österreich-Umriss (Natural Earth 1:50m, vereinfacht auf ~1 km, Grad×100); Luftbild gibt es nur innerhalb */
+const ATP=(s=>{const a=s.split(',').map(v=>v/100),p=[];for(let i=0;i<a.length;i+=2)p.push([a[i],a[i+1]]);return p})('953,4727,961,4739,963,4747,952,4752,965,4753,975,4758,997,4751,1006,4745,1007,4743,1007,4739,1020,4736,1018,4728,1031,4731,1037,4737,1040,4742,1044,4755,1066,4755,1074,4752,1087,4752,1089,4747,1098,4740,1104,4739,1119,4743,1121,4741,1130,4742,1137,4746,1139,4749,1172,4758,1219,4762,1220,4765,1220,4771,1221,4772,1236,4769,1248,4764,1269,4767,1277,4764,1280,4761,1278,4756,1281,4754,1297,4748,1301,4748,1305,4758,1305,4766,1303,4770,1290,4772,1295,4781,1295,4789,1276,4808,1276,4811,1281,4816,1308,4828,1332,4833,1337,4836,1341,4839,1346,4856,1349,4858,1368,4852,1372,4854,1379,4859,1381,4877,1399,4869,1405,4860,1419,4858,1437,4858,1443,4862,1449,4863,1469,4860,1471,4867,1479,4875,1482,4877,1492,4877,1495,4883,1497,4898,1499,4900,1507,4900,1516,4895,1531,4897,1570,4886,1583,4886,1606,4875,1637,4874,1648,4880,1654,4880,1671,4873,1688,4870,1695,4860,1694,4855,1686,4844,1687,4839,1697,4820,1707,4808,1709,4804,1715,4801,1709,4796,1708,4790,1704,4787,1703,4784,1707,4771,1682,4769,1679,4768,1659,4775,1655,4775,1642,4767,1643,4766,1664,4761,1668,4754,1662,4745,1651,4740,1644,4740,1643,4737,1646,4727,1642,4722,1644,4715,1648,4714,1649,4712,1646,4702,1642,4700,1633,4700,1625,4697,1609,4686,1604,4684,1598,4680,1598,4671,1596,4668,1577,4671,1563,4670,1555,4665,1544,4663,1522,4664,1489,4661,1484,4658,1476,4650,1460,4644,1455,4640,1450,4642,1410,4646,1383,4651,1349,4656,1317,4657,1248,4667,1239,4670,1215,4694,1213,4698,1220,4706,1217,4708,1178,4699,1153,4700,1124,4698,1113,4694,1103,4680,1099,4678,1093,4677,1076,4679,1069,4685,1045,4686,1045,4690,1041,4696,1035,4698,1018,4686,1013,4685,1000,4689,988,4694,985,4701,975,4704,958,4706,961,4711,956,4719');
+function inAT(x,y){let c=false;for(let i=0,j=ATP.length-1;i<ATP.length;j=i++){const[xi,yi]=ATP[i],[xj,yj]=ATP[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+function atCheck(co){if(!co||!co.length)return;let o=0;for(const p of co)if(!inAT(p[0],p[1]))o++;const f=o/co.length;
+ if(f>.9)msg('Dieser Track liegt außerhalb Österreichs. Die App funktioniert nur in Österreich: Das Luftbild (basemap.at) fehlt hier, die Karte bleibt weiß.');
+ else if(f>.05)msg('Etwa '+Math.round(f*100)+' % des Tracks liegen außerhalb Österreichs. Dort fehlt das Luftbild (basemap.at), die Karte bleibt an diesen Stellen weiß.',true)}
 function loadText(text,fname,keepDur){
  lastText=text;lastName=fname;
  try{
-  msg('');track=parseGPX(text,$('merge').checked);avUpdateKind();if(track.kind==='ski'&&!snowTouched){$('snow').checked=true;applyWinter()}
+  msg('');track=parseGPX(text,$('merge').checked);atCheck(track.coords);avUpdateKind();if(track.kind==='ski'&&!snowTouched){$('snow').checked=true;applyWinter()}
  }catch(e){msg('GPX konnte nicht gelesen werden: '+e.message);return}
  $('title').value=track.name||fname.replace(/\.gpx$/i,'');
  if(!keepDur){const km=track.total/1000,d=Math.min(90,Math.max(15,Math.round(30*Math.sqrt(km/10.7)/5)*5));$('dur').value=d;$('vDur').textContent=d+' s'}sizeEst();
