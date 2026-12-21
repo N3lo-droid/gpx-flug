@@ -65,7 +65,7 @@ small{color:#8a93a0}
   <div class="card">
    <label>Dauer <span class="val" id="vDur">30 s</span></label><input id="dur" type="range" min="15" max="180" value="30">
    <label>Kamerawinkel (Pitch) <span class="val" id="vPitch">60°</span></label><input id="pitch" type="range" min="45" max="75" value="60">
-   <label>Zoom <span class="val" id="vZoom">15.3</span></label><input id="zoom" type="range" min="14" max="16.5" step="0.1" value="15.3">
+   <label>Zoom <span class="val" id="vZoom">15.3</span></label><input id="zoom" type="range" min="13.5" max="16.5" step="0.1" value="15.3">
    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="merge"> Pausen zusammenfassen (Zittern an Rastplätzen glätten)</label>
    <label>Höhenüberzeichnung <span class="val" id="vExag">1.2×</span></label><input id="exag" type="range" min="1" max="2.5" step="0.1" value="1.2">
   </div>
@@ -327,13 +327,14 @@ function drawHUD(ctx,st){
  ctx.fillText(sub,28,186);
  ctx.shadowBlur=0;
  /* Höhenprofil */
- const px=28,pw=W-56,py=640,ph=66,N=track.N,e0=track.minE,e1=Math.max(track.maxE,e0+10);
+ /* mind. 300 m Höhenspanne, damit flache Touren auch flach aussehen (sonst füllt jedes Hügelchen die volle Höhe) */
+ const px=28,pw=W-56,py=640,ph=66,N=track.N,e0=track.minE,e1=Math.max(track.maxE,e0+300);
  const X=k=>px+pw*k/(N-1),Y=e=>py+ph-(e-e0)/(e1-e0)*ph;
  const stp=Math.max(1,Math.floor(N/pw));
  ctx.beginPath();ctx.moveTo(X(0),py+ph);for(let k=0;k<N;k+=stp)ctx.lineTo(X(k),Y(track.ele[k]));ctx.lineTo(X(N-1),Y(track.ele[N-1]));ctx.lineTo(X(N-1),py+ph);ctx.closePath();ctx.fillStyle='rgba(255,255,255,.22)';ctx.fill();
  const kf=Math.floor(st.f);ctx.beginPath();ctx.moveTo(X(0),py+ph);for(let k=0;k<=kf;k+=stp)ctx.lineTo(X(k),Y(track.ele[k]));ctx.lineTo(X(st.f),Y(at(track.ele,st.f)));ctx.lineTo(X(st.f),py+ph);ctx.closePath();ctx.fillStyle='rgba(255,36,24,.85)';ctx.fill();
  ctx.beginPath();ctx.arc(X(st.f),Y(at(track.ele,st.f)),5,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#ff2418';ctx.stroke();
- ctx.font='500 11px '+FONT;ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillText(Math.round(e1)+' m',px,py-5);ctx.textAlign='right';ctx.fillText(Math.round(e0)+' m',px+pw,py-5);ctx.textAlign='left';
+ ctx.font='500 11px '+FONT;ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillText(Math.round(track.maxE)+' m',px,Math.max(py-5,Y(track.maxE)-5));ctx.textAlign='right';ctx.fillText(Math.round(e0)+' m',px+pw,py-5);ctx.textAlign='left';
  /* Kennzahlen */
  const dist=st.p*track.total/1000,asc=at(track.asc2,st.f),alt=at(track.ele,st.f),mv=at(track.mov,st.f);
  const items=[['Distanz',dist.toFixed(1).replace('.',',')+' km'],['Aufstieg','+'+Math.round(asc)+' m'],['Höhe',Math.round(alt)+' m']];
@@ -358,7 +359,7 @@ function loadText(text,fname,keepDur){
   msg('');track=parseGPX(text,$('merge').checked);atCheck(track.coords);avUpdateKind();if(track.kind==='ski'&&!snowTouched){$('snow').checked=true;applyWinter()}
  }catch(e){msg('GPX konnte nicht gelesen werden: '+e.message);return}
  $('title').value=track.name||fname.replace(/\.gpx$/i,'');
- if(!keepDur){const km=track.total/1000,d=Math.min(90,Math.max(15,Math.round(30*Math.sqrt(km/10.7)/5)*5));$('dur').value=d;$('vDur').textContent=d+' s'}sizeEst();
+ if(!keepDur){const km=track.total/1000,d=Math.min(90,Math.max(15,Math.round(30*Math.sqrt(km/10.7)/5)*5));$('dur').value=d;$('vDur').textContent=d+' s'}sizeEst();autoZoom();
  const tr=track;
  $('stats').innerHTML=[['Punkte (neu abgetastet)',tr.N],['Distanz',(tr.total/1000).toFixed(2)+' km'],['Aufstieg',Math.round(tr.asc)+' m'],['Höhe min/max',Math.round(tr.minE)+' / '+Math.round(tr.maxE)+' m'],['Bewegungszeit',tr.hasTime?fmtTime(tr.movTotal):'–'],['Gesamtzeit',tr.hasTime?fmtTime(tr.elapsed):'–']].map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');
  if(!map){msg(window.maplibregl?NOGL:'MapLibre konnte nicht geladen werden (Internet?).');return}
@@ -871,6 +872,12 @@ $('title').addEventListener('input',()=>{if(track&&!playing&&!exporting)renderAt
 /* ---------- Export ---------- */
 /* Geschätzte Dateigröße = Dauer × Datenrate (konstante Bitrate) */
 function sizeEst(){const mb=Math.round((+$('dur').value)*(+$('qual').value||25)/8);$('sizeEst').textContent='Geschätzte Dateigröße: ca. '+mb+' MB'+(mb>=300&&matchMedia('(pointer:coarse)').matches?' – sehr groß fürs Handy, ggf. kürzere Dauer oder geringere Qualität wählen.':'')}
+/* Zoom automatisch: lange Touren bzw. kurze Videos etwas höher fliegen, damit die Kamera nicht schneller als bei ~465 m/s (10,7 km in 30 s) über die Karte rast.
+   Gilt nur, solange der Zoom-Regler nicht selbst verstellt wurde. */
+let zoomTouched=false;
+function autoZoom(){if(zoomTouched||!track)return;const v=track.total/phases().F,z=Math.round(Math.min(15.3,Math.max(13.5,15.3-Math.log2(Math.max(1,v)/465)))*10)/10;$('zoom').value=z;$('vZoom').textContent=z.toFixed(1)+' (auto)'}
+$('zoom').addEventListener('input',()=>{zoomTouched=true});
+$('dur').addEventListener('input',autoZoom);$('dur').addEventListener('change',()=>{if(track&&!exporting&&bgKey!==curKey())bgPreload()});
 $('dur').addEventListener('input',sizeEst);$('qual').addEventListener('change',sizeEst);sizeEst();
 let settleTO=0;
 function settle(){return new Promise(res=>{let done=false;let tm;const fin=to=>{if(done)return;done=true;clearTimeout(tm);map.off('idle',on);if(to)settleTO++;res()};
