@@ -630,9 +630,11 @@ function drawHairFront(ctx,hx,cy,a,b){ctx.fillStyle='#5a3b22';const T=cy-b;ctx.b
 function drawHead(ctx,hx,hy,hr,o){
  const SKIN='#f0c8a0',fh=2*hr*HEADK,fw=fh*0.76,b=fh/2,a=fw/2,cy=hy+hr-b,T=cy-b,P=!!AV.crop,gear=o.gear;
  const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()};
+ /* Hals: Seitenansicht als runder Strich von der Schulter (o.nk) zum Kinn, sonst senkrecht */
+ if(o.nk){ctx.strokeStyle=SKIN;ctx.lineWidth=10;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(o.nk[0],o.nk[1]);ctx.lineTo(hx,cy+b-6);ctx.stroke()}
  ctx.save();ctx.translate(hx,cy+b*0.7);ctx.rotate(o.nod||0);ctx.translate(-hx,-(cy+b*0.7));
  if(o.fem)drawHair(ctx,hx,cy,a,b,o);
- ctx.fillStyle=SKIN;ctx.fillRect(hx-5,cy+b-6,10,10);
+ if(!o.nk){ctx.fillStyle=SKIN;ctx.fillRect(hx-5,cy+b-6,10,10)}
  ctx.save();eggPath(ctx,hx,cy,fw,fh);ctx.clip();
  if(P){ctx.drawImage(AV.crop,hx-b,cy-b,fh,fh)}
  else{ctx.fillStyle=SKIN;ctx.fillRect(hx-fw,cy-fh,fw*2,fh*2);if(o.fem&&!o.dir)drawHairFront(ctx,hx,cy,a,b);else{ctx.fillStyle='#5a3b22';ctx.beginPath();ctx.ellipse(hx,T+b*0.18,a*1.25,b*0.55,0,0,7);ctx.fill()}
@@ -747,6 +749,9 @@ function drawAvatar(ctx,st){
  const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()};
  const limb=(x1,y1,x2,y2,w,c)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()};
  let head={hx:0,hy:-86,gear:'cap'},drinking=false;
+ /* Seitenansicht: Hals folgt der Neigung des Oberkörpers (Hüfte→Schulter, halb aufgerichtet); Kopf sitzt mittig darauf. Körper ist ×0.72 skaliert */
+ const neckHead=(hip,sh,gear,L=3)=>{let dx=(sh[0]-hip[0])*0.5,dy=(sh[1]-hip[1])*0.5-Math.hypot(sh[0]-hip[0],sh[1]-hip[1])*0.5;const n=Math.hypot(dx,dy)||1;dx/=n;dy/=n;
+  const S=[sh[0]*0.72,sh[1]*0.72],N=[S[0]+dx*L,S[1]+dy*L];return{hx:N[0],hy:N[1]+2-hr,gear,nk:S}};
  /* Schatten */
  ctx.fillStyle='rgba(0,0,0,.30)';ctx.beginPath();ctx.ellipse(0,0,kind==='hike'||kind==='run'||G?16:34,5,0,0,7);ctx.fill();
  if(G){ctx.beginPath();ctx.ellipse(DX*fc*0.72,0,24,4.5,0,0,7);ctx.fill()}
@@ -789,7 +794,7 @@ function drawAvatar(ctx,st){
   limb(hip[0],hip[1],sh[0],sh[1],22,'#2b7fd1');
   if(ch){const ux=sh[0]-22,uy=sh[1]-75+Math.sin(t*9)*5;limb(sh[0],sh[1],ux,uy,6,'#2b7fd1');ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(ux,uy,3.6,0,7);ctx.fill()}
   limb(sh[0],sh[1],26,-60,6,'#2b7fd1');ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(26,-60,3.6,0,7);ctx.fill();
-  head={hx:sh[0]*0.72+6,hy:sh[1]*0.72-hr*0.97,gear:'helmet'};
+  head=neckHead(hip,sh,'helmet');
  }else{ /* ski */
   const SUIT='#2f6fd1',PANT='#1f2a44',SKI='#e23b3b';
   const ski=(cx,cy,len,rot)=>{ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);ctx.strokeStyle=SKI;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-len/2,0);ctx.lineTo(len/2-8,0);ctx.quadraticCurveTo(len/2,0,len/2+5,-6);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-len/2+6,-1);ctx.lineTo(len/2-14,-1);ctx.stroke();ctx.restore()};
@@ -805,7 +810,7 @@ function drawAvatar(ctx,st){
    limb(-2,-104,30,-82,7,SUIT);ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(30,-82,3.8,0,7);ctx.fill();limb(28,-88,34,-62,4,'#555');
    const wv=Math.sin(t*7);limb(-10,-104,-26+wv*2,-138+wv*3,7,SUIT);ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(-26+wv*2,-141+wv*3,3.8,0,7);ctx.fill();
    ctx.restore();
-   head={hx:-3,hy:-142*0.72-hr*0.55-4,gear:'beanie'};
+   head=neckHead([-6,-82],[-6,-134],'beanie');
   }else if(down>0.3){
    const sway=Math.sin(t*2.6)*5,ro=sway*0.012;
    ctx.save();ctx.rotate(ro);
@@ -816,7 +821,7 @@ function drawAvatar(ctx,st){
    limb(sh[0],sh[1],20,-52,7,SUIT);ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(20,-52,3.8,0,7);ctx.fill();limb(20,-52,-44,-26+sway,3,'#555');
    for(let i=0;i<8;i++){const u=(t*2.2+i/8)%1;ctx.globalAlpha=(1-u)*0.85;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-44-u*60,-6-u*(12+(i%3)*9),3+u*6,0,7);ctx.fill()}ctx.globalAlpha=1;
    ctx.restore();
-   head={hx:sh[0]*0.72+10,hy:sh[1]*0.72-hr*0.97,gear:'beanie'};
+   head=neckHead(hip,sh,'beanie');
   }else{
    const skin=g>0.03,sw=Math.sin(ph)*(skin?9:14)*amp,ln=skin?10+effort*6:2;
    ski(sw,-3,84,0);ski(-sw,-3,84,0);
@@ -824,12 +829,12 @@ function drawAvatar(ctx,st){
    for(const sg of[-1,1]){const fx=sg*sw*0.9+sg*3;const kn=ik(hip[0],hip[1],fx,-10,28,28,1);limb(hip[0],hip[1],kn[0],kn[1],10,PANT);limb(kn[0],kn[1],fx,-10,9,PANT);ctx.fillStyle=BOOT;rr(fx-8,-14,16,9,3);ctx.fill()}
    limb(hip[0],hip[1],sh[0],sh[1],24,SUIT);
    for(const sg of[-1,1]){const pl=Math.sin(ph+(sg>0?0:Math.PI))*amp,up=ch&&sg>0;let hx2=16+pl*8*(sg>0?1:-1),hy2=-62-pl*4;if(up){hx2=sh[0]-28;hy2=-160+Math.sin(t*9)*5}limb(sh[0],sh[1]+4,hx2,hy2,7,SUIT);ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(hx2,hy2,3.8,0,7);ctx.fill();if(up)limb(hx2,hy2+8,hx2-8,hy2-40,3,'#555');else limb(hx2,hy2,hx2-18-pl*12,0,3,'#555')}
-   head={hx:sh[0]*0.72+2,hy:sh[1]*0.72-hr*0.97+by*0.5,gear:'beanie'};
+   head=neckHead(hip,sh,'beanie');
   }
  }
  ctx.restore();
  const o={effort,down,rest,ph,t,nod:Math.sin(ph)*0.07*amp+Math.sin(t*1.3)*0.05*rest,gear:$('avGear').value==='auto'?head.gear:$('avGear').value,fem:FEM,drinking,cheer:ch,ep:ev?ep:-1,evt:ev?ev.type:''};
- if(side){head.hx*=fc;o.dir=fc}
+ if(side){head.hx*=fc;o.dir=fc;if(head.nk)o.nk=[head.nk[0]*fc,head.nk[1]]}
  const HD=drawHead(ctx,head.hx,head.hy,hr,o);
  drawFx(ctx,head.hx,HD.cy,HD.a*1.3,o);
  if(ch){/* Gipfel-Schild über dem Kopf */const a=smo(ep/0.15)*(1-smo((ep-0.85)/0.15)),tx='Gipfel · '+Math.round(ev.e)+' m';ctx.globalAlpha=a;ctx.font='800 22px '+FONT;ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.fillStyle='#fff';
