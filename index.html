@@ -65,7 +65,7 @@ small{color:#8a93a0}
   <div class="card">
    <label>Dauer <span class="val" id="vDur">30 s</span></label><input id="dur" type="range" min="15" max="180" value="30">
    <label>Kamerawinkel (Pitch) <span class="val" id="vPitch">60°</span></label><input id="pitch" type="range" min="45" max="75" value="60">
-   <label>Zoom <span class="val" id="vZoom">15.3</span></label><input id="zoom" type="range" min="14" max="16.5" step="0.1" value="15.3">
+   <label>Zoom <span class="val" id="vZoom">15.3</span></label><input id="zoom" type="range" min="13.5" max="16.5" step="0.1" value="15.3">
    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="merge"> Pausen zusammenfassen (Zittern an Rastplätzen glätten)</label>
    <label>Höhenüberzeichnung <span class="val" id="vExag">1.2×</span></label><input id="exag" type="range" min="1" max="2.5" step="0.1" value="1.2">
   </div>
@@ -356,7 +356,7 @@ function loadText(text,fname,keepDur){
   msg('');track=parseGPX(text,$('merge').checked);atCheck(track.coords);avUpdateKind();if(track.kind==='ski'&&!snowTouched){$('snow').checked=true;applyWinter()}
  }catch(e){msg('GPX konnte nicht gelesen werden: '+e.message);return}
  $('title').value=track.name||fname.replace(/\.gpx$/i,'');
- if(!keepDur){const km=track.total/1000,d=Math.min(90,Math.max(15,Math.round(30*Math.sqrt(km/10.7)/5)*5));$('dur').value=d;$('vDur').textContent=d+' s'}sizeEst();
+ if(!keepDur){const km=track.total/1000,d=Math.min(90,Math.max(15,Math.round(30*Math.sqrt(km/10.7)/5)*5));$('dur').value=d;$('vDur').textContent=d+' s'}sizeEst();autoZoom();
  const tr=track;
  $('stats').innerHTML=[['Punkte (neu abgetastet)',tr.N],['Distanz',(tr.total/1000).toFixed(2)+' km'],['Aufstieg',Math.round(tr.asc)+' m'],['Höhe min/max',Math.round(tr.minE)+' / '+Math.round(tr.maxE)+' m'],['Bewegungszeit',tr.hasTime?fmtTime(tr.movTotal):'–'],['Gesamtzeit',tr.hasTime?fmtTime(tr.elapsed):'–']].map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');
  if(!map){msg(window.maplibregl?NOGL:'MapLibre konnte nicht geladen werden (Internet?).');return}
@@ -869,6 +869,12 @@ $('title').addEventListener('input',()=>{if(track&&!playing&&!exporting)renderAt
 /* ---------- Export ---------- */
 /* Geschätzte Dateigröße = Dauer × Datenrate (konstante Bitrate) */
 function sizeEst(){const mb=Math.round((+$('dur').value)*(+$('qual').value||25)/8);$('sizeEst').textContent='Geschätzte Dateigröße: ca. '+mb+' MB'+(mb>=300&&matchMedia('(pointer:coarse)').matches?' – sehr groß fürs Handy, ggf. kürzere Dauer oder geringere Qualität wählen.':'')}
+/* Zoom automatisch: lange Touren bzw. kurze Videos etwas höher fliegen, damit die Kamera nicht schneller als bei ~465 m/s (10,7 km in 30 s) über die Karte rast.
+   Gilt nur, solange der Zoom-Regler nicht selbst verstellt wurde. */
+let zoomTouched=false;
+function autoZoom(){if(zoomTouched||!track)return;const v=track.total/phases().F,z=Math.round(Math.min(15.3,Math.max(13.5,15.3-Math.log2(Math.max(1,v)/465)))*10)/10;$('zoom').value=z;$('vZoom').textContent=z.toFixed(1)+' (auto)'}
+$('zoom').addEventListener('input',()=>{zoomTouched=true});
+$('dur').addEventListener('input',autoZoom);$('dur').addEventListener('change',()=>{if(track&&!exporting&&bgKey!==curKey())bgPreload()});
 $('dur').addEventListener('input',sizeEst);$('qual').addEventListener('change',sizeEst);sizeEst();
 let settleTO=0;
 function settle(){return new Promise(res=>{let done=false;let tm;const fin=to=>{if(done)return;done=true;clearTimeout(tm);map.off('idle',on);if(to)settleTO++;res()};
