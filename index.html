@@ -66,8 +66,6 @@ small{color:#8a93a0}
    <label>Dauer <span class="val" id="vDur">30 s</span></label><input id="dur" type="range" min="15" max="180" value="30">
    <label>Kamerawinkel (Pitch) <span class="val" id="vPitch">60°</span></label><input id="pitch" type="range" min="45" max="75" value="60">
    <label>Zoom <span class="val" id="vZoom">15.3</span></label><input id="zoom" type="range" min="14" max="16.5" step="0.1" value="15.3">
-   <label style="display:flex;gap:6px;align-items:center" title="Die Kamera fliegt langsamer an steilen Anstiegen, in Kurven und Serpentinen und an Gipfeln, dafür schneller auf ruhigen Abschnitten. Gesamtdauer bleibt gleich."><input type="checkbox" id="hl"> Langsamer an Highlights (Anstiege, Kurven, Gipfel)</label>
-   <label>Stärke <span class="val" id="vVar">60 %</span></label><input id="var" type="range" min="10" max="100" step="5" value="60" disabled>
    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="merge"> Pausen zusammenfassen (Zittern an Rastplätzen glätten)</label>
    <label>Höhenüberzeichnung <span class="val" id="vExag">1.2×</span></label><input id="exag" type="range" min="1" max="2.5" step="0.1" value="1.2">
   </div>
@@ -261,27 +259,6 @@ function overviewCam(){
  return{center:[(x0+x1)/2,(y0+y1)/2],zoom:Math.min(16,Math.max(8,z)),pitch:35,bearing:0,top:0}
 }
 function followCam(f){const o=opts();return{center:[at(track.clon,f),at(track.clat,f)],zoom:o.zoom,pitch:o.pitch,bearing:atBear(f),top:Math.round(H*0.18)}}
-function buildWarp(){
- const tr=track;if(!tr)return;const A=$('hl').checked?(+$('var').value)/100:0;if(!A){tr.warp=null;return}
- const N=tr.N,st=tr.step,E=tr.ele,la=tr.lat,lo=tr.lon,m=Math.max(1,Math.round(150/st)),t2=Math.max(1,Math.round(75/st));
- const raw=new Float64Array(N);
- for(let k=0;k<N;k++){const a=Math.max(0,k-m),b=Math.min(N-1,k+m);const sl=Math.min(1,Math.abs(E[b]-E[a])/Math.max(1,(b-a)*st)/0.15);
-  const c=Math.max(0,k-t2),d=Math.min(N-1,k+t2);let tu=0;if(k-c>=1&&d-k>=1){const dd=Math.abs(((bearingDeg(la[k],lo[k],la[d],lo[d])-bearingDeg(la[c],lo[c],la[k],lo[k]))+540)%360-180);tu=Math.min(1,dd/90)}
-  raw[k]=0.8*sl+0.7*tu}
- /* Gipfel: lokale Maxima mit mindestens 40 m Prominenz */
- const h=Math.max(1,Math.round(250/st)),S=new Float64Array(N);
- for(let k=0;k<N;k++){let a=0,c=0;for(let q=Math.max(0,k-h);q<=Math.min(N-1,k+h);q++){a+=E[q];c++}S[k]=a/c}
- const W=Math.max(1,Math.round(400/st));
- for(let k=0;k<N;k++){let isMax=true;for(let q=Math.max(0,k-W);q<=Math.min(N-1,k+W);q++)if(S[q]>S[k]){isMax=false;break}if(!isMax)continue;
-  let mL=S[k],mR=S[k];for(let q=k-1;q>=0&&S[q]<=S[k];q--)mL=Math.min(mL,S[q]);for(let q=k+1;q<N&&S[q]<=S[k];q++)mR=Math.min(mR,S[q]);
-  const prom=S[k]-Math.max(mL,mR);if(prom<40)continue;const amp=Math.min(1,0.5+prom/200),sg=250/st;
-  for(let q=Math.max(0,k-Math.round(3*sg));q<=Math.min(N-1,k+Math.round(3*sg));q++)raw[q]+=1.5*amp*Math.exp(-0.5*((q-k)/sg)**2)}
- const w=new Float64Array(N);for(let k=0;k<N;k++)w[k]=1+A*3*Math.min(1,raw[k]/1.5);
- const ws=Math.max(1,Math.round(100/st)),w2=new Float64Array(N);
- for(let k=0;k<N;k++){let a=0,c=0;for(let q=Math.max(0,k-ws);q<=Math.min(N-1,k+ws);q++){a+=w[q];c++}w2[k]=a/c}
- const cum=new Float64Array(N);for(let k=1;k<N;k++)cum[k]=cum[k-1]+(w2[k]+w2[k-1])/2;const T=cum[N-1];for(let k=0;k<N;k++)cum[k]/=T;tr.warp=cum}
-function warpP(u){const c=track.warp;if(!c)return u;u=Math.min(1,Math.max(0,u));let lo=0,hi=c.length-1;while(hi-lo>1){const mid=(lo+hi)>>1;if(c[mid]<=u)lo=mid;else hi=mid}
- const d=c[hi]-c[lo];const f=lo+(d>0?(u-c[lo])/d:0);return f/(c.length-1)}
 /* Gassi-Ereignisse: Stopps aus der Standzeit, daraus Rast / Pinkeln / einmal Kacken; im Video hält der Avatar dort kurz an */
 function findStops(tr){const I=tr.idle,N=tr.N,out=[];if(!tr.hasTime)return out;let k=0;
  while(k<N-1){if(I[k+1]-I[k]>2){let j=k,sum=0,gap=0,best=k,bg=0;while(j<N-1&&gap<=3){const g=I[j+1]-I[j];if(g>2){sum+=g;gap=0;if(g>bg){bg=g;best=j}}else gap++;j++}if(sum>=30)out.push({k:best,d:sum});k=j}else k++}
@@ -309,14 +286,13 @@ function buildEvents(tr,kind){const N=tr.N,st=tr.stops||(tr.stops=findStops(tr))
 function evList(F){if(!track||!$('avatar').checked)return null;const kd=curKind();if(track._evK!==kd){track.ev=buildEvents(track,kd);track._evK=kd;track._evF=null}
  if(track._evF!==F){let sum=0;track._evSel=track.ev.slice().sort((a,b)=>a.pr-b.pr).filter(e=>{if(sum+e.d>F*0.35)return false;sum+=e.d;return true}).sort((a,b)=>a.k-b.k);track._evF=F}
  return track._evSel}
-function uOf(p){const c=track.warp;if(!c)return p;const x=p*(c.length-1),i=Math.min(c.length-2,Math.floor(x));return c[i]+(c[i+1]-c[i])*(x-i)}
 function dwell(s,F){const E=evList(F);if(!E||!E.length)return{u:s/F};const F2=F-E.reduce((a,e)=>a+e.d,0);let off=0;
- for(const e of E){const m=uOf(e.k/(track.N-1))*F2;if(s<m+off)return{u:(s-off)/F2};if(s<m+off+e.d)return{u:m/F2,ev:e,ep:(s-off-m)/e.d};off+=e.d}
+ for(const e of E){const m=e.k/(track.N-1)*F2;if(s<m+off)return{u:(s-off)/F2};if(s<m+off+e.d)return{u:m/F2,ev:e,ep:(s-off-m)/e.d};off+=e.d}
  return{u:Math.min(1,(s-off)/F2)}}
 function stateAt(t){
  const P=phases();t=Math.min(P.D,Math.max(0,t));const ov=overviewCam();let cam,p,ev=null,ep=0;
  if(t<P.I){p=0;const u=ease(t/P.I),b=followCam(0);cam=mix(ov,b,u)}
- else if(t<=P.I+P.F){const w=dwell(t-P.I,P.F);p=warpP(w.u);cam=followCam(p*(track.N-1));if(w.ev){ev=w.ev;ep=w.ep}}
+ else if(t<=P.I+P.F){const w=dwell(t-P.I,P.F);p=Math.min(1,Math.max(0,w.u));cam=followCam(p*(track.N-1));if(w.ev){ev=w.ev;ep=w.ep}}
  else{p=1;const u=ease((t-P.I-P.F)/P.O),a=followCam(track.N-1);cam=mix(a,ov,u)}
  return{t,p,cam,f:p*(track.N-1),ev,ep}
 }
@@ -381,7 +357,7 @@ function loadText(text,fname,keepDur){
  }catch(e){msg('GPX konnte nicht gelesen werden: '+e.message);return}
  $('title').value=track.name||fname.replace(/\.gpx$/i,'');
  if(!keepDur){const km=track.total/1000,d=Math.min(90,Math.max(15,Math.round(30*Math.sqrt(km/10.7)/5)*5));$('dur').value=d;$('vDur').textContent=d+' s'}sizeEst();
- const tr=track;buildWarp();
+ const tr=track;
  $('stats').innerHTML=[['Punkte (neu abgetastet)',tr.N],['Distanz',(tr.total/1000).toFixed(2)+' km'],['Aufstieg',Math.round(tr.asc)+' m'],['Höhe min/max',Math.round(tr.minE)+' / '+Math.round(tr.maxE)+' m'],['Bewegungszeit',tr.hasTime?fmtTime(tr.movTotal):'–'],['Gesamtzeit',tr.hasTime?fmtTime(tr.elapsed):'–']].map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');
  if(!map){msg(window.maplibregl?NOGL:'MapLibre konnte nicht geladen werden (Internet?).');return}
 /* Startbild weg; Luftbild und Gelände erst jetzt einschalten (beim Start lädt die Karte nichts) */
@@ -886,7 +862,7 @@ addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||e.ctrlKey||e.altKe
 $('rewind').onclick=()=>{playing=false;$('play').textContent='▶ Abspielen';renderAt(0)};
 $('tl').oninput=()=>{playing=false;$('play').textContent='▶ Abspielen';renderAt($('tl').value/1000*phases().D)};
 const bind=(id,out,fmt)=>$(id).addEventListener('input',()=>{$(out).textContent=fmt($(id).value);if(id==='exag'&&map&&track)map.setTerrain({source:'dem',exaggeration:+$(id).value});if(track&&!playing&&!exporting)renderAt(id==='dur'?Math.min(curT,+$(id).value):curT)});
-$('var').addEventListener('input',buildWarp);$('hl').addEventListener('change',()=>{$('var').disabled=!$('hl').checked;buildWarp();if(track&&!playing&&!exporting)renderAt(curT)});bind('var','vVar',v=>v+' %');bind('dur','vDur',v=>v+' s');bind('pitch','vPitch',v=>v+'°');bind('zoom','vZoom',v=>(+v).toFixed(1));bind('exag','vExag',v=>(+v).toFixed(1)+'×');
+bind('dur','vDur',v=>v+' s');bind('pitch','vPitch',v=>v+'°');bind('zoom','vZoom',v=>(+v).toFixed(1));bind('exag','vExag',v=>(+v).toFixed(1)+'×');
 ['pitch','zoom'].forEach(id=>$(id).addEventListener('change',()=>{if(track&&!exporting&&bgKey!==curKey())bgPreload()}));
 $('title').addEventListener('input',()=>{if(track&&!playing&&!exporting)renderAt(curT)});
 
