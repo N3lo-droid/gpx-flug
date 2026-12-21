@@ -31,6 +31,8 @@ input[type=text]{width:100%;padding:7px;border-radius:6px;border:1px solid #333a
 input[type=range]{width:100%}
 select{font:inherit;font-size:13px;background:#0f1114;color:#fff;border:1px solid #333a44;border-radius:6px;padding:5px 6px}#avKind{width:100%}
 label.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}label.row select{width:calc(100% - 100px);flex:none}
+.i{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;border:1px solid #6b7686;color:#cfd6df;font:italic 700 11px Georgia,serif;cursor:help;margin-left:6px;vertical-align:1px;flex:none;user-select:none}.i:hover,.i:focus,.i.on{background:#3a4350;border-color:#aab;outline:none}label.row .i{margin-right:auto}.i{position:relative}.i::after{content:'';position:absolute;inset:-8px}/* größere Tippfläche fürs Handy */
+#tip{position:fixed;z-index:50;max-width:260px;background:#0f1114;color:#e6eaf0;border:1px solid #4a5563;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.5);pointer-events:none;display:none}
 button{font:inherit;padding:9px 14px;border-radius:7px;border:0;background:#e8392d;color:#fff;cursor:pointer}
 button.sec{background:#2b313a} button:disabled{opacity:.4;cursor:default}
 #drop{border:2px dashed #3a4350;border-radius:10px;padding:18px;text-align:center;cursor:pointer;color:#aab}
@@ -66,8 +68,8 @@ small{color:#8a93a0}
    <label>Dauer <span class="val" id="vDur">30 s</span></label><input id="dur" type="range" min="15" max="180" value="30">
    <label>Kamerawinkel (Pitch) <span class="val" id="vPitch">60°</span></label><input id="pitch" type="range" min="45" max="75" value="60">
    <label>Zoom <span class="val" id="vZoom">15.3</span></label><input id="zoom" type="range" min="13.5" max="16.5" step="0.1" value="15.3">
-   <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="merge"> Pausen zusammenfassen (Zittern an Rastplätzen glätten)</label>
    <label>Höhenüberzeichnung <span class="val" id="vExag">1.2×</span></label><input id="exag" type="range" min="1" max="2.5" step="0.1" value="1.2">
+   <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="merge"> Pausen zusammenfassen</label>
   </div>
   <div class="card">
    <label style="display:flex;gap:6px;align-items:center;margin-top:0"><input type="checkbox" id="avatar"> Avatar statt rotem Punkt</label>
@@ -114,6 +116,7 @@ small{color:#8a93a0}
   </details>
  </div>
 </div>
+<div id="tip" role="tooltip"></div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
 <script>
@@ -964,6 +967,44 @@ async function preload(){
  try{for(let i=0;i<=n;i++){if(cancelExp){ok=false;break}renderAt(Math.min(D,i*D/n));await settle();$('bar').firstChild.style.width=(100*i/n)+'%';$('expInfo').textContent='Karte wird geladen … '+Math.round(100*i/n)+' %';cover.set(100*i/n,'Einmalig vor dem Abspielen · '+Math.round(100*i/n)+' %');$('play').textContent='Lade '+Math.round(100*i/n)+' %'}}
  finally{cover.hide();exporting=false;$('cancel').style.display='none';$('bar').style.display='none';$('expInfo').textContent='';setUIEnabled(true);renderAt(0)}
  if(ok)preKey=curKey();return ok}
+/* ---------- Erklärungen: „i“ neben jeder Option, Text beim Drüberfahren (Maus) oder Antippen (Handy) ---------- */
+const TIPS={
+ title:'Erscheint oben im Video. Wird beim Laden mit dem Namen aus der GPX-Datei vorausgefüllt.',
+ dur:'Länge des fertigen Videos. Beim Laden wird ein Wert passend zur Streckenlänge vorgeschlagen (15–90 s). Instagram-Storys erlauben bis 60 s, der WhatsApp-Status bis 90 s.',
+ pitch:'Neigung der Kamera. Kleiner Wert: Blick eher von oben. Großer Wert: flacher Blick Richtung Horizont.',
+ zoom:'Wie nah die Kamera über dem Boden fliegt. Höher = näher und detailreicher, die Landschaft zieht aber schneller vorbei. „(auto)“: passt sich an Strecke und Dauer an, damit die Kamera nicht zu schnell fliegt. Sobald du den Regler bewegst, gilt dein Wert.',
+ exag:'Macht Berge und Täler höher als in echt, damit das Gelände plastischer wirkt. 1,0× = echte Höhen.',
+ merge:'Wo du länger stillgestanden bist (Rast, Ampel), springt das GPS-Signal etwas herum. Diese Punkte werden zu einem zusammengefasst, damit die Linie dort nicht zittert. Distanz und Aufstieg ändern sich dadurch meist nur wenig.',
+ avatar:'Statt des roten Punkts zieht eine gezeichnete Figur die Strecke entlang, passend zur Aktivität. Am höchsten Gipfel (ab 300 m Höhenunterschied) und bei langen Rasten (ab 10 min) hält sie kurz an.',
+ avKind:'Bestimmt Figur und Bewegung. „Automatisch“ erkennt die Aktivität aus der GPX-Datei und dem Tempo. „Gassi gehen“ zeigt die Figur mit Hund, inklusive Pinkel- und Geschäftspausen.',
+ avSex:'Aussehen der Figur: Mann oder Frau (lange Haare, beim Radfahren und Skifahren mit Pferdeschwanz).',
+ avDog:'Nur beim Gassi gehen: Ein Rüde hebt beim Pinkeln das Bein, eine Hündin hockt sich hin.',
+ avGear:'Kopfbedeckung der Figur. „Automatisch“: Kappe beim Wandern, Stirnband beim Laufen, Helm beim Radfahren, Mütze beim Skifahren, keine beim Gassi gehen.',
+ avRem:'Speichert Foto und Ausschnitt nur im Browser dieses Geräts (nicht im Internet), damit du es beim nächsten Mal nicht neu wählen musst.',
+ avZ:'Vergrößert das Foto im Oval. Geht auch mit zwei Fingern oder dem Mausrad direkt im Oval.',
+ avR:'Dreht das Foto, falls der Kopf schief ist.',
+ avMouth:'„Echten Mund bewegen“: Der untere Teil des Gesichts bewegt sich wie ein Kiefer, z. B. beim Keuchen bergauf. „Gezeichneter Mund“: Ein Mund wird über das Foto gemalt.',
+ avM:'Höhe des Mundes im Foto. Wird bei der Gesichtserkennung automatisch gesetzt.',
+ avMX:'Seitliche Lage des Mundes im Foto. Wird bei der Gesichtserkennung automatisch gesetzt.',
+ avMS:'Größe des Mundes.',
+ avS:'Größe der Figur im Video.',
+ snow:'Lässt es im Video schneien und hellt die Karte winterlich auf. Bei Skitouren automatisch eingeschaltet.',
+ snowAmt:'Wie dicht es schneit.',
+ encsel:'„Software“ hält die gewählte Datenrate genau ein, ist aber etwas langsamer. „Grafikkarte“ ist schneller, die Dateigröße kann aber abweichen.',
+ qual:'Datenrate des Videos: höher = schärfer bei schnellen Bewegungen, aber größere Datei. „Hoch“ reicht für Instagram und WhatsApp.'};
+{const tip=$('tip');let cur=null,at=0;
+ const show=ic=>{if(cur!==ic)at=performance.now();cur=ic;tip.textContent=ic.dataset.tip;tip.style.display='block';const r=ic.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+  let x=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2)),y=r.bottom+6;if(y+h>innerHeight-8)y=r.top-h-6;tip.style.left=x+'px';tip.style.top=y+'px';ic.classList.add('on')};
+ const hide=()=>{tip.style.display='none';if(cur)cur.classList.remove('on');cur=null};
+ for(const id in TIPS){const el=$(id);if(!el)continue;let lb=el.closest('label');if(!lb){const p=el.previousElementSibling;if(p&&p.tagName==='LABEL')lb=p}if(!lb)continue;
+  const ic=document.createElement('span');ic.className='i';ic.textContent='i';ic.tabIndex=0;ic.dataset.tip=TIPS[id];ic.setAttribute('aria-label','Erklärung');ic.setAttribute('role','button');
+  const v=lb.querySelector('.val');if(v)lb.insertBefore(ic,v);else if(el.closest('label')===lb&&el.tagName==='SELECT')lb.insertBefore(ic,el);else lb.appendChild(ic);
+  ic.addEventListener('mouseenter',()=>show(ic));ic.addEventListener('mouseleave',()=>{if(document.activeElement!==ic)hide()});
+  ic.addEventListener('focus',()=>show(ic));ic.addEventListener('blur',hide);
+  /* Klick aufs i darf die Checkbox im selben Label nicht umschalten. Antippen am Handy öffnet, nochmal Antippen schließt
+     (ein Tipp löst erst Fokus/Maus-Ereignisse und gleich danach den Klick aus; der Klick schließt nur, wenn der Text schon länger offen war) */
+  ic.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(cur===ic&&e.pointerType!=='mouse'&&performance.now()-at>400){ic.blur();hide()}else{ic.focus();show(ic)}})}
+ addEventListener('scroll',hide,{passive:true});addEventListener('keydown',e=>{if(e.key==='Escape')hide()})}
 $('export').onclick=exportVideo;$('cancel').onclick=()=>{cancelExp=true};
 window.__loadGPX=loadText;
 $('map').classList.add('br');
