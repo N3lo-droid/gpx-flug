@@ -276,8 +276,8 @@ function findSummits(tr){const N=tr.N,st=tr.step,E=tr.ele,h=Math.max(1,Math.roun
 function buildEvents(tr,kind){const N=tr.N,st=tr.stops||(tr.stops=findStops(tr)),gap=Math.min(1000,tr.total/5)/tr.step,ev=[],used=new Set();
  const far=k=>ev.every(e=>Math.abs(e.k-k)>=gap),ok=k=>k>N*0.03&&k<N*0.97;
  const byD=st.slice().sort((a,b)=>b.d-a.d);
- /* für alle Aktivitäten: bis zu 2 Gipfel (höchster zuerst) und 2 lange Rasten (≥ 10 min) */
- const sm=tr.summits||(tr.summits=findSummits(tr));let ns=0;for(const s of sm)if(ns<2&&s.k>N*0.03&&far(s.k)){ev.push({k:s.k,type:'summit',d:2,pr:ns?3:1,e:s.e});ns++}
+ /* für alle Aktivitäten: nur der höchste Gipfel, und nur bei mind. 300 m Höhenunterschied (tiefster→höchster Punkt; flache Touren haben keinen „Gipfel“); 2 lange Rasten (≥ 10 min) */
+ const sm=tr.summits||(tr.summits=findSummits(tr)),top=sm[0];if(top&&tr.maxE-tr.minE>=300&&top.k>N*0.03)ev.push({k:top.k,type:'summit',d:2,pr:1,e:top.e});
  let nr=0;for(const s of byD)if(s.d>=600&&nr<2&&ok(s.k)&&far(s.k)){ev.push({k:s.k,type:'rest',d:2,pr:nr?4:2});used.add(s);nr++}
  if(kind!=='dog')return ev;
  const pc=byD.find(s=>!used.has(s)&&s.k>=N*0.1&&s.k<=N*0.55&&far(s.k));let pk=pc?pc.k:Math.round(N/3);if(!far(pk))pk=Math.round(N*0.2);if(pc)used.add(pc);ev.push({k:pk,type:'poop',d:2.2,pr:0});
