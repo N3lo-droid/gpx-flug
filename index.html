@@ -619,7 +619,16 @@ function drawGear(ctx,g,hx,cy,a,b,P,t){
 /* Frau: lange Haare hinter dem Kopf (Vorderansicht) bzw. Pferdeschwanz, der beim Gehen schwingt (Seitenansicht, o.dir) */
 function drawHair(ctx,hx,cy,a,b,o){ctx.fillStyle='#4a2f1c';
  if(o.dir){const d=o.dir<0?-1:1,sw=Math.sin((o.ph||0)*2)*0.16+Math.sin(o.t*1.7)*0.05,x0=hx-d*a*0.8,y0=cy-b*0.35;ctx.save();ctx.translate(x0,y0);ctx.rotate(d*(0.55+sw));ctx.beginPath();ctx.moveTo(-a*0.24,0);ctx.quadraticCurveTo(-a*0.42,b*0.75,0,b*1.3);ctx.quadraticCurveTo(a*0.34,b*0.7,a*0.24,0);ctx.closePath();ctx.fill();ctx.restore();ctx.fillStyle='#d62f3a';ctx.beginPath();ctx.arc(x0,y0,a*0.16,0,7);ctx.fill()}
- else{const sw=Math.sin(o.ph||0)*a*0.06;ctx.beginPath();ctx.moveTo(hx,cy-b*1.06);ctx.bezierCurveTo(hx+a*1.4,cy-b*1.06,hx+a*1.25+sw,cy+b*0.55,hx+a*1.18+sw,cy+b*1.3);ctx.quadraticCurveTo(hx,cy+b*1.5,hx-a*1.18+sw,cy+b*1.3);ctx.bezierCurveTo(hx-a*1.25+sw,cy+b*0.55,hx-a*1.4,cy-b*1.06,hx,cy-b*1.06);ctx.fill()}}
+ else{/* hinten: Haarvolumen am Oberkopf + je eine Strähne links/rechts bis auf die Schultern; neben dem Hals bleibt eine Lücke */
+  const sw=Math.sin(o.ph||0)*a*0.05;for(const sg of[-1,1]){ctx.beginPath();ctx.moveTo(hx,cy-b*1.1);ctx.bezierCurveTo(hx+sg*a*0.85,cy-b*1.14,hx+sg*a*1.24,cy-b*0.88,hx+sg*a*1.22,cy-b*0.45);
+   ctx.quadraticCurveTo(hx+sg*a*1.3+sw,cy+b*0.45,hx+sg*a*1.12+sw,cy+b*1.12);ctx.quadraticCurveTo(hx+sg*a*0.98+sw,cy+b*1.3,hx+sg*a*0.74+sw,cy+b*1.06);
+   ctx.quadraticCurveTo(hx+sg*a*0.7,cy+b*0.62,hx+sg*a*0.72,cy+b*0.15);ctx.lineTo(hx,cy);ctx.closePath();ctx.fill()}}}
+/* vorn (im Kopf-Oval): seitlich gescheitelter Pony und Strähnen, die das Gesicht einrahmen; nur beim gezeichneten Gesicht */
+function drawHairFront(ctx,hx,cy,a,b){ctx.fillStyle='#5a3b22';
+ ctx.beginPath();ctx.moveTo(hx-a*1.1,cy-b*0.2);ctx.lineTo(hx-a*1.1,cy-b*1.2);ctx.lineTo(hx+a*1.1,cy-b*1.2);ctx.lineTo(hx+a*1.1,cy-b*0.3);
+ ctx.quadraticCurveTo(hx+a*0.55,cy-b*0.42,hx+a*0.15,cy-b*0.72);ctx.quadraticCurveTo(hx-a*0.25,cy-b*0.38,hx-a*0.82,cy-b*0.4);ctx.quadraticCurveTo(hx-a*0.9,cy-b*0.3,hx-a*1.1,cy-b*0.2);ctx.fill();
+ for(const sg of[-1,1]){ctx.beginPath();ctx.moveTo(hx+sg*a*1.1,cy-b*0.5);ctx.lineTo(hx+sg*a*0.8,cy-b*0.42);ctx.quadraticCurveTo(hx+sg*a*0.74,cy+b*0.3,hx+sg*a*0.5,cy+b*0.95);ctx.lineTo(hx+sg*a*1.1,cy+b);ctx.closePath();ctx.fill()}
+ ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(hx+a*0.12,cy-b*0.95);ctx.quadraticCurveTo(hx+a*0.45,cy-b*0.7,hx+a*0.85,cy-b*0.55);ctx.stroke()}
 function drawHead(ctx,hx,hy,hr,o){
  const SKIN='#f0c8a0',fh=2*hr*HEADK,fw=fh*0.76,b=fh/2,a=fw/2,cy=hy+hr-b,T=cy-b,P=!!AV.crop,gear=o.gear;
  const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()};
@@ -628,7 +637,7 @@ function drawHead(ctx,hx,hy,hr,o){
  ctx.fillStyle=SKIN;ctx.fillRect(hx-5,cy+b-6,10,10);
  ctx.save();eggPath(ctx,hx,cy,fw,fh);ctx.clip();
  if(P){ctx.drawImage(AV.crop,hx-b,cy-b,fh,fh)}
- else{ctx.fillStyle=SKIN;ctx.fillRect(hx-fw,cy-fh,fw*2,fh*2);ctx.fillStyle='#5a3b22';ctx.beginPath();ctx.ellipse(hx,T+b*0.18,a*1.25,b*0.55,0,0,7);ctx.fill();
+ else{ctx.fillStyle=SKIN;ctx.fillRect(hx-fw,cy-fh,fw*2,fh*2);if(o.fem&&!o.dir)drawHairFront(ctx,hx,cy,a,b);else{ctx.fillStyle='#5a3b22';ctx.beginPath();ctx.ellipse(hx,T+b*0.18,a*1.25,b*0.55,0,0,7);ctx.fill()}
   const er=Math.max(1.6,a*0.11);ctx.fillStyle='#222';ctx.beginPath();ctx.arc(hx-a*0.4,cy-b*0.02,er,0,7);ctx.arc(hx+a*0.4,cy-b*0.02,er,0,7);ctx.fill();
   ctx.strokeStyle='#5a3b22';ctx.lineWidth=Math.max(1.2,a*(o.fem?0.055:0.08));ctx.beginPath();if(o.fem){/* Frau: schmale, geschwungene Brauen */for(const sg of[-1,1]){ctx.moveTo(hx+sg*a*0.62,cy-b*0.17);ctx.quadraticCurveTo(hx+sg*a*0.42,cy-b*0.3,hx+sg*a*0.2,cy-b*0.2)}}else{ctx.moveTo(hx-a*0.6,cy-b*0.2);ctx.lineTo(hx-a*0.22,cy-b*0.18);ctx.moveTo(hx+a*0.22,cy-b*0.18);ctx.lineTo(hx+a*0.6,cy-b*0.2)}ctx.stroke();
   ctx.strokeStyle='#8a3a2a';ctx.lineWidth=1.8;ctx.beginPath();
