@@ -197,41 +197,50 @@ function parseGPX(text,merge){
  let els=[...doc.getElementsByTagName('trkpt')];if(!els.length)els=[...doc.getElementsByTagName('rtept')];
  if(els.length<2)throw new Error('Keine Trackpunkte gefunden.');
  const nameEl=doc.querySelector('trk > name')||doc.querySelector('metadata > name')||doc.querySelector('rte > name');
- const pts=[];
- for(const e of els){const lat=parseFloat(e.getAttribute('lat')),lon=parseFloat(e.getAttribute('lon'));if(!isFinite(lat)||!isFinite(lon))continue;
+ const pts=[];let sg=0,par=null;/* sg = Nummer des Track-Abschnitts (trkseg) */
+ for(const e of els){if(e.parentNode!==par){sg++;par=e.parentNode}const lat=parseFloat(e.getAttribute('lat')),lon=parseFloat(e.getAttribute('lon'));if(!isFinite(lat)||!isFinite(lon))continue;
   const ee=e.getElementsByTagName('ele')[0],te=e.getElementsByTagName('time')[0];
-  pts.push({lat,lon,ele:ee?parseFloat(ee.textContent):NaN,t:te?Date.parse(te.textContent):NaN})}
+  pts.push({lat,lon,sg,ele:ee?parseFloat(ee.textContent):NaN,t:te?Date.parse(te.textContent):NaN})}
  if(pts.length<2)throw new Error('Zu wenige gültige Punkte.');
  /* fehlende Höhen auffüllen */
  let last=pts.find(p=>isFinite(p.ele));const lastE=last?last.ele:0;let prev=lastE;for(const p of pts){if(isFinite(p.ele))prev=p.ele;else p.ele=prev}
- const hasTime0=pts.every(p=>isFinite(p.t));
+ const hasEle=pts.some(p=>p.ele!==0);/* ganz ohne Höhen (oder alle 0): Profil, Aufstieg und Höhe werden ausgeblendet */
+ /* Zeiten: einzelne fehlende ergänzen (zwischen den Nachbarn verteilt), wenn mind. die Hälfte der Punkte eine hat */
+ const t1st=pts.find(p=>isFinite(p.t)),nT=pts.reduce((a,p)=>a+(isFinite(p.t)?1:0),0),hasTime0=nT>=2&&nT>=pts.length/2;
+ if(hasTime0&&nT<pts.length){let a=-1;for(let i=0;i<=pts.length;i++){if(i<pts.length&&!isFinite(pts[i].t))continue;for(let q=a+1;q<i;q++)pts[q].t=a<0?pts[i].t:i>=pts.length?pts[a].t:pts[a].t+(pts[i].t-pts[a].t)*(q-a)/(i-a);a=i}}
+ /* Lücke = neuer Abschnitt mehr als 50 m weiter (z. B. Zugfahrt dazwischen): zählt weder als Strecke noch als Aufstieg oder Bewegungszeit */
+ const gapM=(a,b)=>{if(a.sg===b.sg)return 0;const g=hav(a.lat,a.lon,b.lat,b.lon);return g>50?g:0};
  const pts0=pts.length;
  /* Bewegungszeit (kumuliert je Originalpunkt in p.mv, vor dem Zusammenfassen, damit sie nicht von der Checkbox abhängt):
     ein Abschnitt zählt, wenn die Luftlinien-Geschwindigkeit im Fenster ±15 s um ihn mind. 0,3 m/s beträgt.
     Das Fenster glättet GPS-Zittern im Stand; Lücken (Auto-Pause) zählen nur bei echter Fortbewegung. */
  {const m=pts.length;let a=0,b=0,c=0;pts[0].mv=0;for(let i=1;i<m;i++){const dt=(pts[i].t-pts[i-1].t)/1000,tm=(pts[i].t+pts[i-1].t)/2;
-  if(hasTime0&&dt>0){while(a<i-1&&pts[a+1].t<=tm-15000)a++;if(b<i)b=i;while(b<m-1&&pts[b+1].t<=tm+15000)b++;
+  if(hasTime0&&dt>0&&!gapM(pts[i-1],pts[i])){while(a<i-1&&pts[a+1].t<=tm-15000)a++;if(b<i)b=i;while(b<m-1&&pts[b+1].t<=tm+15000)b++;
    if(hav(pts[a].lat,pts[a].lon,pts[b].lat,pts[b].lon)/((pts[b].t-pts[a].t)/1000)>=0.3)c+=dt}pts[i].mv=c}}
  if(merge){const c=collapsePauses(pts,(a,b)=>hav(a.lat,a.lon,b.lat,b.lon),hasTime0);if(c.length>=2){pts.length=0;for(const p of c)pts.push(p)}}
  const hasTime=hasTime0;const pausesMerged=pts0-pts.length;
  const n=pts.length;
- const D=new Float64Array(n),M=new Float64Array(n),A=new Float64Array(n),E=new Float64Array(n);
- for(let i=0;i<n;i++){let s=0,c=0;for(let j=Math.max(0,i-3);j<=Math.min(n-1,i+3);j++){s+=pts[j].ele;c++}E[i]=s/c}
- let ref=E[0],asc=0;
+ const D=new Float64Array(n),C=new Float64Array(n),M=new Float64Array(n),A=new Float64Array(n),E=new Float64Array(n);
+ for(let i=0;i<n;i++){let s=0,c=0;for(let j=Math.max(0,i-3);j<=Math.min(n-1,i+3);j++)if(pts[j].sg===pts[i].sg){s+=pts[j].ele;c++}E[i]=s/c}
+ let ref=E[0],asc=0;const gaps=[];
  for(let i=1;i<n;i++){
-  D[i]=D[i-1]+hav(pts[i-1].lat,pts[i-1].lon,pts[i].lat,pts[i].lon);M[i]=pts[i].mv;
+  const g=gapM(pts[i-1],pts[i]);C[i]=C[i-1]+(g?0:hav(pts[i-1].lat,pts[i-1].lon,pts[i].lat,pts[i].lon));M[i]=pts[i].mv;if(g){gaps.push({i,g});ref=E[i]}
   if(E[i]-ref>=3){asc+=E[i]-ref;ref=E[i]}else if(ref-E[i]>=3)ref=E[i];
   A[i]=asc}
- const total=D[n-1];if(total<50)throw new Error('Track ist kürzer als 50 m.');
+ const total=C[n-1];if(total<50)throw new Error('Track ist kürzer als 50 m.');
+ /* D = Weg der Kamera: wie die Strecke, Lücken aber nur kurz (höchstens 2 % der Strecke bzw. 200 m), damit die Kamera sie rasch überfliegt */
+ {let q=0;for(let i=1;i<n;i++){const w=q<gaps.length&&gaps[q].i===i?Math.min(gaps[q++].g,Math.max(200,total*0.02)):C[i]-C[i-1];D[i]=D[i-1]+w}}const way=D[n-1];
  /* Neu abtasten nach Strecke */
- const N=Math.max(200,Math.min(3000,Math.round(total/4)));const step=total/(N-1);
- const lat=new Float64Array(N),lon=new Float64Array(N),ele=new Float64Array(N),asc2=new Float64Array(N),mov=new Float64Array(N),tmA=new Float64Array(N);
+ const N=Math.max(200,Math.min(3000,Math.round(way/4)));const step=way/(N-1);
+ const lat=new Float64Array(N),lon=new Float64Array(N),ele=new Float64Array(N),asc2=new Float64Array(N),mov=new Float64Array(N),tmA=new Float64Array(N),dst=new Float64Array(N);
  let j=0;
  for(let k=0;k<N;k++){const d=k*step;while(j<n-2&&D[j+1]<d)j++;const span=D[j+1]-D[j];const f=span>0?Math.min(1,Math.max(0,(d-D[j])/span)):0;
   lat[k]=pts[j].lat+(pts[j+1].lat-pts[j].lat)*f;lon[k]=pts[j].lon+(pts[j+1].lon-pts[j].lon)*f;
-  ele[k]=E[j]+(E[j+1]-E[j])*f;asc2[k]=A[j]+(A[j+1]-A[j])*f;mov[k]=M[j]+(M[j+1]-M[j])*f;if(hasTime)tmA[k]=pts[j].t+(pts[j+1].t-pts[j].t)*f}
+  ele[k]=E[j]+(E[j+1]-E[j])*f;dst[k]=C[j]+(C[j+1]-C[j])*f;asc2[k]=A[j]+(A[j+1]-A[j])*f;mov[k]=M[j]+(M[j+1]-M[j])*f;if(hasTime)tmA[k]=pts[j].t+(pts[j+1].t-pts[j].t)*f}
  /* Standzeit kumuliert (Gesamtzeit minus Bewegungszeit) je Punkt: zeigt, wo pausiert wurde */
- const idle=new Float64Array(N);if(hasTime)for(let k=0;k<N;k++)idle[k]=(tmA[k]-tmA[0])/1000-(mov[k]-mov[0]);
+ /* hop[k]: das Stück k-1→k liegt in einer Lücke (Linie wird dort unterbrochen, keine Rast erkannt) */
+ const hop=new Uint8Array(N);for(const g of gaps)for(let k=Math.floor(D[g.i-1]/step)+1;k<=Math.min(N-1,Math.ceil(D[g.i]/step));k++)hop[k]=1;
+ const idle=new Float64Array(N);if(hasTime)for(let k=1;k<N;k++)idle[k]=idle[k-1]+(hop[k]?0:(tmA[k]-tmA[k-1])/1000-(mov[k]-mov[k-1]));
  const grade=new Float64Array(N),speed=new Float64Array(N).fill(1.2),gm=Math.max(2,Math.round(30/step));
  for(let k=0;k<N;k++){const a=Math.max(0,k-gm),b=Math.min(N-1,k+gm);grade[k]=(ele[b]-ele[a])/Math.max(1,(b-a)*step);if(hasTime){const a2=Math.max(0,k-3),b2=Math.min(N-1,k+3);const dt=(tmA[b2]-tmA[a2])/1000;speed[k]=(b2-a2)*step/Math.max(dt,1e-3)}}
  /* Kamera: geglättetes Zentrum und Blickrichtung */
@@ -245,9 +254,12 @@ function parseGPX(text,merge){
  for(let k=0;k<N;k++){minE=Math.min(minE,ele[k]);maxE=Math.max(maxE,ele[k]);minLat=Math.min(minLat,lat[k]);maxLat=Math.max(maxLat,lat[k]);minLon=Math.min(minLon,lon[k]);maxLon=Math.max(maxLon,lon[k])}
  const coords=[];for(let k=0;k<N;k++)coords.push([lon[k],lat[k]]);
  const actEl=doc.querySelector('trk > type')||doc.querySelector('rte > type')||doc.querySelector('type');
- return{act:actEl?actEl.textContent.trim():'',grade,speed,idle,name:nameEl?nameEl.textContent.trim():'',date:hasTime?new Date(pts[0].t):null,hasTime,total,asc:asc,movTotal:M[n-1],N,step,lat,lon,ele,asc2,mov,clat,clon,bear,minE,maxE,bbox:[minLon,minLat,maxLon,maxLat],coords,
+ return{act:actEl?actEl.textContent.trim():'',grade,speed,idle,name:nameEl?nameEl.textContent.trim():'',date:t1st?new Date(t1st.t):null,hasTime,hasEle,total,dst,hop,gaps:gaps.length,asc:asc,movTotal:M[n-1],N,step,lat,lon,ele,asc2,mov,clat,clon,bear,minE,maxE,bbox:[minLon,minLat,maxLon,maxLat],coords,
   pausesMerged,elapsed:hasTime?(pts[n-1].t-pts[0].t)/1000:0}
 }
+/* Linie bis Punkt k (und weiter bis end), an Lücken unterbrochen */
+function trackLine(k,end){const L=[];let c=[track.coords[0]];for(let i=1;i<=k;i++){if(track.hop[i]){if(c.length>1)L.push(c);c=[]}c.push(track.coords[i])}
+ if(end&&!(k+1<track.N&&track.hop[k+1]))c.push(end);if(c.length>1)L.push(c);return{type:'Feature',geometry:{type:'MultiLineString',coordinates:L},properties:{}}}
 function at(arr,f){const i=Math.min(arr.length-2,Math.max(0,Math.floor(f)));const u=Math.min(1,Math.max(0,f-i));return arr[i]+(arr[i+1]-arr[i])*u}
 
 /* ---------- Kamera / Zeitachse ---------- */
@@ -320,8 +332,7 @@ function renderAt(t){
  if(!track||!map)return;curT=t;const st=stateAt(t);const c=st.cam;
  map.jumpTo({center:c.center,zoom:c.zoom,pitch:c.pitch,bearing:c.bearing,padding:{top:Math.max(0,Math.round(c.top)),bottom:0,left:0,right:0}});
  const k=Math.floor(st.f),head=[at(track.lon,st.f),at(track.lat,st.f)];
- const cs=track.coords.slice(0,k+1);cs.push(head);if(cs.length<2)cs.unshift(track.coords[0]);
- map.getSource('prog').setData({type:'Feature',geometry:{type:'LineString',coordinates:cs},properties:{}});
+ map.getSource('prog').setData(trackLine(Math.min(k,track.N-1),head));
  map.getSource('head').setData({type:'Feature',geometry:{type:'Point',coordinates:head},properties:{}});
  lastSt=st;needFix=true;drawHUD($('hud').getContext('2d'),st);
  $('tl').value=Math.round(t/phases().D*1000);
@@ -343,16 +354,17 @@ function drawHUD(ctx,st){
  ctx.shadowBlur=0;
  /* Höhenprofil */
  /* mind. 300 m Höhenspanne, damit flache Touren auch flach aussehen (sonst füllt jedes Hügelchen die volle Höhe) */
- const px=28,pw=W-56,py=640,ph=66,N=track.N,e0=track.minE,e1=Math.max(track.maxE,e0+300);
- const X=k=>px+pw*k/(N-1),Y=e=>py+ph-(e-e0)/(e1-e0)*ph;
+ /* ohne Höhendaten nur ein Fortschrittsbalken */
+ const HE=track.hasEle,px=28,pw=W-56,py=640,ph=66,N=track.N,e0=track.minE,e1=Math.max(track.maxE,e0+300);
+ const X=k=>px+pw*k/(N-1),Y=e=>HE?py+ph-(e-e0)/(e1-e0)*ph:py+ph-5;
  const stp=Math.max(1,Math.floor(N/pw));
  ctx.beginPath();ctx.moveTo(X(0),py+ph);for(let k=0;k<N;k+=stp)ctx.lineTo(X(k),Y(track.ele[k]));ctx.lineTo(X(N-1),Y(track.ele[N-1]));ctx.lineTo(X(N-1),py+ph);ctx.closePath();ctx.fillStyle='rgba(255,255,255,.22)';ctx.fill();
  const kf=Math.floor(st.f);ctx.beginPath();ctx.moveTo(X(0),py+ph);for(let k=0;k<=kf;k+=stp)ctx.lineTo(X(k),Y(track.ele[k]));ctx.lineTo(X(st.f),Y(at(track.ele,st.f)));ctx.lineTo(X(st.f),py+ph);ctx.closePath();ctx.fillStyle='rgba(255,36,24,.85)';ctx.fill();
  ctx.beginPath();ctx.arc(X(st.f),Y(at(track.ele,st.f)),5,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#ff2418';ctx.stroke();
- ctx.font='500 11px '+FONT;ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillText(Math.round(track.maxE)+' m',px,Math.max(py-5,Y(track.maxE)-5));ctx.textAlign='right';ctx.fillText(Math.round(e0)+' m',px+pw,py-5);ctx.textAlign='left';
+ if(HE){ctx.font='500 11px '+FONT;ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillText(Math.round(track.maxE)+' m',px,Math.max(py-5,Y(track.maxE)-5));ctx.textAlign='right';ctx.fillText(Math.round(e0)+' m',px+pw,py-5);ctx.textAlign='left'}
  /* Kennzahlen */
- const dist=st.p*track.total/1000,asc=at(track.asc2,st.f),alt=at(track.ele,st.f),mv=at(track.mov,st.f);
- const items=[['Distanz',dist.toFixed(1).replace('.',',')+' km'],['Aufstieg','+'+Math.round(asc)+' m'],['Höhe',Math.round(alt)+' m']];
+ const dist=at(track.dst,st.f)/1000,asc=at(track.asc2,st.f),alt=at(track.ele,st.f),mv=at(track.mov,st.f);
+ const items=[['Distanz',dist.toFixed(1).replace('.',',')+' km']];if(track.hasEle)items.push(['Aufstieg','+'+Math.round(asc)+' m'],['Höhe',Math.round(alt)+' m']);
  if(track.hasTime)items.push(['Zeit',fmtTime(mv)]);
  const cw=pw/items.length;
  items.forEach((it,i)=>{const x=px+i*cw;ctx.fillStyle='#fff';ctx.font='700 26px '+FONT;ctx.fillText(it[1],x,752);ctx.fillStyle='rgba(255,255,255,.7)';ctx.font='500 12px '+FONT;ctx.fillText(it[0].toUpperCase(),x,771)});
@@ -379,11 +391,11 @@ function loadText(text,fname,keepDur){
  $('title').value=track.name||fname.replace(/\.gpx$/i,'');
  if(!keepDur){const km=track.total/1000,d=Math.min(90,Math.max(15,Math.round(30*Math.sqrt(km/10.7)/5)*5));$('dur').value=d;$('vDur').textContent=d+' s'}sizeEst();autoZoom();
  const tr=track;
- $('stats').innerHTML=[['Punkte (neu abgetastet)',tr.N],['Distanz',(tr.total/1000).toFixed(2)+' km'],['Aufstieg',Math.round(tr.asc)+' m'],['Höhe min/max',Math.round(tr.minE)+' / '+Math.round(tr.maxE)+' m'],['Bewegungszeit',tr.hasTime?fmtTime(tr.movTotal):'–'],['Gesamtzeit',tr.hasTime?fmtTime(tr.elapsed):'–']].map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');
+ $('stats').innerHTML=[['Punkte (neu abgetastet)',tr.N],['Distanz',(tr.total/1000).toFixed(2)+' km'],['Aufstieg',tr.hasEle?Math.round(tr.asc)+' m':'–'],['Höhe min/max',tr.hasEle?Math.round(tr.minE)+' / '+Math.round(tr.maxE)+' m':'–'],['Bewegungszeit',tr.hasTime?fmtTime(tr.movTotal):'–'],['Gesamtzeit',tr.hasTime?fmtTime(tr.elapsed):'–']].map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');
  if(!map){msg(window.maplibregl?NOGL:'MapLibre konnte nicht geladen werden (Internet?).');return}
 /* Startbild weg; Luftbild und Gelände erst jetzt einschalten (beim Start lädt die Karte nichts) */
  $('startImg').classList.add('off');orthoHi(PR>=1.5);if(!map.getTerrain())map.setTerrain({source:'dem',exaggeration:+$('exag').value});
- map.getSource('full').setData({type:'Feature',geometry:{type:'LineString',coordinates:tr.coords},properties:{}});
+ map.getSource('full').setData(trackLine(tr.N-1));
  setUIEnabled(true);playing=false;$('play').textContent='▶ Abspielen';renderAt(0);bgPreload();
 
 }
