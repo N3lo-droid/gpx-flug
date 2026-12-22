@@ -116,6 +116,7 @@ small{color:#8a93a0}
    <label style="display:flex;gap:6px;align-items:center;margin-top:0"><input type="checkbox" id="snow"> Schnee (Schneefall + Winter-Look)</label>
    <div id="snowOpts" style="display:none"><label>Schneefall</label><select id="snowAmt"><option value="0.5">Leicht</option><option value="1" selected>Normal</option><option value="1.9">Gestöber</option></select></div>
   </div>
+  <button id="reset" class="sec" style="display:block;width:100%;margin-bottom:12px">Einstellungen zurücksetzen</button>
   <div class="card">
    <label class="row"><span class="lt">Encoder</span><select id="encsel"><option value="sw" selected>Software (genaue Datenrate)</option><option value="hw">Grafikkarte (schnell, ungenau)</option></select></label>
    <label class="row"><span class="lt">Exportqualität</span><select id="qual"><option value="12">Standard (12 Mbit/s)</option><option value="25" selected>Hoch (25 Mbit/s)</option><option value="40">Maximal (40 Mbit/s)</option></select></label>
@@ -152,6 +153,7 @@ const EN={
 'Schnee (Schneefall + Winter-Look)':'Snow (snowfall + winter look)','Schneefall':'Snowfall','Leicht':'Light','Gestöber':'Flurry',
 'Software (genaue Datenrate)':'Software (exact bitrate)','Grafikkarte (schnell, ungenau)':'Graphics card (fast, less exact)','Exportqualität':'Export quality','Hoch (25 Mbit/s)':'High (25 Mbit/s)','Maximal (40 Mbit/s)':'Maximum (40 Mbit/s)',
 'Video exportieren (MP4, 1080×1920)':'Export video (MP4, 1080×1920)','Abbrechen':'Cancel','Nur Chrome/Edge. Tab beim Export im Vordergrund lassen, im Hintergrund pausiert er.':'Chrome/Edge only. Keep this tab in the foreground during the export; it pauses in the background.',
+'Einstellungen zurücksetzen':'Reset settings','Alle Einstellungen auf Standard zurücksetzen? Tour, Titel, Fotos, Gesichtsfoto und Sprache bleiben erhalten.':'Reset all settings to their defaults? Track, title, photos, face photo and language are kept.',
 'Noch kein Track geladen.':'No track loaded yet.','Diagnose (für Fehlermeldungen)':'Diagnostics (for bug reports)','Diagnose erstellen':'Create diagnostics','Erklärung':'Explanation',
 /* Meldungen */
 'Die 3D-Karte kann nicht angezeigt werden: Der Browser stellt kein WebGL bereit. In Chrome unter Einstellungen → System „Grafikbeschleunigung verwenden, falls verfügbar“ einschalten und Chrome neu starten. Status prüfen: chrome://gpu':'The 3D map cannot be shown because the browser does not provide WebGL. In Chrome, turn on “Use graphics acceleration when available” under Settings → System and restart Chrome. Check the status at chrome://gpu',
@@ -492,13 +494,15 @@ function atCheck(co){if(!co||!co.length)return;let o=0;for(const p of co)if(!inA
  else if(f>.05)msg(T('Etwa {0} % des Tracks liegen außerhalb Österreichs. Dort fehlt das Luftbild (basemap.at), die Karte bleibt an diesen Stellen weiß.',Math.round(f*100)),true)}
 function showStats(){const tr=track;if(!tr)return;
  $('stats').innerHTML=[[T('Punkte (neu abgetastet)'),tr.N],[T('Distanz'),(tr.total/1000).toFixed(2)+' km'],[T('Aufstieg'),tr.hasEle?Math.round(tr.asc)+' m':'–'],[T('Höhe min/max'),tr.hasEle?Math.round(tr.minE)+' / '+Math.round(tr.maxE)+' m':'–'],[T('Bewegungszeit'),tr.hasTime?fmtTime(tr.movTotal):'–'],[T('Gesamtzeit'),tr.hasTime?fmtTime(tr.elapsed):'–']].map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');}
+/* Videolänge passend zur Strecke */
+const durAuto=()=>Math.min(90,Math.max(15,Math.round(30*Math.sqrt(track.total/1000/10.7)/5)*5));
 function loadText(text,fname,keepDur){
  if(exporting){msg(T('Während das Video erstellt oder die Karte geladen wird, kann keine andere Datei geöffnet werden.'),true);return}
  try{
   msg('');track=parseGPX(text,$('merge').checked);lastText=text;lastName=fname;atCheck(track.coords);avUpdateKind();/* Schnee automatisch nur bei Skitouren; wieder aus, wenn danach eine andere Tour geladen wird */if(!snowTouched&&$('snow').checked!==(track.kind==='ski')){$('snow').checked=track.kind==='ski';applyWinter()}
  }catch(e){msg(T('GPX konnte nicht gelesen werden: {0}',e.message));return}
  if(!keepDur)$('title').value=track.name||fname.replace(/\.gpx$/i,'');
- if(!keepDur){const km=track.total/1000,d=Math.min(90,Math.max(15,Math.round(30*Math.sqrt(km/10.7)/5)*5));$('dur').value=d;durLabel()}sizeEst();autoZoom();
+ if(!keepDur){$('dur').value=durAuto();durLabel()}sizeEst();autoZoom();
  showStats();const tr=track;
  if(!map){msg(window.maplibregl?T(NOGL):T('MapLibre konnte nicht geladen werden (Internet?).'));return}
 /* Startbild weg; Luftbild und Gelände erst jetzt einschalten (beim Start lädt die Karte nichts) */
@@ -1211,6 +1215,17 @@ const TIPS={
  addEventListener('scroll',hide,{passive:true});addEventListener('keydown',e=>{if(e.key==='Escape')hide()})}
 /* Sprache umschalten: feste Texte tauschen, zusammengesetzte neu schreiben */
 $('lang').onchange=()=>{LANG=$('lang').value;try{localStorage.setItem('lang',LANG)}catch(e){}langPage();durLabel();sizeEst();showStats();avUpdateKind();if(PH.list.length)photosChanged();if(track&&map&&!playing)renderAt(curT)};
+/* Zurücksetzen: Standardwerte stehen im HTML. Nur Abweichendes wird gesetzt und wie von Hand gemeldet (input/change), damit alles mitzieht.
+   Ausgenommen: Titel, Sprache, Dateien, Zeitleiste sowie alles, was zum Gesichtsfoto gehört (Merken, Ausschnitt, Mund-Lage) */
+$('reset').onclick=()=>{if(exporting||!confirm(T('Alle Einstellungen auf Standard zurücksetzen? Tour, Titel, Fotos, Gesichtsfoto und Sprache bleiben erhalten.')))return;
+ playing=false;$('play').textContent=T('▶ Abspielen');
+ const keep=['title','lang','tl','avRem','avZ','avR','avM','avMX','avMS'],send=e=>{for(const n of['input','change'])e.dispatchEvent(new Event(n,{bubbles:true}))};
+ for(const e of document.querySelectorAll('#panel input:not([type=file]),#panel select')){if(keep.includes(e.id))continue;
+  if(e.type==='checkbox'){if(e.checked!==e.defaultChecked){e.checked=e.defaultChecked;send(e)}continue}
+  const d=e.id==='dur'&&track?String(durAuto()):e.tagName==='SELECT'?([...e.options].find(o=>o.defaultSelected)||e.options[0]).value:e.defaultValue;
+  if(e.value!==d){e.value=d;send(e)}}
+ zoomTouched=snowTouched=false;autoZoom();if(track&&track.kind==='ski'){$('snow').checked=true;applyWinter()}
+ if(track&&map){renderAt(curT);if(bgKey!==curKey())bgPreload()}};
 $('export').onclick=exportVideo;$('cancel').onclick=()=>{cancelExp=true};
 window.__loadGPX=loadText;
 $('map').classList.add('br');
