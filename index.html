@@ -39,6 +39,7 @@ button.sec{background:#2b313a} button:disabled{opacity:.4;cursor:default}
 #drop small{display:block;margin-top:8px;font-size:12px}
 #drop.lock,#avPrev.lock{opacity:.4;pointer-events:none}
 #drop.over{border-color:#e8392d;color:#fff}
+#phList div{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}#phList canvas{width:44px;height:44px;border-radius:6px;flex:none}#phList span{flex:1;min-width:0}#phList .no{color:#e0a060}#phList button{padding:4px 9px}
 #msg{display:none;background:#4a1d1a;border:1px solid #8a3a33;padding:8px 10px;border-radius:8px;margin-bottom:12px}
 #msg.info{background:#1d3a4a;border-color:#33698a}
 #bar{height:8px;background:#272c34;border-radius:4px;overflow:hidden;margin-top:8px;display:none}
@@ -94,6 +95,16 @@ small{color:#8a93a0}
     <label>Mund-Größe <span class="val" id="vAvMS">100 %</span></label><input id="avMS" type="range" min="50" max="160" value="100">
     </div></div>
     <label>Avatar-Größe <span class="val" id="vAvS">100 %</span></label><input id="avS" type="range" min="60" max="160" step="5" value="100">
+   </div>
+  </div>
+  <div class="card">
+   <label style="display:flex;gap:6px;align-items:center;margin-top:0"><input type="checkbox" id="photos"> Fotos entlang der Strecke</label>
+   <div id="phBox" style="display:none">
+   <button class="sec" id="phPick" style="padding:7px 10px">Fotos hinzufügen</button><input id="phFile" type="file" accept="image/*" multiple hidden>
+   <div id="phList"></div>
+   <div id="phOpts" style="display:none"><label>Darstellung</label><select id="phStyle" style="width:100%"><option value="card">Karte über der Strecke</option><option value="full">Bildschirmfüllend</option></select>
+    <label>Anzeigedauer je Foto <span class="val" id="vPhD">2.5 s</span></label><input id="phD" type="range" min="1.5" max="5" step="0.5" value="2.5"></div>
+   <small id="phInfo" style="display:block;margin-top:6px">Die Fotos bleiben auf deinem Gerät.</small>
    </div>
   </div>
   <div class="card">
@@ -254,7 +265,7 @@ function parseGPX(text,merge){
  for(let k=0;k<N;k++){minE=Math.min(minE,ele[k]);maxE=Math.max(maxE,ele[k]);minLat=Math.min(minLat,lat[k]);maxLat=Math.max(maxLat,lat[k]);minLon=Math.min(minLon,lon[k]);maxLon=Math.max(maxLon,lon[k])}
  const coords=[];for(let k=0;k<N;k++)coords.push([lon[k],lat[k]]);
  const actEl=doc.querySelector('trk > type')||doc.querySelector('rte > type')||doc.querySelector('type');
- return{act:actEl?actEl.textContent.trim():'',grade,speed,idle,name:nameEl?nameEl.textContent.trim():'',date:t1st?new Date(t1st.t):null,hasTime,hasEle,total,dst,hop,gaps:gaps.length,asc:asc,movTotal:M[n-1],N,step,lat,lon,ele,asc2,mov,clat,clon,bear,minE,maxE,bbox:[minLon,minLat,maxLon,maxLat],coords,
+ return{act:actEl?actEl.textContent.trim():'',grade,speed,idle,name:nameEl?nameEl.textContent.trim():'',date:t1st?new Date(t1st.t):null,hasTime,hasEle,tm:tmA,total,dst,hop,gaps:gaps.length,asc:asc,movTotal:M[n-1],N,step,lat,lon,ele,asc2,mov,clat,clon,bear,minE,maxE,bbox:[minLon,minLat,maxLon,maxLat],coords,
   pausesMerged,elapsed:hasTime?(pts[n-1].t-pts[0].t)/1000:0}
 }
 /* Linie bis Punkt k (und weiter bis end), an Lücken unterbrochen */
@@ -298,10 +309,11 @@ function buildEvents(tr,kind){const N=tr.N,st=tr.stops||(tr.stops=findStops(tr))
  let n=0;if(tr.hasTime&&st.length){for(const s of byD)if(n<4&&!used.has(s)&&ok(s.k)&&far(s.k)){ev.push({k:s.k,type:'pee',d:1.6,pr:n?5+n:1.5});n++}}
  else for(let m=1200;m<tr.total-500&&n<4;m+=2500){const k=Math.round(m/tr.step);if(far(k)){ev.push({k,type:'pee',d:1.6,pr:n?5+n:1.5});n++}}
  return ev}
-/* nur mit Avatar; Anhaltezeit höchstens 35 % der Flugzeit, wichtigere Ereignisse zuerst */
-function evList(F){if(!track||!$('avatar').checked)return null;const kd=curKind();if(track._evK!==kd){track.ev=buildEvents(track,kd);track._evK=kd;track._evF=null}
- if(track._evF!==F){let sum=0;track._evSel=track.ev.slice().sort((a,b)=>a.pr-b.pr).filter(e=>{if(sum+e.d>F*0.35)return false;sum+=e.d;return true}).sort((a,b)=>a.k-b.k);track._evF=F}
- return track._evSel}
+/* Stopps im Video: Fotos (zusammen höchstens die halbe Flugzeit, sonst kürzer) und mit Avatar dessen Ereignisse (höchstens 35 %, wichtigere zuerst; mit Fotos zusammen höchstens 55 %) */
+function evList(F){if(!track)return null;const av=$('avatar').checked,kd=av?curKind():'',key=kd+'|'+F+'|'+PH.ver;if(track._evKey===key)return track._evSel;
+ const ph=$('photos').checked?PH.list.filter(p=>p.k!=null):[],d=ph.length?Math.min(+$('phD').value,F*0.5/ph.length):0,sel=ph.map(p=>({k:p.k,type:'photo',d,ph:p}));
+ if(av){if(track._evK!==kd){track.ev=buildEvents(track,kd);track._evK=kd}let sum=0;for(const e of track.ev.slice().sort((a,b)=>a.pr-b.pr))if(sum+e.d<=F*0.35&&sum+e.d+d*ph.length<=F*0.55){sum+=e.d;sel.push(e)}}
+ track._evKey=key;return track._evSel=sel.sort((a,b)=>a.k-b.k||(a.ph&&b.ph?a.ph.t-b.ph.t:0))}
 /* Flugplan: Etappen zwischen den Stopps, überall gleiches Reisetempo v (Streckenanteil/s), jede Etappe fährt weich an und bremst weich ab (Rampe r ≤ 1 s) */
 const NOEV=[];
 function flight(F){const E=evList(F)||NOEV,c=track._fl;if(c&&c.F===F&&c.E===E)return c;
@@ -348,7 +360,7 @@ function titleLines(ctx,text,maxW){const s=fitText(ctx,text,maxW,32,'700');if(s>
   if(!a){/* einzelnes überlanges Wort trennen */const x=b.shift();let n=x.length;while(n>1&&w(x.slice(0,n))>maxW)n--;a=x.slice(0,n);b.unshift(x.slice(n))}
   const r=b.join(' ');if(w(r)<=maxW||z<=20)return{s:z,l:[a,cut(r)]}}}
 function drawHUD(ctx,st){
- ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,W,H);drawAvatar(ctx,st);drawSnow(ctx,st);
+ ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,W,H);drawAvatar(ctx,st);drawSnow(ctx,st);drawPhoto(ctx,st);
  let g=ctx.createLinearGradient(0,0,0,270);g.addColorStop(0,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,270);
  g=ctx.createLinearGradient(0,560,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.35,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,.85)');ctx.fillStyle=g;ctx.fillRect(0,560,W,H-560);
  ctx.textBaseline='alphabetic';ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=6;
@@ -401,7 +413,7 @@ function loadText(text,fname,keepDur){
 /* Startbild weg; Luftbild und Gelände erst jetzt einschalten (beim Start lädt die Karte nichts) */
  $('startImg').classList.add('off');orthoHi(PR>=1.5);if(!map.getTerrain())map.setTerrain({source:'dem',exaggeration:+$('exag').value});
  map.getSource('full').setData(trackLine(tr.N-1));
- setUIEnabled(true);playing=false;$('play').textContent='▶ Abspielen';renderAt(0);bgPreload();
+ setUIEnabled(true);playing=false;$('play').textContent='▶ Abspielen';photosChanged();renderAt(0);bgPreload();
 
 }
 $('merge').addEventListener('change',()=>{if(lastText&&!exporting)loadText(lastText,lastName,true)});
@@ -411,7 +423,7 @@ $('drop').onclick=()=>$('file').click();
 $('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''/* dieselbe Datei nochmal wählbar */};
 ['dragenter','dragover'].forEach(n=>$('drop').addEventListener(n,e=>{e.preventDefault();$('drop').classList.add('over')}));
 ['dragleave','drop'].forEach(n=>$('drop').addEventListener(n,e=>{e.preventDefault();$('drop').classList.remove('over')}));
-addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();loadFile(e.dataTransfer.files[0])});/* gilt für die ganze Seite, auch das Ablagefeld */
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();const f=[...e.dataTransfer.files],im=f.filter(q=>q.type.startsWith('image/'));if(im.length&&!exporting){photosOn(true);addPhotos(im)}loadFile(f.find(q=>!im.includes(q)))});/* gilt für die ganze Seite, auch das Ablagefeld */
 
 
 /* ---------- Diagnose ---------- */
@@ -577,7 +589,9 @@ let avPrevVis=false;try{new IntersectionObserver(e=>{avPrevVis=e[e.length-1].isI
 setInterval(()=>{if(avPrevVis&&!exporting&&!document.hidden&&$('avatar').checked&&AV.crop&&$('avMouth').value!=='off')avPreview()},80);
 const clamp01=x=>Math.min(1,Math.max(0,x)),smo=x=>{x=clamp01(x);return x*x*(3-2*x)};
 let headVis='visible';
-function hookAv(){const f=()=>{if(!exporting&&lastSt&&$('avatar').checked)drawHUD($('hud').getContext('2d'),lastSt)};map.on('render',f);map.on('idle',()=>{if(needFix&&!exporting&&!playing&&lastSt&&$('avatar').checked){needFix=false;const c=lastSt.cam;map.jumpTo({center:c.center,zoom:c.zoom,pitch:c.pitch,bearing:c.bearing,padding:{top:Math.max(0,Math.round(c.top)),bottom:0,left:0,right:0}})}f()})}
+/* Avatar und Fotokarte hängen an der Geländehöhe: nach jedem Kartenbild neu zeichnen, sonst sitzen sie falsch, solange das Gelände noch lädt */
+const onMap=()=>lastSt&&($('avatar').checked||lastSt.ev);
+function hookAv(){const f=()=>{if(!exporting&&onMap())drawHUD($('hud').getContext('2d'),lastSt)};map.on('render',f);map.on('idle',()=>{if(needFix&&!exporting&&!playing&&onMap()){needFix=false;const c=lastSt.cam;map.jumpTo({center:c.center,zoom:c.zoom,pitch:c.pitch,bearing:c.bearing,padding:{top:Math.max(0,Math.round(c.top)),bottom:0,left:0,right:0}})}f()})}
 
 const KINDS={hike:'Wanderer',run:'Läufer',bike:'Radfahrer',ski:'Skifahrer',dog:'Gassi gehen'};
 /* Reihenfolge: Gassi im Namen, Aktivitätstyp aus der GPX-Datei, ganze Wörter im Namen, Tempo.
@@ -734,6 +748,7 @@ function drawDog(ctx,x,dir,t,amp,rest,act,ep,fem){
   L(17,-33+b,26,-43+b,13,C);head(31,-48+b+Math.sin(ph*2)*0.6);lp=[10.5,-42+b];
  }
  ctx.restore();return[x+lp[0]*dir,lp[1]]}
+const avScale=()=>Math.min(1.4,Math.max(0.45,Math.pow(2,(map.getZoom()-15.3)*0.7)))*0.78*(+$('avS').value)/100;
 function drawAvatar(ctx,st){
  const on=$('avatar').checked;const want=on?'none':'visible';if(headVis!==want&&map.getLayer('head')){map.setLayoutProperty('head','visibility',want);headVis=want}
  if(!on)return;
@@ -749,7 +764,7 @@ function drawAvatar(ctx,st){
  if(kind==='run'||kind==='bike')effort=Math.min(1,effort+(kind==='run'?0.18:0.12)*(1-rest));
  if(kind==='ski'&&!lift&&down>0.3)effort=0;
  const ev=st.ev||null,ep=st.ep||0,ch=!!ev&&ev.type==='summit';if(ev){effort=0;down=0;rest=ev.type==='rest'?1:0;lift=false}
- const amp=ev&&ev.type!=='rest'?0:1-rest,t=st.t,S=Math.min(1.4,Math.max(0.45,Math.pow(2,(map.getZoom()-15.3)*0.7)))*0.78*(+$('avS').value)/100;
+ const amp=ev&&ev.type!=='rest'?0:1-rest,t=st.t,S=avScale();
  const ph=t*2*Math.PI*(kind==='run'?2.8:kind==='ski'?1.1:1.7);
  const by=-Math.abs(Math.sin(ph))*(kind==='run'?5:3)*amp*(1+0.6*down)+Math.sin(t*2.2)*0.8*rest,lean=effort*5+(kind==='run'?4:0);
  const SKIN='#f0c8a0',BOOT='#2b2420',hr=29;
@@ -860,6 +875,51 @@ function drawAvatar(ctx,st){
  ctx.restore()}
 
 
+/* ---------- Fotos entlang der Strecke ---------- */
+const PH={list:[],ver:0};
+/* Aufnahmezeit und GPS aus den EXIF-Daten eines JPEG (nur lokal gelesen). Ohne Zeitzone gilt die des Geräts. Handys entfernen den Ort beim Auswählen oft, die Zeit bleibt. */
+function exifOf(buf){const v=new DataView(buf),R={t:NaN,lat:NaN,lon:NaN};try{if(v.getUint16(0)!==0xFFD8)return R;let o=2;
+ while(o<v.byteLength-10){const m=v.getUint16(o),len=v.getUint16(o+2);if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){const b=o+10,le=v.getUint16(b)===0x4949,u2=p=>v.getUint16(b+p,le),u4=p=>v.getUint32(b+p,le);
+   const ifd=p=>{const T={};for(let i=0,n=u2(p);i<n;i++){const e=p+2+i*12;T[u2(e)]={n:u4(e+4),e:e+8}}return T},str=q=>{if(!q)return'';let r='';const p=q.n>4?u4(q.e):q.e;for(let i=0;i<q.n;i++){const c=v.getUint8(b+p+i);if(!c)break;r+=String.fromCharCode(c)}return r},
+    deg=q=>{const p=u4(q.e);return[0,1,2].reduce((a,i)=>a+u4(p+i*8)/(u4(p+i*8+4)||1)/60**i,0)};
+   const I=ifd(u4(4));if(I[0x8769]){const X=ifd(u4(I[0x8769].e)),d=/^(\d{4}):(\d\d):(\d\d) (\d\d:\d\d:\d\d)/.exec(str(X[0x9003])||str(X[0x9004])),z=str(X[0x9011]);if(d)R.t=Date.parse(d[1]+'-'+d[2]+'-'+d[3]+'T'+d[4]+(/^[+-]\d\d:\d\d$/.test(z)?z:''))}
+   if(I[0x8825]){const G=ifd(u4(I[0x8825].e));if(G[2]&&G[4]){const la=deg(G[2])*(str(G[1])==='S'?-1:1),lo=deg(G[4])*(str(G[3])==='W'?-1:1);if(la||lo){R.lat=la;R.lon=lo}}}
+   return R}
+  if((m&0xFF00)!==0xFF00||m===0xFFDA)break;o+=2+len}}catch(e){}return R}
+/* Platz am Track: nach Aufnahmezeit (eindeutig auch bei Hin- und Rückweg); liegt das GPS des Fotos dort mehr als 300 m daneben (Kamerauhr falsch) oder fehlt die Zeit, nächster Punkt nach GPS */
+function photoPlace(p){p.k=null;if(!track)return;const N=track.N,T=track.tm,g=isFinite(p.lat),away=k=>hav(p.lat,p.lon,track.lat[k],track.lon[k]);let kt=null;
+ if(track.hasTime&&p.t>=T[0]-6e5&&p.t<=T[N-1]+6e5){let k=0;while(k<N-1&&T[k+1]<=p.t)k++;kt=k}
+ if(kt!=null&&(!g||away(kt)<=300)){p.k=kt;return}
+ if(g){let b=0,bd=Infinity;for(let k=0;k<N;k++){const d=away(k);if(d<bd){bd=d;b=k}}if(bd<=300)p.k=b}}
+function photosChanged(){for(const p of PH.list)photoPlace(p);PH.list.sort((a,b)=>(a.k??1e9)-(b.k??1e9)||a.t-b.t);PH.ver++;const L=$('phList');L.textContent='';
+ for(const p of PH.list){const r=document.createElement('div'),x=document.createElement('span'),b=document.createElement('button');if(track&&p.k==null)x.className='no';
+  x.textContent=(isFinite(p.t)?new Date(p.t).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})+' Uhr':'ohne Uhrzeit')+(track?p.k==null?' · passt nicht zur Strecke':' · km '+(track.dst[p.k]/1000).toFixed(1).replace('.',','):'');
+  b.className='sec';b.textContent='✕';b.setAttribute('aria-label','Foto entfernen');b.onclick=()=>{PH.list=PH.list.filter(q=>q!==p);photosChanged()};r.append(p.th,x,b);L.append(r)}
+ $('phOpts').style.display=PH.list.length?'block':'none';photoInfo();avRedraw()}
+function photoInfo(){const w=+$('phD').value,e=track&&(evList(phases().F)||[]).find(e=>e.ph);$('vPhD').textContent=w.toFixed(1)+' s';
+ $('phInfo').textContent=e&&e.d<w-0.05?'Für so viele Fotos ist das Video zu kurz: je Foto nur '+e.d.toFixed(1).replace('.',',')+' s. Längere Dauer wählen oder Fotos entfernen.':'Die Fotos bleiben auf deinem Gerät.'}
+async function addPhotos(files){let bad=0;for(const f of files){if(PH.list.some(p=>p.id===f.name+f.size))continue;try{const x=exifOf(await f.slice(0,524288).arrayBuffer()),bm=await createImageBitmap(f),k=Math.min(1,1920/Math.max(bm.width,bm.height)),mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
+   const im=mk(bm.width*k,bm.height*k);im.getContext('2d').drawImage(bm,0,0,im.width,im.height);bm.close();
+   const cov=(c,fl)=>{const g=c.getContext('2d'),s=Math.max(c.width/im.width,c.height/im.height)*(fl?1.15:1);if(fl)g.filter=fl;g.drawImage(im,(c.width-im.width*s)/2,(c.height-im.height*s)/2,im.width*s,im.height*s);return c};
+   PH.list.push({id:f.name+f.size,...x,im,th:cov(mk(88,88)),bg:cov(mk(270,480),'blur(14px) brightness(.6)'),k:null})}catch(e){bad++}}
+ if(bad)msg(bad+(bad===1?' Foto konnte':' Fotos konnten')+' nicht gelesen werden (unterstützt: JPEG, PNG, WebP).',true);photosChanged()}
+/* Häkchen aus: Fotos bleiben in der Liste, kommen aber nicht ins Video */
+function photosOn(on){$('photos').checked=on;$('phBox').style.display=on?'block':'none';PH.ver++;photoInfo();avRedraw()}
+$('photos').addEventListener('change',()=>photosOn($('photos').checked));
+$('phPick').onclick=()=>$('phFile').click();$('phFile').onchange=e=>{const f=[...e.target.files];e.target.value='';addPhotos(f)};
+$('phStyle').addEventListener('change',()=>avRedraw());$('phD').addEventListener('input',()=>{PH.ver++;photoInfo();avRedraw()});$('dur').addEventListener('input',photoInfo);
+function drawPhoto(ctx,st){const ev=st.ev;if(!ev||ev.type!=='photo')return;const im=ev.ph.im,ep=st.ep,t=ep*ev.d,f=Math.min(0.4,ev.d/4),a=smo(t/f)*(1-smo((t-ev.d+f)/f));if(a<=0)return;
+ const full=$('phStyle').value==='full',p=map.project([at(track.lon,st.f),at(track.lat,st.f)]);ctx.save();ctx.globalAlpha=a;
+ if(full){/* Hochformat füllt das Bild (langsamer Zoom), anderes Format mittig auf unscharfem Hintergrund */
+  const z=1+0.06*ep,s0=Math.max(W/im.width,H/im.height),crop=im.width*s0/W*im.height*s0/H;
+  if(crop<=1.35){const s=s0*z;ctx.drawImage(im,(W-im.width*s)/2,(H-im.height*s)/2,im.width*s,im.height*s)}
+  else{ctx.drawImage(ev.ph.bg,0,0,W,H);const s=Math.min(W/im.width,400/im.height)*(1+0.03*ep);ctx.drawImage(im,(W-im.width*s)/2,420-im.height*s/2,im.width*s,im.height*s)}}
+ else{/* Karte mit weißem Rand, Spitze zeigt auf den Punkt; wächst aus ihm heraus */
+  const top=206,bot=Math.max(440,p.y)-($('avatar').checked?30+122*avScale():26),b=8,s=Math.min(430/im.width,(bot-top-2*b-12)/im.height),w=im.width*s+2*b,h=im.height*s+2*b,x=Math.min(W-w-16,Math.max(16,p.x-w/2)),y=bot-12-h;
+  ctx.translate(p.x,bot);ctx.scale(0.6+0.4*a,0.6+0.4*a);ctx.translate(-p.x,-bot);ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=24;ctx.shadowOffsetY=6;ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.moveTo(p.x-12,y+h-1);ctx.lineTo(p.x+12,y+h-1);ctx.lineTo(p.x,bot);ctx.closePath();ctx.fill();ctx.shadowColor='transparent';ctx.drawImage(im,x+b,y+b,w-2*b,h-2*b)}
+ ctx.restore()}
+
 /* ---------- Schnee ---------- */
 let snowTouched=false;
 function applyWinter(){
@@ -958,7 +1018,7 @@ async function exportVideo(){
   const t1=performance.now();hidMs=0;
   for(let i=0;i<frames;i++){
    if(cancelExp)throw new Error('abgebrochen');if(encErr)throw encErr;
-   renderAt(i/fps);await settle();
+   renderAt(i/fps);await settle();if(onMap())drawHUD($('hud').getContext('2d'),lastSt);
    cx.filter='brightness(1.15) contrast(1.1) saturate(1.15)';cx.drawImage(map.getCanvas(),0,0,VW,VH);cx.filter='none';cx.drawImage($('hud'),0,0,VW,VH);
    const vf=new VideoFrame(comp,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
    enc.encode(vf,{keyFrame:i%fps===0});vf.close();
@@ -1029,6 +1089,9 @@ const TIPS={
  avMX:'Seitliche Lage des Mundes im Foto. Wird bei der Gesichtserkennung automatisch gesetzt.',
  avMS:'Größe des Mundes.',
  avS:'Größe der Figur im Video.',
+ photos:'Der Flug hält kurz an und zeigt deine Fotos dort, wo du sie aufgenommen hast (nach Aufnahmezeit, sonst nach GPS-Ort). Fotos auswählen oder auf die Seite ziehen. Ohne Häkchen bleiben sie in der Liste, kommen aber nicht ins Video.',
+ phStyle:'„Karte“: Foto als Kärtchen über der Position, die Landschaft bleibt sichtbar. „Bildschirmfüllend“: Foto über das ganze Bild.',
+ phD:'Wie lange jedes Foto zu sehen ist. Die Videodauer bleibt gleich, der Flug dazwischen wird entsprechend schneller.',
  snow:'Kein echter Schnee: Es schneit im Bild, und die Karte wird aufgehellt und bläulich eingefärbt. Bei Skitouren automatisch eingeschaltet.',
  snowAmt:'Wie dicht es schneit.',
  encsel:'„Software“ hält die gewählte Datenrate genau ein, ist aber etwas langsamer. „Grafikkarte“ ist schneller, die Dateigröße kann aber abweichen.',
