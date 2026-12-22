@@ -248,7 +248,6 @@ function parseGPX(text,merge){
   pausesMerged,elapsed:hasTime?(pts[n-1].t-pts[0].t)/1000:0}
 }
 function at(arr,f){const i=Math.min(arr.length-2,Math.max(0,Math.floor(f)));const u=Math.min(1,Math.max(0,f-i));return arr[i]+(arr[i+1]-arr[i])*u}
-function atBear(f){const i=Math.min(track.N-2,Math.max(0,Math.floor(f)));const u=Math.min(1,Math.max(0,f-i));const a=track.bear[i],b=track.bear[i+1];let d=((b-a+540)%360)-180;return (a+d*u+360)%360}
 
 /* ---------- Kamera / Zeitachse ---------- */
 const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*x*(x*(x*6-15)+10)};
@@ -262,7 +261,7 @@ function overviewCam(){
  const z=Math.log2(Math.min(W*0.78/dx,H*0.40/dy))-1;
  return{center:[(x0+x1)/2,(y0+y1)/2],zoom:Math.min(16,Math.max(8,z)),pitch:35,bearing:0,top:0}
 }
-function followCam(f){const o=opts();return{center:[at(track.clon,f),at(track.clat,f)],zoom:o.zoom,pitch:o.pitch,bearing:atBear(f),top:Math.round(H*0.18)}}
+function followCam(f){const o=opts(),c=camPath(phases().F);return{center:[at(c.lon,f),at(c.lat,f)],zoom:o.zoom,pitch:o.pitch,bearing:(at(c.bear,f)%360+360)%360,top:Math.round(H*0.18)}}
 /* Gassi-Ereignisse: Stopps aus der Standzeit, daraus Rast / Pinkeln / einmal Kacken; im Video hält der Avatar dort kurz an */
 function findStops(tr){const I=tr.idle,N=tr.N,out=[];if(!tr.hasTime)return out;let k=0;
  while(k<N-1){if(I[k+1]-I[k]>2){let j=k,sum=0,gap=0,best=k,bg=0;while(j<N-1&&gap<=3){const g=I[j+1]-I[j];if(g>2){sum+=g;gap=0;if(g>bg){bg=g;best=j}}else gap++;j++}if(sum>=30)out.push({k:best,d:sum});k=j}else k++}
@@ -290,9 +289,22 @@ function buildEvents(tr,kind){const N=tr.N,st=tr.stops||(tr.stops=findStops(tr))
 function evList(F){if(!track||!$('avatar').checked)return null;const kd=curKind();if(track._evK!==kd){track.ev=buildEvents(track,kd);track._evK=kd;track._evF=null}
  if(track._evF!==F){let sum=0;track._evSel=track.ev.slice().sort((a,b)=>a.pr-b.pr).filter(e=>{if(sum+e.d>F*0.35)return false;sum+=e.d;return true}).sort((a,b)=>a.k-b.k);track._evF=F}
  return track._evSel}
-function dwell(s,F){const E=evList(F);if(!E||!E.length)return{u:s/F};const F2=F-E.reduce((a,e)=>a+e.d,0);let off=0;
- for(const e of E){const m=e.k/(track.N-1)*F2;if(s<m+off)return{u:(s-off)/F2};if(s<m+off+e.d)return{u:m/F2,ev:e,ep:(s-off-m)/e.d};off+=e.d}
- return{u:Math.min(1,(s-off)/F2)}}
+/* Flugplan: Etappen zwischen den Stopps, überall gleiches Reisetempo v (Streckenanteil/s), jede Etappe fährt weich an und bremst weich ab (Rampe r ≤ 1 s) */
+const NOEV=[];
+function flight(F){const E=evList(F)||NOEV,c=track._fl;if(c&&c.F===F&&c.E===E)return c;
+ const F2=F-E.reduce((a,e)=>a+e.d,0),r=Math.min(1,F2*0.08),K=[0,...E.map(e=>e.k/(track.N-1)),1],dur=(d,v)=>d/v+Math.min(r,d/v);
+ let lo=1/F2,hi=4/F2;for(let i=0;i<50;i++){const v=(lo+hi)/2;let T=0;for(let q=1;q<K.length;q++)T+=dur(K[q]-K[q-1],v);if(T>F2)lo=v;else hi=v}
+ const v=hi,S=[];let t=0;for(let q=1;q<K.length;q++){const d=K[q]-K[q-1],T=dur(d,v);S.push({t,T,d,u:K[q-1],r:Math.min(r,d/v)});t+=T;const e=E[q-1];if(e){S.push({t,T:e.d,u:K[q],ev:e});t+=e.d}}
+ return track._fl={F,E,v,S}}
+function dwell(s,F){const{S,v}=flight(F),g=S.find(g=>s<g.t+g.T);if(!g)return{u:1};const x=Math.max(0,s-g.t);if(g.ev)return{u:g.u,ev:g.ev,ep:x/g.T};
+ const R=y=>v*g.r*(y*y*y-y*y*y*y/2);/* Weg in der Rampe: Tempo steigt als Smoothstep von 0 auf v */
+ return{u:g.u+(x<g.r?R(x/g.r):x>g.T-g.r?g.d-R((g.T-x)/g.r):v*(x-g.r/2))}}
+/* Kamerapfad: Mitte und Blickrichtung nach Videozeit geglättet (Gauß, σ in Sekunden), damit die Kamera bei langen Touren bzw. kurzen Videos nicht herumreißt.
+   Die Richtung wird vorher abgewickelt (fortlaufend statt 0–360°), sonst kippt sie bei Kehrtwenden schlagartig um */
+const SIGB=0.8,SIGC=0.3;
+function camPath(F){const v=flight(F).v,c=track._cam;if(c&&c.v===v)return c;const N=track.N,B=track.bear,un=new Float64Array(N);un[0]=B[0];for(let i=1;i<N;i++)un[i]=un[i-1]+((B[i]-B[i-1]+540)%360)-180;
+ const G=(a,s)=>{const w=Math.ceil(s*3),k=[],o=new Float64Array(N);let sum=0;for(let q=-w;q<=w;q++){const g=Math.exp(-q*q/(2*s*s));k.push(g);sum+=g}for(let i=0;i<N;i++){let t=0;for(let q=-w;q<=w;q++)t+=a[Math.min(N-1,Math.max(0,i+q))]*k[q+w];o[i]=t/sum}return o},n=v*(N-1);
+ return track._cam={v,bear:G(un,SIGB*n),lat:G(track.clat,SIGC*n),lon:G(track.clon,SIGC*n)}}
 function stateAt(t){
  const P=phases();t=Math.min(P.D,Math.max(0,t));const ov=overviewCam();let cam,p,ev=null,ep=0;
  if(t<P.I){p=0;const u=ease(t/P.I),b=followCam(0);cam=mix(ov,b,u)}
