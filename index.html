@@ -341,16 +341,22 @@ function renderAt(t){
 /* ---------- HUD ---------- */
 function fmtTime(s){s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h>0?h+':'+String(m).padStart(2,'0')+' h':m+' min'}
 function fitText(ctx,text,maxW,size,weight){let s=size;do{ctx.font=weight+' '+s+'px '+FONT;if(ctx.measureText(text).width<=maxW||s<=16)break;s-=1}while(true);return s}
+/* Titel: einzeilig, solange er mit mind. 24 px passt, sonst zwei Zeilen (kleiner, notfalls mit … gekürzt) */
+function titleLines(ctx,text,maxW){const s=fitText(ctx,text,maxW,32,'700');if(s>=24&&ctx.measureText(text).width<=maxW)return{s,l:[text]};
+ const w=t=>ctx.measureText(t).width,cut=t=>{if(w(t)<=maxW)return t;while(t&&w(t+'…')>maxW)t=t.slice(0,-1);return t.trimEnd()+'…'};
+ for(let z=26;;z--){ctx.font='700 '+z+'px '+FONT;let a='',b=text.split(/\s+/);while(b.length&&w((a+' '+b[0]).trim())<=maxW)a=(a+' '+b.shift()).trim();
+  if(!a){/* einzelnes überlanges Wort trennen */const x=b.shift();let n=x.length;while(n>1&&w(x.slice(0,n))>maxW)n--;a=x.slice(0,n);b.unshift(x.slice(n))}
+  const r=b.join(' ');if(w(r)<=maxW||z<=20)return{s:z,l:[a,cut(r)]}}}
 function drawHUD(ctx,st){
  ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,W,H);drawAvatar(ctx,st);drawSnow(ctx,st);
  let g=ctx.createLinearGradient(0,0,0,270);g.addColorStop(0,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,270);
  g=ctx.createLinearGradient(0,560,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.35,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,.85)');ctx.fillStyle=g;ctx.fillRect(0,560,W,H-560);
  ctx.textBaseline='alphabetic';ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=6;
  const title=$('title').value.trim()||track.name||'Wanderung';
- ctx.fillStyle='#fff';fitText(ctx,title,W-56,32,'700');ctx.fillText(title,28,162);
+ const TL=titleLines(ctx,title,W-56),ty=(TL.l.length-1)*Math.round(TL.s*1.2);ctx.fillStyle='#fff';TL.l.forEach((x,i)=>ctx.fillText(x,28,162+i*ty));
  ctx.font='500 15px '+FONT;ctx.fillStyle='rgba(255,255,255,.85)';
  const sub=[track.date?track.date.toLocaleDateString('de-AT',{day:'numeric',month:'long',year:'numeric'}):'',(track.total/1000).toFixed(1).replace('.',',')+' km'].filter(Boolean).join('  ·  ');
- ctx.fillText(sub,28,186);
+ ctx.fillText(sub,28,186+ty);
  ctx.shadowBlur=0;
  /* Höhenprofil */
  /* mind. 300 m Höhenspanne, damit flache Touren auch flach aussehen (sonst füllt jedes Hügelchen die volle Höhe) */
@@ -384,11 +390,10 @@ function atCheck(co){if(!co||!co.length)return;let o=0;for(const p of co)if(!inA
  else if(f>.05)msg('Etwa '+Math.round(f*100)+' % des Tracks liegen außerhalb Österreichs. Dort fehlt das Luftbild (basemap.at), die Karte bleibt an diesen Stellen weiß.',true)}
 function loadText(text,fname,keepDur){
  if(exporting){msg('Während das Video erstellt oder die Karte geladen wird, kann keine andere Datei geöffnet werden.',true);return}
- lastText=text;lastName=fname;
  try{
-  msg('');track=parseGPX(text,$('merge').checked);atCheck(track.coords);avUpdateKind();/* Schnee automatisch nur bei Skitouren; wieder aus, wenn danach eine andere Tour geladen wird */if(!snowTouched&&$('snow').checked!==(track.kind==='ski')){$('snow').checked=track.kind==='ski';applyWinter()}
+  msg('');track=parseGPX(text,$('merge').checked);lastText=text;lastName=fname;atCheck(track.coords);avUpdateKind();/* Schnee automatisch nur bei Skitouren; wieder aus, wenn danach eine andere Tour geladen wird */if(!snowTouched&&$('snow').checked!==(track.kind==='ski')){$('snow').checked=track.kind==='ski';applyWinter()}
  }catch(e){msg('GPX konnte nicht gelesen werden: '+e.message);return}
- $('title').value=track.name||fname.replace(/\.gpx$/i,'');
+ if(!keepDur)$('title').value=track.name||fname.replace(/\.gpx$/i,'');
  if(!keepDur){const km=track.total/1000,d=Math.min(90,Math.max(15,Math.round(30*Math.sqrt(km/10.7)/5)*5));$('dur').value=d;$('vDur').textContent=d+' s'}sizeEst();autoZoom();
  const tr=track;
  $('stats').innerHTML=[['Punkte (neu abgetastet)',tr.N],['Distanz',(tr.total/1000).toFixed(2)+' km'],['Aufstieg',tr.hasEle?Math.round(tr.asc)+' m':'–'],['Höhe min/max',tr.hasEle?Math.round(tr.minE)+' / '+Math.round(tr.maxE)+' m':'–'],['Bewegungszeit',tr.hasTime?fmtTime(tr.movTotal):'–'],['Gesamtzeit',tr.hasTime?fmtTime(tr.elapsed):'–']].map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');
@@ -403,11 +408,10 @@ $('merge').addEventListener('change',()=>{if(lastText&&!exporting)loadText(lastT
 if(location.protocol==='content:')setTimeout(()=>{if(!window.__bannerShown){window.__bannerShown=1;msg('Hinweis: Die Seite läuft über content:// (Download/Drive). Auf Handys fehlen dann Linien und Gelände. Öffne sie stattdessen über die https-Adresse (z. B. GitHub Pages).',true)}},1200);
 function loadFile(f){if(!f)return;const r=new FileReader();r.onload=()=>loadText(String(r.result),f.name);r.onerror=()=>msg('Datei konnte nicht gelesen werden.');r.readAsText(f)}
 $('drop').onclick=()=>$('file').click();
-$('file').onchange=e=>loadFile(e.target.files[0]);
+$('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''/* dieselbe Datei nochmal wählbar */};
 ['dragenter','dragover'].forEach(n=>$('drop').addEventListener(n,e=>{e.preventDefault();$('drop').classList.add('over')}));
 ['dragleave','drop'].forEach(n=>$('drop').addEventListener(n,e=>{e.preventDefault();$('drop').classList.remove('over')}));
-$('drop').addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
-addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();if(e.target!==$('drop')&&e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0])});
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();loadFile(e.dataTransfer.files[0])});/* gilt für die ganze Seite, auch das Ablagefeld */
 
 
 /* ---------- Diagnose ---------- */
