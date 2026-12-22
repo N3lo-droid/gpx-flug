@@ -97,7 +97,8 @@ small{color:#8a93a0}
     <label>Mund oben/unten</label><input id="avM" type="range" min="-60" max="40" value="0">
     <label>Mund links/rechts</label><input id="avMX" type="range" min="-50" max="50" value="0">
     <label>Mund-Größe <span class="val" id="vAvMS">100 %</span></label><input id="avMS" type="range" min="50" max="160" value="100">
-    </div></div>
+    </div>
+    <label>Kopfgröße <span class="val" id="vAvH">160 %</span></label><input id="avH" type="range" min="100" max="200" step="5" value="160"></div>
     <label>Avatar-Größe <span class="val" id="vAvS">100 %</span></label><input id="avS" type="range" min="60" max="160" step="5" value="100">
    </div>
   </div>
@@ -146,7 +147,7 @@ const EN={
 'Kopfbedeckung':'Headgear','Automatisch (je Aktivität)':'Automatic (by activity)','Kappe':'Cap','Stirnband':'Headband','Helm':'Helmet','Mütze':'Beanie','Keine':'None',
 'Gesichtsfoto wählen':'Choose face photo','Entfernen':'Remove','Das Foto bleibt auf deinem Gerät.':'The photo stays on your device.','Foto auf diesem Gerät merken (nur in diesem Browser gespeichert)':'Remember the photo on this device (saved in this browser only)',
 'Ausschnitt: im Oval ziehen, zoomen mit zwei Fingern oder Mausrad.':'Crop: drag inside the oval, zoom with two fingers or the mouse wheel.','Foto-Zoom':'Photo zoom','Drehen':'Rotate','Mund':'Mouth',
-'Echten Mund bewegen (Kiefer)':'Move the real mouth (jaw)','Gezeichneter Mund über dem Foto':'Drawn mouth on top of the photo','Aus':'Off','Mund oben/unten':'Mouth up/down','Mund links/rechts':'Mouth left/right','Mund-Größe':'Mouth size','Avatar-Größe':'Avatar size',
+'Echten Mund bewegen (Kiefer)':'Move the real mouth (jaw)','Gezeichneter Mund über dem Foto':'Drawn mouth on top of the photo','Aus':'Off','Mund oben/unten':'Mouth up/down','Mund links/rechts':'Mouth left/right','Mund-Größe':'Mouth size','Avatar-Größe':'Avatar size','Kopfgröße':'Head size',
 'Fotos entlang der Strecke':'Photos along the track','Fotos hinzufügen':'Add photos','Darstellung':'Display','Karte über der Strecke':'Card above the track','Bildschirmfüllend':'Full screen','Anzeigedauer je Foto':'Display time per photo','Die Fotos bleiben auf deinem Gerät.':'The photos stay on your device.',
 'Schnee (Schneefall + Winter-Look)':'Snow (snowfall + winter look)','Schneefall':'Snowfall','Leicht':'Light','Gestöber':'Flurry',
 'Software (genaue Datenrate)':'Software (exact bitrate)','Grafikkarte (schnell, ungenau)':'Graphics card (fast, less exact)','Exportqualität':'Export quality','Hoch (25 Mbit/s)':'High (25 Mbit/s)','Maximal (40 Mbit/s)':'Maximum (40 Mbit/s)',
@@ -191,7 +192,7 @@ const EN={
 '„Echten Mund bewegen“: Der untere Teil des Gesichts bewegt sich wie ein Kiefer, z. B. beim Keuchen bergauf. „Gezeichneter Mund“: Ein Mund wird über das Foto gemalt.':'“Move the real mouth”: the lower part of the face moves like a jaw, for example when panting uphill. “Drawn mouth”: a mouth is painted over the photo.',
 'Höhe des Mundes im Foto. Wird bei der Gesichtserkennung automatisch gesetzt.':'Height of the mouth in the photo. Set automatically by face detection.',
 'Seitliche Lage des Mundes im Foto. Wird bei der Gesichtserkennung automatisch gesetzt.':'Sideways position of the mouth in the photo. Set automatically by face detection.',
-'Größe des Mundes.':'Size of the mouth.','Größe der Figur im Video.':'Size of the figure in the video.',
+'Größe des Mundes.':'Size of the mouth.','Größe der Figur im Video.':'Size of the figure in the video.','Vergrößert nur den Kopf, damit man das Gesicht besser erkennt. Der Körper bleibt gleich groß.':'Enlarges only the head, so the face is easier to recognize. The body keeps its size.',
 'Der Flug hält kurz an und zeigt deine Fotos dort, wo du sie aufgenommen hast (nach Aufnahmezeit, sonst nach GPS-Ort). Fotos auswählen oder auf die Seite ziehen. Ohne Häkchen bleiben sie in der Liste, kommen aber nicht ins Video.':'The flight stops briefly and shows your photos where you took them (by capture time, otherwise by GPS position). Choose photos or drop them onto the page. If the box is not ticked, they stay in the list but do not appear in the video.',
 '„Karte“: Foto als Kärtchen über der Position, die Landschaft bleibt sichtbar. „Bildschirmfüllend“: Foto über das ganze Bild.':'“Card”: the photo appears as a small card above the position and the landscape stays visible. “Full screen”: the photo covers the whole picture.',
 'Wie lange jedes Foto zu sehen ist. Das Video wird je Foto um diese Zeit (plus etwa 1 s zum Bremsen und Anfahren) länger, das Flugtempo bleibt gleich.':'How long each photo is shown. Each photo makes the video longer by this time (plus about 1 s for slowing down and starting again); the flight speed stays the same.',
@@ -565,7 +566,7 @@ const avDBdo=(fn)=>avDB().then(db=>new Promise((ok,no)=>{const tx=db.transaction
 let avSaveT=0,avRestoring=false;
 function avSave(){if(avRestoring||!AV.img||!$('avRem').checked)return;clearTimeout(avSaveT);avSaveT=setTimeout(async()=>{try{
  if(!AV.blob){const c=document.createElement('canvas');c.width=AV.img.width;c.height=AV.img.height;c.getContext('2d').drawImage(AV.img,0,0);AV.blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.9))}
- await avDBdo(o=>o.put({blob:AV.blob,cx:AV.cx,cy:AV.cy,z:+$('avZ').value,r:+$('avR').value,px:AV.mpx,py:AV.mpy,mouth:$('avMouth').value,m:+$('avM').value,mx:+$('avMX').value,ms:+$('avMS').value,s:+$('avS').value,g:$('avGear').value},'photo'))}
+ await avDBdo(o=>o.put({blob:AV.blob,cx:AV.cx,cy:AV.cy,z:+$('avZ').value,r:+$('avR').value,px:AV.mpx,py:AV.mpy,mouth:$('avMouth').value,m:+$('avM').value,mx:+$('avMX').value,ms:+$('avMS').value,s:+$('avS').value,h:+$('avH').value,g:$('avGear').value},'photo'))}
  catch(e){msg(T('Das Foto konnte nicht gespeichert werden ({0}).',e&&e.message||e),true)}},400)}
 const avForget=()=>{clearTimeout(avSaveT);return avDBdo(o=>o.delete('photo')).catch(()=>{})};
 /* Gesichtserkennung lokal mit pico.js (lib/, MIT, siehe lib/LICENSE-pico.txt); wird erst beim ersten Foto geladen */
@@ -637,11 +638,11 @@ for(const id of['avM','avMX','avMS'])$(id).addEventListener('input',()=>{$('vAvM
 $('avR').addEventListener('input',()=>{const d=+$('avR').value;$('vAvR').textContent=d+'°';AV.rot=d*Math.PI/180;avMakeCrop();avRedraw()});
 $('avMouth').addEventListener('change',()=>{avOpts();avPreview();avRedraw();avSave()});
 $('avRem').addEventListener('change',()=>{if($('avRem').checked)avSave();else avForget()});
-$('avS').addEventListener('input',()=>{$('vAvS').textContent=$('avS').value+' %';avRedraw();avSave()});
+for(const id of['avS','avH'])$(id).addEventListener('input',()=>{$('vAvS').textContent=$('avS').value+' %';$('vAvH').textContent=$('avH').value+' %';avRedraw();avSave()});
 $('avZ').addEventListener('input',()=>{$('vAvZ').textContent=((+$('avZ').value)/100).toFixed(1)+'×';avMakeCrop();avRedraw()});
 /* gemerktes Foto beim Start wiederherstellen */
 try{avDBdo(o=>o.get('photo')).then(r=>{if(!r||!r.blob||AV.img)return;const u=URL.createObjectURL(r.blob),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);if(AV.img)return;avRestoring=true;
- AV.img=im;AV.blob=r.blob;AV.cx=r.cx;AV.cy=r.cy;AV.rot=(r.r||0)*Math.PI/180;$('avR').value=r.r||0;$('vAvR').textContent=(r.r||0)+'°';AV.mpx=r.px??null;AV.mpy=r.py??null;$('avZ').value=r.z;$('vAvZ').textContent=(r.z/100).toFixed(1)+'×';$('avMouth').value=typeof r.mouth==='string'?r.mouth:r.mouth?'draw':'off';$('avM').value=r.m;$('avMX').value=r.mx;$('avMS').value=r.ms;$('vAvMS').textContent=r.ms+' %';$('avS').value=r.s;$('vAvS').textContent=r.s+' %';if(r.g)$('avGear').value=r.g;$('avRem').checked=true;
+ AV.img=im;AV.blob=r.blob;AV.cx=r.cx;AV.cy=r.cy;AV.rot=(r.r||0)*Math.PI/180;$('avR').value=r.r||0;$('vAvR').textContent=(r.r||0)+'°';AV.mpx=r.px??null;AV.mpy=r.py??null;$('avZ').value=r.z;$('vAvZ').textContent=(r.z/100).toFixed(1)+'×';$('avMouth').value=typeof r.mouth==='string'?r.mouth:r.mouth?'draw':'off';$('avM').value=r.m;$('avMX').value=r.mx;$('avMS').value=r.ms;$('vAvMS').textContent=r.ms+' %';$('avS').value=r.s;$('vAvS').textContent=r.s+' %';if(r.h){$('avH').value=r.h;$('vAvH').textContent=r.h+' %'}if(r.g)$('avGear').value=r.g;$('avRem').checked=true;
  avMakeCrop();avOpts();avRestoring=false;avRedraw()};im.src=u}).catch(()=>{})}catch(e){}
 
 function drawMouth(ctx,cx,cy,hr,open,effort){open*=(+$('avMS').value)/100;
@@ -703,6 +704,8 @@ function avUpdateKind(){if(!track)return;track.kind=detectKind(track);avDogVis()
 function ik(hx,hy,fx,fy,l1,l2,dir){let dx=fx-hx,dy=fy-hy,d=Math.hypot(dx,dy);d=Math.min(Math.max(d,1e-3),l1+l2-0.01);const a=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a*a)),ux=dx/Math.hypot(dx,dy)||0,uy=dy/Math.hypot(dx,dy)||1;return[hx+ux*a+dir*(-uy)*h,hy+uy*a+dir*ux*h]}
 /* Kopf als Ei-Oval (oben breiter, Kinn schmaler); HEADK = Größe relativ zum früheren Kreis (Durchmesser 2·hr) */
 const HEADK=0.75;
+/* Kopfgröße (nur mit Gesichtsfoto): wächst vom Kinn aus nach oben, Hals und Körper bleiben gleich */
+const headScale=()=>AV.crop?(+$('avH').value)/100:1;
 function eggPath(ctx,cx,cy,w,h){const t=cy-h/2,b=cy+h/2;ctx.beginPath();ctx.moveTo(cx,t);ctx.bezierCurveTo(cx+w*0.56,t,cx+w*0.54,cy+h*0.18,cx+w*0.30,b-h*0.08);ctx.quadraticCurveTo(cx,b+h*0.02,cx-w*0.30,b-h*0.08);ctx.bezierCurveTo(cx-w*0.54,cy+h*0.18,cx-w*0.56,t,cx,t);ctx.closePath()}
 /* Kopfbedeckungen auf dem Kopf-Oval (Mitte hx/cy, Halbachsen a/b); mit Foto (P) höher, damit das Gesicht frei bleibt */
 function drawGear(ctx,g,hx,cy,a,b,P,t){
@@ -750,7 +753,7 @@ function drawHair(ctx,hx,cy,a,b,o){ctx.fillStyle='#5a3b22';
 function drawHairFront(ctx,hx,cy,a,b){ctx.fillStyle='#5a3b22';const T=cy-b;ctx.beginPath();ctx.ellipse(hx,T+b*0.18,a*1.25,b*0.55,0,0,7);ctx.fill();
  for(const sg of[-1,1]){ctx.beginPath();ctx.moveTo(hx+sg*a*1.1,cy-b*0.75);ctx.lineTo(hx+sg*a*0.72,cy-b*0.6);ctx.quadraticCurveTo(hx+sg*a*0.66,cy+b*0.2,hx+sg*a*0.62,cy+b*1.1);ctx.lineTo(hx+sg*a*1.1,cy+b*1.1);ctx.closePath();ctx.fill()}}
 function drawHead(ctx,hx,hy,hr,o){
- const SKIN='#f0c8a0',fh=2*hr*HEADK,fw=fh*0.76,b=fh/2,a=fw/2,cy=hy+hr-b,T=cy-b,P=!!AV.crop,gear=o.gear;
+ const SKIN='#f0c8a0',fh=2*hr*HEADK*headScale(),fw=fh*0.76,b=fh/2,a=fw/2,cy=hy+hr-b,T=cy-b,P=!!AV.crop,gear=o.gear;
  const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()};
  /* Hals: Seitenansicht als runder Strich von der Schulter (o.nk) zum Kinn, sonst senkrecht */
  if(o.nk){ctx.strokeStyle=SKIN;ctx.lineWidth=10;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(o.nk[0],o.nk[1]);ctx.lineTo(hx,cy+b-6);ctx.stroke()}
@@ -1011,7 +1014,7 @@ function drawPhoto(ctx,st,top){const ev=st.ev;if(!ev||ev.type!=='photo')return;c
   else{ctx.drawImage(ev.ph.bg,0,0,W,H);const s=Math.min(W/im.width,460/im.height)*(1+0.03*ep);ctx.drawImage(im,(W-im.width*s)/2,420-im.height*s/2,im.width*s,im.height*s)}}
  else{/* Karte mit weißem Rand, Spitze zeigt auf den Punkt; wächst aus ihm heraus */
   /* sehr schmale Hochformate auf 3:4 beschnitten (mittig), sonst wird die Karte winzig */
-  const sh=Math.min(im.height,im.width*4/3),sy=(im.height-sh)/2,bot=Math.max(490,p.y)-($('avatar').checked?8+122*avScale():26),b=8,s=Math.min(484/im.width,(bot-top-2*b-12)/sh),w=im.width*s+2*b,h=sh*s+2*b,x=Math.min(W-w-16,Math.max(16,p.x-w/2)),y=bot-12-h;
+  const sh=Math.min(im.height,im.width*4/3),sy=(im.height-sh)/2,bot=Math.max(490,p.y)-($('avatar').checked?8+(122+55*(headScale()-1))*avScale():26),b=8,s=Math.min(484/im.width,(bot-top-2*b-12)/sh),w=im.width*s+2*b,h=sh*s+2*b,x=Math.min(W-w-16,Math.max(16,p.x-w/2)),y=bot-12-h;
   ctx.translate(p.x,bot);ctx.scale(0.6+0.4*a,0.6+0.4*a);ctx.translate(-p.x,-bot);ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=24;ctx.shadowOffsetY=6;ctx.fillStyle='#fff';
   ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.moveTo(p.x-12,y+h-1);ctx.lineTo(p.x+12,y+h-1);ctx.lineTo(p.x,bot);ctx.closePath();ctx.fill();ctx.shadowColor='transparent';ctx.drawImage(im,0,sy,im.width,sh,x+b,y+b,w-2*b,h-2*b)}
  ctx.restore()}
@@ -1185,6 +1188,7 @@ const TIPS={
  avMX:'Seitliche Lage des Mundes im Foto. Wird bei der Gesichtserkennung automatisch gesetzt.',
  avMS:'Größe des Mundes.',
  avS:'Größe der Figur im Video.',
+ avH:'Vergrößert nur den Kopf, damit man das Gesicht besser erkennt. Der Körper bleibt gleich groß.',
  photos:'Der Flug hält kurz an und zeigt deine Fotos dort, wo du sie aufgenommen hast (nach Aufnahmezeit, sonst nach GPS-Ort). Fotos auswählen oder auf die Seite ziehen. Ohne Häkchen bleiben sie in der Liste, kommen aber nicht ins Video.',
  phStyle:'„Karte“: Foto als Kärtchen über der Position, die Landschaft bleibt sichtbar. „Bildschirmfüllend“: Foto über das ganze Bild.',
  phD:'Wie lange jedes Foto zu sehen ist. Das Video wird je Foto um diese Zeit (plus etwa 1 s zum Bremsen und Anfahren) länger, das Flugtempo bleibt gleich.',
