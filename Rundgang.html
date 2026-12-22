@@ -103,6 +103,8 @@ h1{font-size:15px;margin:0 0 8px}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
+/* Fremde Texte (OSM, Datenpaket) vor innerHTML immer durch esc() schicken */
+function esc(t){return String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
 function msg(t,info){const m=$('msg');if(!t){m.style.display='none';return}m.textContent=t;m.className=info?'info':'';m.style.display='block'}
 function prog(f){$('bar').style.display=f==null?'none':'block';if(f!=null)$('bar').firstChild.style.width=(100*f)+'%'}
 const ORTHO='https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg';
@@ -1369,7 +1371,7 @@ function updateCam(){
  const wi=wid?G.wayInfo[wid]:null;
  const vh=(ci>=0&&cj>=0&&ci<G.GW&&cj<G.GH)?vegH(ci,cj):NaN;
  let vtxt='–';if(vh===vh){vtxt=vh<-2?'Datenstand weicht ab (DOM 2024 niedriger als DGM 2019)':vh>=3?'Wald/Bewuchs ca. '+vh.toFixed(0)+' m (gemessen, abgeleitet)':vh>=0.8?'Gebüsch/hohes Gras ca. '+vh.toFixed(1)+' m':'offen'}
- $('hud').innerHTML=`<div><b>${(s/1000).toFixed(2).replace('.',',')} km</b> <span class="dim">von ${(gpx.total/1000).toFixed(2).replace('.',',')} km</span></div><div>Höhe <b>${Math.round(g)} m</b> · Steigung <b>${slope>=0?'+':''}${slope.toFixed(0)} %</b> <span class="dim">(Laserscan)</span></div><div>Weg: <b>${wi?(wi.name?wi.name+' · ':'')+wi.hw:'kein OSM-Weg in der Nähe'}</b></div><div>Belag: <b>${wi?wi.label:'–'}</b></div><div>Bewuchs: <b>${vtxt}</b></div>`;
+ $('hud').innerHTML=`<div><b>${(s/1000).toFixed(2).replace('.',',')} km</b> <span class="dim">von ${(gpx.total/1000).toFixed(2).replace('.',',')} km</span></div><div>Höhe <b>${Math.round(g)} m</b> · Steigung <b>${slope>=0?'+':''}${slope.toFixed(0)} %</b> <span class="dim">(Laserscan)</span></div><div>Weg: <b>${wi?esc((wi.name?wi.name+' · ':'')+wi.hw):'kein OSM-Weg in der Nähe'}</b></div><div>Belag: <b>${wi?esc(wi.label):'–'}</b></div><div>Bewuchs: <b>${vtxt}</b></div>`;
  updateSun(p,g);$('hud').insertAdjacentHTML('beforeend',R3.sunHud||'');$('tl').value=Math.round(s/gpx.total*1000)}
 function loop(now){
  if(walk.playing&&G){const dt=Math.min(0.1,(now-walk.last)/1000);walk.s+=dt*1.4*(+$('speed').value);if(walk.s>=gpx.total){walk.s=gpx.total;walk.playing=false;$('play').textContent='▶ Gehen'}updateCam()}
