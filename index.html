@@ -374,7 +374,7 @@ function loadText(text,fname,keepDur){
  if(exporting){msg('Während das Video erstellt oder die Karte geladen wird, kann keine andere Datei geöffnet werden.',true);return}
  lastText=text;lastName=fname;
  try{
-  msg('');track=parseGPX(text,$('merge').checked);atCheck(track.coords);avUpdateKind();if(track.kind==='ski'&&!snowTouched){$('snow').checked=true;applyWinter()}
+  msg('');track=parseGPX(text,$('merge').checked);atCheck(track.coords);avUpdateKind();/* Schnee automatisch nur bei Skitouren; wieder aus, wenn danach eine andere Tour geladen wird */if(!snowTouched&&$('snow').checked!==(track.kind==='ski')){$('snow').checked=track.kind==='ski';applyWinter()}
  }catch(e){msg('GPX konnte nicht gelesen werden: '+e.message);return}
  $('title').value=track.name||fname.replace(/\.gpx$/i,'');
  if(!keepDur){const km=track.total/1000,d=Math.min(90,Math.max(15,Math.round(30*Math.sqrt(km/10.7)/5)*5));$('dur').value=d;$('vDur').textContent=d+' s'}sizeEst();autoZoom();
@@ -564,13 +564,18 @@ let headVis='visible';
 function hookAv(){const f=()=>{if(!exporting&&lastSt&&$('avatar').checked)drawHUD($('hud').getContext('2d'),lastSt)};map.on('render',f);map.on('idle',()=>{if(needFix&&!exporting&&!playing&&lastSt&&$('avatar').checked){needFix=false;const c=lastSt.cam;map.jumpTo({center:c.center,zoom:c.zoom,pitch:c.pitch,bearing:c.bearing,padding:{top:Math.max(0,Math.round(c.top)),bottom:0,left:0,right:0}})}f()})}
 
 const KINDS={hike:'Wanderer',run:'Läufer',bike:'Radfahrer',ski:'Skifahrer',dog:'Gassi gehen'};
+/* Reihenfolge: Gassi im Namen, Aktivitätstyp aus der GPX-Datei, ganze Wörter im Namen, Tempo.
+   Im Namen nur eindeutige Wörter, sonst werden „Rundweg“ (run), „Radstadt“ (rad) oder „Tschirgant“ (schi) falsch erkannt */
 function detectKind(tr){
- const txt=((tr.act||'')+' '+(tr.name||'')).toLowerCase();
- if(/gassi|\bhunde?\b|hunderunde|hundespazier|\bdogs?\b/.test(txt))return'dog';
- if(/ski|schi|snowboard|langlauf|nordic/.test(txt))return'ski';
- if(/bik|cycl|\bride|\brad|fahrrad|mtb|gravel|velo/.test(txt))return'bike';
- if(/running|\brun|\blauf|jog/.test(txt))return'run';
- if(/hik|walk|wander|\bgehen|trek/.test(txt))return'hike';
+ const act=(tr.act||'').toLowerCase(),nm=(tr.name||'').toLowerCase().replace(/_/g,' ');
+ if(/gassi|\bhunde?\b|hunderunde|hundespazier|\bdogs?\b/.test(act+' '+nm))return'dog';
+ for(const[k,r]of[['ski',/ski|snowboard|langlauf/],['bike',/bik|cycl|ride|\brad|fahrrad|mtb|gravel|velo/],['run',/run|lauf|jog/],['hike',/hik|walk|wander|gehen|trek|mountaineer/]])if(r.test(act))return k;
+ for(const[k,r]of[
+  ['ski',/(ski|schi)(tour|fahr|lauf|abfahrt|wander|hochtour)|skiing|snowboard|langlauf/],
+  ['bike',/bik(e|ing)|cycling|\bride\b|\brad\b|\brad(tour|fahr|runde|ausfahrt|ausflug|wander|reise|rennen)|\bradln?\b|\bradl(tour|runde)|radweg|fahrrad|rennrad|\bmtb\b|gravel|\bvelo\b/],
+  ['run',/\brun\b|running|trailrun|\blauf(en|runde|training|tour)?\b|(dauer|trail|wald|berg|volks|morgen|abend|nacht)lauf\b|jogg|marathon/],
+  ['hike',/\bhik(e|ing)|walk|wander|spazier|\bgehen\b|trek|bergtour/],
+  ['ski',/\bs(k|ch)i\b/]])if(r.test(nm))return k;
  if(tr.hasTime){const v=Array.from(tr.speed).filter(x=>x>0.5).sort((a,b)=>a-b);const m=v.length?v[Math.floor(v.length/2)]:1.2;return m<1.9?'hike':m<3.9?'run':'bike'}
  return'hike'}
 function curKind(){const v=$('avKind').value;return v==='auto'?(track.kind||'hike'):v}
