@@ -37,6 +37,7 @@ button{font:inherit;padding:9px 14px;border-radius:7px;border:0;background:#e839
 button.sec{background:#2b313a} button:disabled{opacity:.4;cursor:default}
 #drop{border:2px dashed #3a4350;border-radius:10px;padding:18px;text-align:center;cursor:pointer;color:#aab}
 #drop small{display:block;margin-top:8px;font-size:12px}
+#drop.lock,#avPrev.lock{opacity:.4;pointer-events:none}
 #drop.over{border-color:#e8392d;color:#fff}
 #msg{display:none;background:#4a1d1a;border:1px solid #8a3a33;padding:8px 10px;border-radius:8px;margin-bottom:12px}
 #msg.info{background:#1d3a4a;border-color:#33698a}
@@ -106,7 +107,7 @@ small{color:#8a93a0}
    <button id="cancel" class="sec" style="display:none;margin-left:6px">Abbrechen</button>
    <small id="sizeEst" style="display:block;margin-top:6px"></small>
    <div id="bar"><i></i></div><small id="expInfo"></small>
-   <small style="display:block;margin-top:8px">Nur Chrome/Edge. Tab beim Export im Vordergrund lassen.</small>
+   <small style="display:block;margin-top:8px">Nur Chrome/Edge. Tab beim Export im Vordergrund lassen, im Hintergrund pausiert er.</small>
   </div>
   <div class="card stats" id="stats"><small style="grid-column:1/3">Noch kein Track geladen.</small></div>
   <details class="card" id="diagBox"><summary style="cursor:pointer;color:#aab">Diagnose (für Fehlermeldungen)</summary>
@@ -360,6 +361,8 @@ function drawHUD(ctx,st){
 
 /* ---------- Laden ---------- */
 function setUIEnabled(on){['play','rewind','tl','export'].forEach(i=>$(i).disabled=!on)}
+/* Während Export und Vorladen alles sperren, was Track, Kamera oder Bild ändert (nur Abbrechen und Diagnose bleiben bedienbar) */
+function lockUI(on){for(const e of document.querySelectorAll('#panel input,#panel select,#panel button'))if(e.id!=='cancel'&&e.id!=='diagBtn')e.disabled=on;for(const id of['drop','avPrev'])$(id).classList.toggle('lock',on)}
 let lastText='',lastName='';
 /* Österreich-Umriss (Natural Earth 1:50m, vereinfacht auf ~1 km, Grad×100); Luftbild gibt es nur innerhalb */
 const ATP=(s=>{const a=s.split(',').map(v=>v/100),p=[];for(let i=0;i<a.length;i+=2)p.push([a[i],a[i+1]]);return p})('953,4727,961,4739,963,4747,952,4752,965,4753,975,4758,997,4751,1006,4745,1007,4743,1007,4739,1020,4736,1018,4728,1031,4731,1037,4737,1040,4742,1044,4755,1066,4755,1074,4752,1087,4752,1089,4747,1098,4740,1104,4739,1119,4743,1121,4741,1130,4742,1137,4746,1139,4749,1172,4758,1219,4762,1220,4765,1220,4771,1221,4772,1236,4769,1248,4764,1269,4767,1277,4764,1280,4761,1278,4756,1281,4754,1297,4748,1301,4748,1305,4758,1305,4766,1303,4770,1290,4772,1295,4781,1295,4789,1276,4808,1276,4811,1281,4816,1308,4828,1332,4833,1337,4836,1341,4839,1346,4856,1349,4858,1368,4852,1372,4854,1379,4859,1381,4877,1399,4869,1405,4860,1419,4858,1437,4858,1443,4862,1449,4863,1469,4860,1471,4867,1479,4875,1482,4877,1492,4877,1495,4883,1497,4898,1499,4900,1507,4900,1516,4895,1531,4897,1570,4886,1583,4886,1606,4875,1637,4874,1648,4880,1654,4880,1671,4873,1688,4870,1695,4860,1694,4855,1686,4844,1687,4839,1697,4820,1707,4808,1709,4804,1715,4801,1709,4796,1708,4790,1704,4787,1703,4784,1707,4771,1682,4769,1679,4768,1659,4775,1655,4775,1642,4767,1643,4766,1664,4761,1668,4754,1662,4745,1651,4740,1644,4740,1643,4737,1646,4727,1642,4722,1644,4715,1648,4714,1649,4712,1646,4702,1642,4700,1633,4700,1625,4697,1609,4686,1604,4684,1598,4680,1598,4671,1596,4668,1577,4671,1563,4670,1555,4665,1544,4663,1522,4664,1489,4661,1484,4658,1476,4650,1460,4644,1455,4640,1450,4642,1410,4646,1383,4651,1349,4656,1317,4657,1248,4667,1239,4670,1215,4694,1213,4698,1220,4706,1217,4708,1178,4699,1153,4700,1124,4698,1113,4694,1103,4680,1099,4678,1093,4677,1076,4679,1069,4685,1045,4686,1045,4690,1041,4696,1035,4698,1018,4686,1013,4685,1000,4689,988,4694,985,4701,975,4704,958,4706,961,4711,956,4719');
@@ -368,6 +371,7 @@ function atCheck(co){if(!co||!co.length)return;let o=0;for(const p of co)if(!inA
  if(f>.9)msg('Dieser Track liegt außerhalb Österreichs. Die App funktioniert nur in Österreich: Das Luftbild (basemap.at) fehlt hier, die Karte bleibt weiß.');
  else if(f>.05)msg('Etwa '+Math.round(f*100)+' % des Tracks liegen außerhalb Österreichs. Dort fehlt das Luftbild (basemap.at), die Karte bleibt an diesen Stellen weiß.',true)}
 function loadText(text,fname,keepDur){
+ if(exporting){msg('Während das Video erstellt oder die Karte geladen wird, kann keine andere Datei geöffnet werden.',true);return}
  lastText=text;lastName=fname;
  try{
   msg('');track=parseGPX(text,$('merge').checked);atCheck(track.coords);avUpdateKind();if(track.kind==='ski'&&!snowTouched){$('snow').checked=true;applyWinter()}
@@ -894,9 +898,14 @@ $('zoom').addEventListener('input',()=>{zoomTouched=true});
 $('dur').addEventListener('input',autoZoom);$('dur').addEventListener('change',()=>{if(track&&!exporting&&bgKey!==curKey())bgPreload()});
 $('dur').addEventListener('input',sizeEst);$('qual').addEventListener('change',sizeEst);sizeEst();
 let settleTO=0;
-function settle(){return new Promise(res=>{let done=false;let tm;const fin=to=>{if(done)return;done=true;clearTimeout(tm);map.off('idle',on);if(to)settleTO++;res()};
+/* Im Hintergrund-Tab zeichnet der Browser nicht: dann läuft auch die Wartezeit nicht ab, sondern beginnt beim Zurückkommen neu (der Export pausiert so lange) */
+function settle(){return new Promise(res=>{let done=false;let tm;const fin=to=>{if(done)return;done=true;clearTimeout(tm);map.off('idle',on);document.removeEventListener('visibilitychange',arm);if(to)settleTO++;res()};
+ const arm=()=>{clearTimeout(tm);if(document.hidden)return;tm=setTimeout(()=>fin(true),30000);map.triggerRepaint()};
  const on=()=>requestAnimationFrame(()=>{if(map.areTilesLoaded()&&map.loaded())fin(false);else map.triggerRepaint()});
- tm=setTimeout(()=>fin(true),30000);map.on('idle',on);map.triggerRepaint()})}
+ map.on('idle',on);document.addEventListener('visibilitychange',arm);arm()})}
+/* Zeit im Hintergrund (für die Restzeit) und Hinweis im Tab-Titel */
+let hidMs=0,hidAt=0;const TITLE=document.title;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&exporting){hidAt=performance.now();document.title='⏸ Pausiert – '+TITLE}else if(!document.hidden){if(hidAt)hidMs+=performance.now()-hidAt;hidAt=0;document.title=TITLE}});
 function safeName(s){return (s||'gpx-flug').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().replace(/\s+/g,' ').slice(0,60)||'gpx-flug'}
 const FPS=30; /* Export-Bildrate (ganzzahlig: ein Schlüsselbild pro Sekunde über i%fps) */
 async function pickEnc(w,h,fps,br,pref){
@@ -909,8 +918,8 @@ async function exportVideo(){
  if(!track||exporting)return;
  if(!window.VideoEncoder||!window.Mp4Muxer){msg('MP4-Export benötigt Chrome oder Edge (WebCodecs) und Internet für den MP4-Baustein.');return}
  const VW=1080,VH=1920,fps=FPS;
- const BR=(+$('qual').value||25)*1e6;const encCfg=await pickEnc(VW,VH,fps,BR,$('encsel').value);const codec=encCfg&&encCfg.codec;if(!codec){msg('Dieser Browser kann H.264 mit 1080×1920 nicht kodieren.');return}
- bgStop();settleTO=0;exporting=true;cancelExp=false;playing=false;$('play').textContent='▶ Abspielen';setUIEnabled(false);$('cancel').style.display='inline-block';$('bar').style.display='block';cover.show('Video wird erstellt');wakeOn();
+ const BR=(+$('qual').value||25)*1e6;exporting=true;/* vor dem ersten await, sonst startet ein Doppelklick zwei Exporte */const encCfg=await pickEnc(VW,VH,fps,BR,$('encsel').value);const codec=encCfg&&encCfg.codec;if(!codec){exporting=false;msg('Dieser Browser kann H.264 mit 1080×1920 nicht kodieren.');return}
+ bgStop();settleTO=0;cancelExp=false;playing=false;$('play').textContent='▶ Abspielen';lockUI(true);$('cancel').style.display='inline-block';$('bar').style.display='block';cover.show('Video wird erstellt');wakeOn();
  const D=phases().D,frames=Math.round(D*fps);let enc=null,ok=false;
  try{
   /* Fertige Daten gleich als Blob-Teile ablegen statt das ganze Video im JS-Speicher zu sammeln (Chrome kann große Blobs auf die Platte auslagern).
@@ -925,7 +934,7 @@ async function exportVideo(){
   enc.configure(encCfg)
   map.setPixelRatio(2);map.setLayoutProperty('orthohi','visibility','visible');map.setLayoutProperty('ortho','visibility','none');await settle();
   const comp=document.createElement('canvas');comp.width=VW;comp.height=VH;const cx=comp.getContext('2d');
-  const t1=performance.now();
+  const t1=performance.now();hidMs=0;
   for(let i=0;i<frames;i++){
    if(cancelExp)throw new Error('abgebrochen');if(encErr)throw encErr;
    renderAt(i/fps);await settle();
@@ -934,7 +943,7 @@ async function exportVideo(){
    enc.encode(vf,{keyFrame:i%fps===0});vf.close();
    while(enc.encodeQueueSize>6)await new Promise(r=>setTimeout(r,5));
    $('bar').firstChild.style.width=(100*(i+1)/frames)+'%';
-   const el=(performance.now()-t1)/1000,eta=el/(i+1)*(frames-i-1);
+   const el=(performance.now()-t1-hidMs)/1000,eta=el/(i+1)*(frames-i-1);
    $('expInfo').textContent='Bild '+(i+1)+' / '+frames+' · noch ca. '+fmtTime(eta);cover.set(100*(i+1)/frames,'Noch ca. '+fmtTime(eta)+' · Bitte diesen Tab im Vordergrund lassen');
   }
   await enc.flush();if(encErr)throw encErr;muxer.finalize();
@@ -947,7 +956,7 @@ async function exportVideo(){
   $('expInfo').textContent='Fertig: '+window.__lastExport;ok=true;window.__exportDone=blob.size;
  }catch(e){if(cancelExp)msg('Export abgebrochen.',true);else msg('Export fehlgeschlagen: '+(e&&e.message||e));$('expInfo').textContent='';window.__exportErr=String(e&&e.message||e)}
  finally{try{if(enc&&enc.state!=='closed')enc.close()}catch(e){}
-  cover.hide();map.setPixelRatio(PR);orthoHi(PR>=1.5);exporting=false;wakeOff();$('cancel').style.display='none';setUIEnabled(true);if(ok)setTimeout(()=>{$('bar').style.display='none'},2000);else $('bar').style.display='none';renderAt(0)}
+  cover.hide();map.setPixelRatio(PR);orthoHi(PR>=1.5);exporting=false;wakeOff();$('cancel').style.display='none';lockUI(false);if(ok)setTimeout(()=>{$('bar').style.display='none'},2000);else $('bar').style.display='none';renderAt(0)}
 }
 const cover={show(t){$('cvT').textContent=t;$('cvB').style.width='0';$('cvS').textContent='';$('cover').classList.add('on');try{$('stageWrap').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}},set(p,sub){$('cvB').style.width=Math.round(p)+'%';$('cvS').textContent=sub||''},hide(){$('cover').classList.remove('on')}};
 let preKey='';
@@ -973,10 +982,10 @@ async function bgPreload(){
   await idle();if(me.stop)return;$('bgInfo').textContent='Karte wird im Hintergrund vorgeladen … '+Math.round(100*i/n)+' %'}
  bgKey=key;$('bgInfo').textContent='Karte vorgeladen.';bgStop()}
 async function preload(){
- if(!track||exporting)return false;exporting=true;cancelExp=false;playing=false;setUIEnabled(false);$('cancel').style.display='inline-block';$('bar').style.display='block';cover.show('Karte wird geladen');
+ if(!track||exporting)return false;exporting=true;cancelExp=false;playing=false;lockUI(true);$('cancel').style.display='inline-block';$('bar').style.display='block';cover.show('Karte wird geladen');
  const D=phases().D,n=Math.max(40,Math.min(300,Math.ceil(track.total/300)));let ok=true;
  try{for(let i=0;i<=n;i++){if(cancelExp){ok=false;break}renderAt(Math.min(D,i*D/n));await settle();$('bar').firstChild.style.width=(100*i/n)+'%';$('expInfo').textContent='Karte wird geladen … '+Math.round(100*i/n)+' %';cover.set(100*i/n,'Einmalig vor dem Abspielen · '+Math.round(100*i/n)+' %');$('play').textContent='Lade '+Math.round(100*i/n)+' %'}}
- finally{cover.hide();exporting=false;$('cancel').style.display='none';$('bar').style.display='none';$('expInfo').textContent='';setUIEnabled(true);renderAt(0)}
+ finally{cover.hide();exporting=false;$('cancel').style.display='none';$('bar').style.display='none';$('expInfo').textContent='';lockUI(false);renderAt(0)}
  if(ok)preKey=curKey();return ok}
 /* ---------- Erklärungen: „i“ neben jeder Option, Text beim Drüberfahren (Maus) oder Antippen (Handy) ---------- */
 const TIPS={
