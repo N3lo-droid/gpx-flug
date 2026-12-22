@@ -98,12 +98,14 @@ small{color:#8a93a0}
    </div>
   </div>
   <div class="card">
-   <label style="margin-top:0">Fotos entlang der Strecke</label>
+   <label style="display:flex;gap:6px;align-items:center;margin-top:0"><input type="checkbox" id="photos"> Fotos entlang der Strecke</label>
+   <div id="phBox" style="display:none">
    <button class="sec" id="phPick" style="padding:7px 10px">Fotos hinzufügen</button><input id="phFile" type="file" accept="image/*" multiple hidden>
    <div id="phList"></div>
    <div id="phOpts" style="display:none"><label>Darstellung</label><select id="phStyle" style="width:100%"><option value="card">Karte über der Strecke</option><option value="full">Bildschirmfüllend</option></select>
     <label>Anzeigedauer je Foto <span class="val" id="vPhD">2.5 s</span></label><input id="phD" type="range" min="1.5" max="5" step="0.5" value="2.5"></div>
    <small id="phInfo" style="display:block;margin-top:6px">Die Fotos bleiben auf deinem Gerät.</small>
+   </div>
   </div>
   <div class="card">
    <label style="display:flex;gap:6px;align-items:center;margin-top:0"><input type="checkbox" id="snow"> Schnee (Schneefall + Winter-Look)</label>
@@ -309,7 +311,7 @@ function buildEvents(tr,kind){const N=tr.N,st=tr.stops||(tr.stops=findStops(tr))
  return ev}
 /* Stopps im Video: Fotos (zusammen höchstens die halbe Flugzeit, sonst kürzer) und mit Avatar dessen Ereignisse (höchstens 35 %, wichtigere zuerst; mit Fotos zusammen höchstens 55 %) */
 function evList(F){if(!track)return null;const av=$('avatar').checked,kd=av?curKind():'',key=kd+'|'+F+'|'+PH.ver;if(track._evKey===key)return track._evSel;
- const ph=PH.list.filter(p=>p.k!=null),d=ph.length?Math.min(+$('phD').value,F*0.5/ph.length):0,sel=ph.map(p=>({k:p.k,type:'photo',d,ph:p}));
+ const ph=$('photos').checked?PH.list.filter(p=>p.k!=null):[],d=ph.length?Math.min(+$('phD').value,F*0.5/ph.length):0,sel=ph.map(p=>({k:p.k,type:'photo',d,ph:p}));
  if(av){if(track._evK!==kd){track.ev=buildEvents(track,kd);track._evK=kd}let sum=0;for(const e of track.ev.slice().sort((a,b)=>a.pr-b.pr))if(sum+e.d<=F*0.35&&sum+e.d+d*ph.length<=F*0.55){sum+=e.d;sel.push(e)}}
  track._evKey=key;return track._evSel=sel.sort((a,b)=>a.k-b.k||(a.ph&&b.ph?a.ph.t-b.ph.t:0))}
 /* Flugplan: Etappen zwischen den Stopps, überall gleiches Reisetempo v (Streckenanteil/s), jede Etappe fährt weich an und bremst weich ab (Rampe r ≤ 1 s) */
@@ -421,7 +423,7 @@ $('drop').onclick=()=>$('file').click();
 $('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''/* dieselbe Datei nochmal wählbar */};
 ['dragenter','dragover'].forEach(n=>$('drop').addEventListener(n,e=>{e.preventDefault();$('drop').classList.add('over')}));
 ['dragleave','drop'].forEach(n=>$('drop').addEventListener(n,e=>{e.preventDefault();$('drop').classList.remove('over')}));
-addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();const f=[...e.dataTransfer.files],im=f.filter(q=>q.type.startsWith('image/'));if(im.length&&!exporting)addPhotos(im);loadFile(f.find(q=>!im.includes(q)))});/* gilt für die ganze Seite, auch das Ablagefeld */
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();const f=[...e.dataTransfer.files],im=f.filter(q=>q.type.startsWith('image/'));if(im.length&&!exporting){photosOn(true);addPhotos(im)}loadFile(f.find(q=>!im.includes(q)))});/* gilt für die ganze Seite, auch das Ablagefeld */
 
 
 /* ---------- Diagnose ---------- */
@@ -901,6 +903,9 @@ async function addPhotos(files){let bad=0;for(const f of files){if(PH.list.some(
    const cov=(c,fl)=>{const g=c.getContext('2d'),s=Math.max(c.width/im.width,c.height/im.height)*(fl?1.15:1);if(fl)g.filter=fl;g.drawImage(im,(c.width-im.width*s)/2,(c.height-im.height*s)/2,im.width*s,im.height*s);return c};
    PH.list.push({id:f.name+f.size,...x,im,th:cov(mk(88,88)),bg:cov(mk(270,480),'blur(14px) brightness(.6)'),k:null})}catch(e){bad++}}
  if(bad)msg(bad+(bad===1?' Foto konnte':' Fotos konnten')+' nicht gelesen werden (unterstützt: JPEG, PNG, WebP).',true);photosChanged()}
+/* Häkchen aus: Fotos bleiben in der Liste, kommen aber nicht ins Video */
+function photosOn(on){$('photos').checked=on;$('phBox').style.display=on?'block':'none';PH.ver++;photoInfo();avRedraw()}
+$('photos').addEventListener('change',()=>photosOn($('photos').checked));
 $('phPick').onclick=()=>$('phFile').click();$('phFile').onchange=e=>{const f=[...e.target.files];e.target.value='';addPhotos(f)};
 $('phStyle').addEventListener('change',()=>avRedraw());$('phD').addEventListener('input',()=>{PH.ver++;photoInfo();avRedraw()});$('dur').addEventListener('input',photoInfo);
 function drawPhoto(ctx,st){const ev=st.ev;if(!ev||ev.type!=='photo')return;const im=ev.ph.im,ep=st.ep,t=ep*ev.d,f=Math.min(0.4,ev.d/4),a=smo(t/f)*(1-smo((t-ev.d+f)/f));if(a<=0)return;
@@ -1084,7 +1089,7 @@ const TIPS={
  avMX:'Seitliche Lage des Mundes im Foto. Wird bei der Gesichtserkennung automatisch gesetzt.',
  avMS:'Größe des Mundes.',
  avS:'Größe der Figur im Video.',
- phPick:'Fotos von der Tour auswählen oder auf die Seite ziehen. Sie werden nach Aufnahmezeit, sonst nach GPS-Ort an der Strecke eingeordnet; der Flug hält dort kurz an und zeigt das Foto.',
+ photos:'Der Flug hält kurz an und zeigt deine Fotos dort, wo du sie aufgenommen hast (nach Aufnahmezeit, sonst nach GPS-Ort). Fotos auswählen oder auf die Seite ziehen. Ohne Häkchen bleiben sie in der Liste, kommen aber nicht ins Video.',
  phStyle:'„Karte“: Foto als Kärtchen über der Position, die Landschaft bleibt sichtbar. „Bildschirmfüllend“: Foto über das ganze Bild.',
  phD:'Wie lange jedes Foto zu sehen ist. Die Videodauer bleibt gleich, der Flug dazwischen wird entsprechend schneller.',
  snow:'Kein echter Schnee: Es schneit im Bild, und die Karte wird aufgehellt und bläulich eingefärbt. Bei Skitouren automatisch eingeschaltet.',
