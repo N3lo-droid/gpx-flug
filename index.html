@@ -32,7 +32,7 @@ h1{font-size:18px;margin:0 0 10px}
 label{display:block;margin:8px 0 2px;color:#aab}
 input[type=text]{width:100%;padding:7px;border-radius:6px;border:1px solid #333a44;background:#0f1114;color:#fff;font:inherit}
 input[type=range]{width:100%}
-select{font:inherit;font-size:13px;background:#0f1114;color:#fff;border:1px solid #333a44;border-radius:6px;padding:5px 6px}#avKind{width:100%}
+select{font:inherit;font-size:13px;background:#0f1114;color:#fff;border:1px solid #333a44;border-radius:6px;padding:5px 6px}#avKind{width:100%}#lang{float:right;margin:-4px 0 0 8px}
 label.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}label.row select{flex:1;min-width:0;width:auto}label.row .lt{min-width:6.6em}/* Text gleich breit → Auswahlfelder beginnen untereinander, füllen den Rest und ragen nicht über die Karte */
 .i{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;border:1px solid #6b7686;color:#cfd6df;font:italic 700 11px Georgia,serif;cursor:help;margin-left:6px;vertical-align:1px;flex:none;user-select:none}.i:hover,.i:focus,.i.on{background:#3a4350;border-color:#aab;outline:none}label.row .i{margin:0}.i{position:relative}.i::after{content:'';position:absolute;inset:-8px}/* größere Tippfläche fürs Handy */
 #tip{position:fixed;z-index:50;max-width:260px;background:#0f1114;color:#e6eaf0;border:1px solid #4a5563;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.5);pointer-events:none;display:none}
@@ -54,6 +54,7 @@ small{color:#8a93a0}
 <div id="app">
  <div id="stageWrap"><div id="stage"><div id="map"></div><canvas id="hud" width="1080" height="1920"></canvas></div><div id="tapIc"></div><div id="startImg"><span>GPX-Datei hierher ziehen<br>oder <b class="mc">klicken</b><b class="tc">tippen</b> zum Auswählen<small>Nur für Touren in Österreich</small></span></div><div id="cover"><div class="sp"></div><b id="cvT">Karte wird geladen</b><div class="pb"><i id="cvB"></i></div><small id="cvS"></small></div></div>
  <div id="panel">
+  <select id="lang" aria-label="Sprache / Language"><option value="de">Deutsch</option><option value="en">English</option></select>
   <h1>GPX-Flug → Video (9:16)</h1>
   <div id="msg"></div>
   <div class="card">
@@ -131,6 +132,83 @@ small{color:#8a93a0}
  </div>
 </div>
 <div id="tip" role="tooltip"></div>
+<script>
+'use strict';
+/* ---------- Sprache: Deutsch ist der Text im Code, EN die Übersetzung dazu. Neue Texte: T('…') benutzen und hier eintragen.
+   {0}, {1} … sind Platzhalter. Steht vor den Bibliotheken, damit die Seite nicht kurz in der falschen Sprache erscheint. ---------- */
+const EN={
+'GPX-Flug':'GPX Flight','GPX-Flug → Video (9:16)':'GPX Flight → Video (9:16)',
+'GPX-Datei hierher ziehen':'Drop a GPX file here','oder':'or','klicken':'click','tippen':'tap','zum Auswählen':'to choose one','oder klicken zum Auswählen':'or click to choose one',
+'Nur für Touren in Österreich':'Only for tours in Austria','Nur Österreich: Das Luftbild (basemap.at) deckt nur Österreich ab.':'Austria only: the aerial imagery (basemap.at) covers Austria and nothing else.',
+'Titel im Video':'Title in the video','▶ Abspielen':'▶ Play','Zum Anfang':'Back to start','Dauer':'Duration','Kamerawinkel (Pitch)':'Camera angle (pitch)','Höhenüberzeichnung':'Terrain exaggeration','Pausen zusammenfassen':'Merge pauses',
+'Avatar statt rotem Punkt':'Avatar instead of the red dot','Aktivität':'Activity','Automatisch erkennen':'Detect automatically','Wandern':'Hiking','Laufen':'Running','Radfahren':'Cycling','Skifahren':'Skiing','Gassi gehen':'Dog walk',
+'Mann':'Man','Frau':'Woman','Hund':'Dog','Rüde (hebt beim Pinkeln das Bein)':'Male (lifts a leg to pee)','Hündin (hockt sich zum Pinkeln hin)':'Female (squats to pee)',
+'Kopfbedeckung':'Headgear','Automatisch (je Aktivität)':'Automatic (by activity)','Kappe':'Cap','Stirnband':'Headband','Helm':'Helmet','Mütze':'Beanie','Keine':'None',
+'Gesichtsfoto wählen':'Choose face photo','Entfernen':'Remove','Das Foto bleibt auf deinem Gerät.':'The photo stays on your device.','Foto auf diesem Gerät merken (nur in diesem Browser gespeichert)':'Remember the photo on this device (saved in this browser only)',
+'Ausschnitt: im Oval ziehen, zoomen mit zwei Fingern oder Mausrad.':'Crop: drag inside the oval, zoom with two fingers or the mouse wheel.','Foto-Zoom':'Photo zoom','Drehen':'Rotate','Mund':'Mouth',
+'Echten Mund bewegen (Kiefer)':'Move the real mouth (jaw)','Gezeichneter Mund über dem Foto':'Drawn mouth on top of the photo','Aus':'Off','Mund oben/unten':'Mouth up/down','Mund links/rechts':'Mouth left/right','Mund-Größe':'Mouth size','Avatar-Größe':'Avatar size',
+'Fotos entlang der Strecke':'Photos along the track','Fotos hinzufügen':'Add photos','Darstellung':'Display','Karte über der Strecke':'Card above the track','Bildschirmfüllend':'Full screen','Anzeigedauer je Foto':'Display time per photo','Die Fotos bleiben auf deinem Gerät.':'The photos stay on your device.',
+'Schnee (Schneefall + Winter-Look)':'Snow (snowfall + winter look)','Schneefall':'Snowfall','Leicht':'Light','Gestöber':'Flurry',
+'Software (genaue Datenrate)':'Software (exact bitrate)','Grafikkarte (schnell, ungenau)':'Graphics card (fast, less exact)','Exportqualität':'Export quality','Hoch (25 Mbit/s)':'High (25 Mbit/s)','Maximal (40 Mbit/s)':'Maximum (40 Mbit/s)',
+'Video exportieren (MP4, 1080×1920)':'Export video (MP4, 1080×1920)','Abbrechen':'Cancel','Nur Chrome/Edge. Tab beim Export im Vordergrund lassen, im Hintergrund pausiert er.':'Chrome/Edge only. Keep this tab in the foreground during the export; it pauses in the background.',
+'Noch kein Track geladen.':'No track loaded yet.','Diagnose (für Fehlermeldungen)':'Diagnostics (for bug reports)','Diagnose erstellen':'Create diagnostics','Erklärung':'Explanation',
+/* Meldungen */
+'Die 3D-Karte kann nicht angezeigt werden: Der Browser stellt kein WebGL bereit. In Chrome unter Einstellungen → System „Grafikbeschleunigung verwenden, falls verfügbar“ einschalten und Chrome neu starten. Status prüfen: chrome://gpu':'The 3D map cannot be shown because the browser does not provide WebGL. In Chrome, turn on “Use graphics acceleration when available” under Settings → System and restart Chrome. Check the status at chrome://gpu',
+'MapLibre konnte nicht geladen werden (Internet?).':'MapLibre could not be loaded (internet?).','Orthofoto-Kacheln (basemap.at) lassen sich nicht laden. Karte bleibt einfarbig. Bitte Internetverbindung prüfen und die Seite neu laden.':'The aerial imagery (basemap.at) cannot be loaded, so the map stays plain. Please check your internet connection and reload the page.',
+'Datei ist kein gültiges GPX/XML.':'The file is not valid GPX/XML.','Keine Trackpunkte gefunden.':'No track points found.','Zu wenige gültige Punkte.':'Too few valid points.','Track ist kürzer als 50 m.':'The track is shorter than 50 m.',
+'Dieser Track liegt außerhalb Österreichs. Die App funktioniert nur in Österreich: Das Luftbild (basemap.at) fehlt hier, die Karte bleibt weiß.':'This track lies outside Austria. The app only works in Austria: there is no aerial imagery (basemap.at) here, so the map stays white.',
+'Etwa {0} % des Tracks liegen außerhalb Österreichs. Dort fehlt das Luftbild (basemap.at), die Karte bleibt an diesen Stellen weiß.':'About {0}% of the track lies outside Austria. There is no aerial imagery (basemap.at) there, so the map stays white in those places.',
+'Während das Video erstellt oder die Karte geladen wird, kann keine andere Datei geöffnet werden.':'No other file can be opened while the video is being created or the map is loading.','GPX konnte nicht gelesen werden: {0}':'The GPX file could not be read: {0}','Datei konnte nicht gelesen werden.':'The file could not be read.',
+'Hinweis: Die Seite läuft über content:// (Download/Drive). Auf Handys fehlen dann Linien und Gelände. Öffne sie stattdessen über die https-Adresse (z. B. GitHub Pages).':'Note: this page is running from content:// (downloads/Drive). On phones, lines and terrain are missing then. Open it from its https address instead (e.g. GitHub Pages).',
+'Das Foto konnte nicht gespeichert werden ({0}).':'The photo could not be saved ({0}).','Das Foto konnte nicht gelesen werden.':'The photo could not be read.',
+'Suche Gesicht …':'Looking for a face …','Gesichtserkennung nicht verfügbar – bitte Ausschnitt im Oval selbst wählen.':'Face detection is not available. Please set the crop in the oval yourself.','Kein Gesicht erkannt – bitte Ausschnitt im Oval und Mund-Position selbst wählen.':'No face found. Please set the crop in the oval and the mouth position yourself.','Gesicht erkannt – Ausschnitt automatisch gesetzt. Feinjustieren im Oval möglich.':'Face found, crop set automatically. You can fine-tune it in the oval.',
+'{0} Foto konnte nicht gelesen werden (unterstützt: JPEG, PNG, WebP).':'{0} photo could not be read (supported: JPEG, PNG, WebP).','{0} Fotos konnten nicht gelesen werden (unterstützt: JPEG, PNG, WebP).':'{0} photos could not be read (supported: JPEG, PNG, WebP).',
+'MP4-Export benötigt Chrome oder Edge (WebCodecs) und Internet für den MP4-Baustein.':'MP4 export needs Chrome or Edge (WebCodecs) and an internet connection for the MP4 library.','Dieser Browser kann H.264 mit 1080×1920 nicht kodieren.':'This browser cannot encode H.264 at 1080×1920.','Export abgebrochen.':'Export cancelled.','Export fehlgeschlagen: {0}':'Export failed: {0}',
+/* Anzeigen */
+'Punkte (neu abgetastet)':'Points (resampled)','Distanz':'Distance','Aufstieg':'Ascent','Höhe min/max':'Elevation min/max','Bewegungszeit':'Moving time','Gesamtzeit':'Total time',
+'Wanderer':'Hiker','Läufer':'Runner','Radfahrer':'Cyclist','Skifahrer':'Skier','Erkannt: {0}':'Detected: {0}','{0} Uhr':'{0}','ohne Uhrzeit':'no time','passt nicht zur Strecke':'does not match the track','Foto entfernen':'Remove photo','{0} s Fotos':'{0} s photos',
+'Geschätzte Dateigröße: ca. {0} MB':'Estimated file size: about {0} MB',' – sehr groß fürs Handy, ggf. kürzere Dauer oder geringere Qualität wählen.':'. Very large for a phone; consider a shorter duration or lower quality.',
+'Karte wird geladen':'Loading map','Karte wird geladen … {0} %':'Loading map … {0}%','Einmalig vor dem Abspielen · {0} %':'Only once before playing · {0}%','Lade {0} %':'Loading {0}%','Karte wird im Hintergrund vorgeladen … {0} %':'Preloading the map in the background … {0}%','Karte vorgeladen.':'Map preloaded.',
+'Video wird erstellt':'Creating video','Bild {0} / {1} · noch ca. {2}':'Frame {0} / {1} · about {2} left','Noch ca. {0} · Bitte diesen Tab im Vordergrund lassen':'About {0} left · Please keep this tab in the foreground','⏸ Pausiert – {0}':'⏸ Paused – {0}',
+'Fertig: {0}':'Done: {0}','{0} MB ≈ {1} Mbit/s (Ziel {2}), Encoder: {3}':'{0} MB ≈ {1} Mbit/s (target {2}), encoder: {3}','Grafikkarte':'graphics card','automatisch':'automatic','konstant':'constant','Karten-Wartezeit überschritten: {0}x':'map wait limit exceeded: {0}x',
+/* im Video */
+'Wanderung':'Hike','Höhe':'Elevation','Zeit':'Time','Gipfel · {0} m':'Summit · {0} m','Orthofoto: basemap.at (CC BY 4.0) · Gelände: Terrain Tiles/AWS · Karte: MapLibre':'Orthophoto: basemap.at (CC BY 4.0) · Terrain: Terrain Tiles/AWS · Map: MapLibre',
+/* Erklärungen */
+'Erscheint oben im Video. Wird beim Laden mit dem Namen aus der GPX-Datei vorausgefüllt.':'Shown at the top of the video. Filled in with the name from the GPX file when you load it.',
+'Länge des fertigen Videos. Beim Laden wird ein Wert passend zur Streckenlänge vorgeschlagen (15–90 s). Fotos entlang der Strecke kommen zusätzlich dazu.':'Length of the finished video. When you load a track, a value that suits its length is suggested (15–90 s). Photos along the track add to this.',
+'Neigung der Kamera. Kleiner Wert: Blick eher von oben. Großer Wert: flacher Blick Richtung Horizont.':'Tilt of the camera. Low value: more of a view from above. High value: a flat view towards the horizon.',
+'Wie nah die Kamera über dem Boden fliegt. Höher = näher und detailreicher, die Landschaft zieht aber schneller vorbei. „(auto)“: passt sich an Strecke und Dauer an, damit die Kamera nicht zu schnell fliegt. Sobald du den Regler bewegst, gilt dein Wert.':'How close to the ground the camera flies. Higher = closer and more detailed, but the landscape passes by faster. “(auto)”: adapts to track and duration so the camera does not fly too fast. As soon as you move the slider, your value applies.',
+'Macht Berge und Täler höher als in echt, damit das Gelände plastischer wirkt. 1,0× = echte Höhen.':'Makes mountains and valleys taller than in reality, so the terrain looks more three-dimensional. 1.0× = real heights.',
+'Wo du länger stillgestanden bist (Rast, Ampel), springt das GPS-Signal etwas herum. Diese Punkte werden zu einem zusammengefasst, damit die Linie dort nicht zittert. Distanz und Aufstieg ändern sich dadurch meist nur wenig.':'Where you stood still for a while (a rest, a traffic light), the GPS signal jumps around a little. These points are merged into one so the line does not jitter there. Distance and ascent usually change only slightly.',
+'Statt des roten Punkts zieht eine gezeichnete Figur die Strecke entlang, passend zur Aktivität. Am höchsten Gipfel (ab 300 m Höhenunterschied) und bei langen Rasten (ab 10 min) hält sie kurz an.':'Instead of the red dot, a drawn figure that suits the activity moves along the track. It stops briefly at the highest summit (from 300 m of height difference) and at long rests (from 10 min).',
+'Bestimmt Figur und Bewegung. „Automatisch“ erkennt die Aktivität aus der GPX-Datei und dem Tempo. „Gassi gehen“ zeigt die Figur mit Hund, inklusive Pinkel- und Geschäftspausen.':'Sets the figure and how it moves. “Detect automatically” uses the GPX file and the speed. “Dog walk” shows the figure with a dog, including pee and poop breaks.',
+'Aussehen der Figur: Mann oder Frau (lange Haare, beim Radfahren und Skifahren mit Pferdeschwanz).':'Look of the figure: man or woman (long hair, with a ponytail when cycling and skiing).',
+'Nur beim Gassi gehen: Ein Rüde hebt beim Pinkeln das Bein, eine Hündin hockt sich hin.':'Dog walks only: a male dog lifts a leg to pee, a female dog squats.',
+'Kopfbedeckung der Figur. „Automatisch“: Kappe beim Wandern, Stirnband beim Laufen, Helm beim Radfahren, Mütze beim Skifahren, keine beim Gassi gehen.':'Headgear of the figure. “Automatic”: a cap for hiking, a headband for running, a helmet for cycling, a beanie for skiing, none for dog walks.',
+'Speichert Foto und Ausschnitt nur im Browser dieses Geräts (nicht im Internet), damit du es beim nächsten Mal nicht neu wählen musst.':'Saves the photo and crop only in the browser on this device (not on the internet), so you do not have to choose it again next time.',
+'Vergrößert das Foto im Oval. Geht auch mit zwei Fingern oder dem Mausrad direkt im Oval.':'Enlarges the photo in the oval. Two fingers or the mouse wheel work directly in the oval too.',
+'Dreht das Foto, falls der Kopf schief ist.':'Rotates the photo if the head is tilted.',
+'„Echten Mund bewegen“: Der untere Teil des Gesichts bewegt sich wie ein Kiefer, z. B. beim Keuchen bergauf. „Gezeichneter Mund“: Ein Mund wird über das Foto gemalt.':'“Move the real mouth”: the lower part of the face moves like a jaw, for example when panting uphill. “Drawn mouth”: a mouth is painted over the photo.',
+'Höhe des Mundes im Foto. Wird bei der Gesichtserkennung automatisch gesetzt.':'Height of the mouth in the photo. Set automatically by face detection.',
+'Seitliche Lage des Mundes im Foto. Wird bei der Gesichtserkennung automatisch gesetzt.':'Sideways position of the mouth in the photo. Set automatically by face detection.',
+'Größe des Mundes.':'Size of the mouth.','Größe der Figur im Video.':'Size of the figure in the video.',
+'Der Flug hält kurz an und zeigt deine Fotos dort, wo du sie aufgenommen hast (nach Aufnahmezeit, sonst nach GPS-Ort). Fotos auswählen oder auf die Seite ziehen. Ohne Häkchen bleiben sie in der Liste, kommen aber nicht ins Video.':'The flight stops briefly and shows your photos where you took them (by capture time, otherwise by GPS position). Choose photos or drop them onto the page. If the box is not ticked, they stay in the list but do not appear in the video.',
+'„Karte“: Foto als Kärtchen über der Position, die Landschaft bleibt sichtbar. „Bildschirmfüllend“: Foto über das ganze Bild.':'“Card”: the photo appears as a small card above the position and the landscape stays visible. “Full screen”: the photo covers the whole picture.',
+'Wie lange jedes Foto zu sehen ist. Das Video wird je Foto um diese Zeit (plus etwa 1 s zum Bremsen und Anfahren) länger, das Flugtempo bleibt gleich.':'How long each photo is shown. Each photo makes the video longer by this time (plus about 1 s for slowing down and starting again); the flight speed stays the same.',
+'Kein echter Schnee: Es schneit im Bild, und die Karte wird aufgehellt und bläulich eingefärbt. Bei Skitouren automatisch eingeschaltet.':'Not real snow: it snows in the picture, and the map is brightened and tinted blue. Switched on automatically for ski tours.',
+'Wie dicht es schneit.':'How heavily it snows.',
+'„Software“ hält die gewählte Datenrate genau ein, ist aber etwas langsamer. „Grafikkarte“ ist schneller, die Dateigröße kann aber abweichen.':'“Software” keeps exactly to the chosen bitrate but is a little slower. “Graphics card” is faster, but the file size may differ.',
+'Datenrate des Videos: höher = schärfer bei schnellen Bewegungen, aber größere Datei. „Hoch“ reicht für Instagram und WhatsApp.':'Bitrate of the video: higher = sharper in fast movements, but a larger file. “High” is enough for Instagram and WhatsApp.'};
+const DE=Object.fromEntries(Object.entries(EN).map(([d,e])=>[e,d]));
+/* gespeicherte Wahl, sonst die erste unterstützte Sprache des Browsers, sonst Englisch */
+let LANG=(()=>{try{const s=localStorage.getItem('lang');if(s==='de'||s==='en')return s}catch(e){}for(const l of navigator.languages||[navigator.language]){const k=String(l).slice(0,2).toLowerCase();if(k==='de'||k==='en')return k}return'en'})();
+const T=(s,...a)=>(LANG==='en'&&EN[s]||s).replace(/\{(\d)\}/g,(m,i)=>a[i]??''),dec=s=>LANG==='de'?String(s).replace('.',','):String(s),LOC=()=>LANG==='de'?'de-AT':'en-GB';
+/* feste Texte der Seite in die aktuelle Sprache tauschen */
+function langPage(){const D=LANG==='en'?EN:DE,sw=s=>{const k=s.trim();return k&&Object.hasOwn(D,k)?s.replace(k,()=>D[k]):s};document.documentElement.lang=LANG;document.title=T('GPX-Flug');document.getElementById('lang').value=LANG;
+ const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);for(let n;n=w.nextNode();)if(!/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.tagName)){const x=sw(n.data);if(x!==n.data)n.data=x}
+ for(const e of document.querySelectorAll('[title],[aria-label]'))for(const a of['title','aria-label'])if(e.hasAttribute(a))e.setAttribute(a,sw(e.getAttribute(a)))}
+langPage();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js" integrity="sha384-wr0AQH9RBAKio/g7bHM5245MBCU5B/b0Y9u42cTxRYQQJXKEijZvWEJKL9JG26hs" crossorigin="anonymous"></script>
 <script>
@@ -158,7 +236,7 @@ addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeo
 const ORTHO='https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg';
 const mapErrs=[];
 function initMap(){
- if(!window.maplibregl){msg('MapLibre konnte nicht geladen werden (Internet?).');return}
+ if(!window.maplibregl){msg(T('MapLibre konnte nicht geladen werden (Internet?).'));return}
  {const c=document.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl'))){msg(NOGL);return}}
  /* Kachelspeicher: MapLibre rechnet ihn als Kacheln-im-Bild × maxTileCacheZoomLevels (bei 12 nur ~240 Kacheln, eine Fahrt braucht ~1000);
     40 hält den Großteil einer Fahrt, gedeckelt auf 800 Kacheln (~200 MB Grafikspeicher). Weniger Lücken beim Abspielen (gemessen 8,5 % → 1,5 % der Bilder). */
@@ -179,7 +257,7 @@ function initMap(){
     {id:'line',type:'line',source:'prog',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff2418','line-width':6}},
     {id:'head',type:'circle',source:'head',paint:{'circle-radius':9,'circle-color':'#ff2418','circle-stroke-color':'#fff','circle-stroke-width':3,'circle-pitch-alignment':'viewport'}}
    ]}});
- map.on('error',e=>{const u=(e&&e.error&&e.error.message)||'';if(e&&(e.sourceId==='ortho'||e.sourceId==='orthohi')){orthoErr++;if(orthoErr>8&&orthoOk===0)msg('Orthofoto-Kacheln (basemap.at) lassen sich nicht laden. Karte bleibt einfarbig. Bitte Internetverbindung prüfen und die Seite neu laden.')}else if(e&&e.sourceId==='dem'){/* ignorieren */}});
+ map.on('error',e=>{const u=(e&&e.error&&e.error.message)||'';if(e&&(e.sourceId==='ortho'||e.sourceId==='orthohi')){orthoErr++;if(orthoErr>8&&orthoOk===0)msg(T('Orthofoto-Kacheln (basemap.at) lassen sich nicht laden. Karte bleibt einfarbig. Bitte Internetverbindung prüfen und die Seite neu laden.'))}else if(e&&e.sourceId==='dem'){/* ignorieren */}});
  map.on('data',e=>{if((e.sourceId==='ortho'||e.sourceId==='orthohi')&&e.tile)orthoOk++});
  map.on('error',e=>{mapErrs.push(((e&&e.sourceId)?e.sourceId+': ':'')+((e&&e.error&&e.error.message)||String(e&&e.error)).slice(0,140))});
  map.on('style.load',()=>{try{map.setSky({'sky-color':'#7aa7d6','horizon-color':'#d8e6f2','fog-color':'#d8e6f2','sky-horizon-blend':.6,'horizon-fog-blend':.7,'fog-ground-blend':.2})}catch(e){}});
@@ -207,15 +285,15 @@ function collapsePauses(pts,dist,hasT){const out=[],n=pts.length;let i=0;
  return out}
 function parseGPX(text,merge){
  const doc=new DOMParser().parseFromString(text,'application/xml');
- if(doc.getElementsByTagName('parsererror').length)throw new Error('Datei ist kein gültiges GPX/XML.');
+ if(doc.getElementsByTagName('parsererror').length)throw new Error(T('Datei ist kein gültiges GPX/XML.'));
  let els=[...doc.getElementsByTagName('trkpt')];if(!els.length)els=[...doc.getElementsByTagName('rtept')];
- if(els.length<2)throw new Error('Keine Trackpunkte gefunden.');
+ if(els.length<2)throw new Error(T('Keine Trackpunkte gefunden.'));
  const nameEl=doc.querySelector('trk > name')||doc.querySelector('metadata > name')||doc.querySelector('rte > name');
  const pts=[];let sg=0,par=null;/* sg = Nummer des Track-Abschnitts (trkseg) */
  for(const e of els){if(e.parentNode!==par){sg++;par=e.parentNode}const lat=parseFloat(e.getAttribute('lat')),lon=parseFloat(e.getAttribute('lon'));if(!isFinite(lat)||!isFinite(lon))continue;
   const ee=e.getElementsByTagName('ele')[0],te=e.getElementsByTagName('time')[0];
   pts.push({lat,lon,sg,ele:ee?parseFloat(ee.textContent):NaN,t:te?Date.parse(te.textContent):NaN})}
- if(pts.length<2)throw new Error('Zu wenige gültige Punkte.');
+ if(pts.length<2)throw new Error(T('Zu wenige gültige Punkte.'));
  /* fehlende Höhen auffüllen */
  let last=pts.find(p=>isFinite(p.ele));const lastE=last?last.ele:0;let prev=lastE;for(const p of pts){if(isFinite(p.ele))prev=p.ele;else p.ele=prev}
  const hasEle=pts.some(p=>p.ele!==0);/* ganz ohne Höhen (oder alle 0): Profil, Aufstieg und Höhe werden ausgeblendet */
@@ -241,7 +319,7 @@ function parseGPX(text,merge){
   const g=gapM(pts[i-1],pts[i]);C[i]=C[i-1]+(g?0:hav(pts[i-1].lat,pts[i-1].lon,pts[i].lat,pts[i].lon));M[i]=pts[i].mv;if(g){gaps.push({i,g});ref=E[i]}
   if(E[i]-ref>=3){asc+=E[i]-ref;ref=E[i]}else if(ref-E[i]>=3)ref=E[i];
   A[i]=asc}
- const total=C[n-1];if(total<50)throw new Error('Track ist kürzer als 50 m.');
+ const total=C[n-1];if(total<50)throw new Error(T('Track ist kürzer als 50 m.'));
  /* D = Weg der Kamera: wie die Strecke, Lücken aber nur kurz (höchstens 2 % der Strecke bzw. 200 m), damit die Kamera sie rasch überfliegt */
  {let q=0;for(let i=1;i<n;i++){const w=q<gaps.length&&gaps[q].i===i?Math.min(gaps[q++].g,Math.max(200,total*0.02)):C[i]-C[i-1];D[i]=D[i-1]+w}}const way=D[n-1];
  /* Neu abtasten nach Strecke */
@@ -371,14 +449,14 @@ function titleLines(ctx,text,maxW){const s=fitText(ctx,text,maxW,32,'700');if(s>
   const r=b.join(' ');if(w(r)<=maxW||z<=20)return{s:z,l:[a,cut(r)]}}}
 function drawHUD(ctx,st){
  ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,W,H);
- const title=$('title').value.trim()||track.name||'Wanderung',TL=titleLines(ctx,title,W-56),ty=(TL.l.length-1)*Math.round(TL.s*1.2);
+ const title=$('title').value.trim()||track.name||T('Wanderung'),TL=titleLines(ctx,title,W-56),ty=(TL.l.length-1)*Math.round(TL.s*1.2);
  drawAvatar(ctx,st);drawSnow(ctx,st);drawPhoto(ctx,st,166+ty);
  let g=ctx.createLinearGradient(0,0,0,270);g.addColorStop(0,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,270);
  g=ctx.createLinearGradient(0,605,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.35,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,.85)');ctx.fillStyle=g;ctx.fillRect(0,605,W,H-605);
  ctx.textBaseline='alphabetic';ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=6;
  ctx.fillStyle='#fff';ctx.font='700 '+TL.s+'px '+FONT;TL.l.forEach((x,i)=>ctx.fillText(x,28,126+i*ty));
  ctx.font='500 15px '+FONT;ctx.fillStyle='rgba(255,255,255,.85)';
- const sub=[track.date?track.date.toLocaleDateString('de-AT',{day:'numeric',month:'long',year:'numeric'}):'',(track.total/1000).toFixed(1).replace('.',',')+' km'].filter(Boolean).join('  ·  ');
+ const sub=[track.date?track.date.toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric'}):'',dec((track.total/1000).toFixed(1))+' km'].filter(Boolean).join('  ·  ');
  ctx.fillText(sub,28,150+ty);
  ctx.shadowBlur=0;
  /* Höhenprofil */
@@ -393,11 +471,11 @@ function drawHUD(ctx,st){
  if(HE){ctx.font='500 11px '+FONT;ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillText(Math.round(track.maxE)+' m',px,Math.max(py-5,Y(track.maxE)-5));ctx.textAlign='right';ctx.fillText(Math.round(e0)+' m',px+pw,py-5);ctx.textAlign='left'}
  /* Kennzahlen */
  const dist=at(track.dst,st.f)/1000,asc=at(track.asc2,st.f),alt=at(track.ele,st.f),mv=at(track.mov,st.f);
- const items=[['Distanz',dist.toFixed(1).replace('.',',')+' km']];if(track.hasEle)items.push(['Aufstieg','+'+Math.round(asc)+' m'],['Höhe',Math.round(alt)+' m']);
- if(track.hasTime)items.push(['Zeit',fmtTime(mv)]);
+ const items=[[T('Distanz'),dec(dist.toFixed(1))+' km']];if(track.hasEle)items.push([T('Aufstieg'),'+'+Math.round(asc)+' m'],[T('Höhe'),Math.round(alt)+' m']);
+ if(track.hasTime)items.push([T('Zeit'),fmtTime(mv)]);
  const cw=pw/items.length;
  items.forEach((it,i)=>{const x=px+i*cw;ctx.fillStyle='#fff';ctx.font='700 26px '+FONT;ctx.fillText(it[1],x,797);ctx.fillStyle='rgba(255,255,255,.7)';ctx.font='500 12px '+FONT;ctx.fillText(it[0].toUpperCase(),x,816)});
- ctx.fillStyle='rgba(255,255,255,.55)';ctx.font='400 9.5px '+FONT;ctx.fillText('Orthofoto: basemap.at (CC BY 4.0) · Gelände: Terrain Tiles/AWS · Karte: MapLibre',px,851);
+ ctx.fillStyle='rgba(255,255,255,.55)';ctx.font='400 9.5px '+FONT;ctx.fillText(T('Orthofoto: basemap.at (CC BY 4.0) · Gelände: Terrain Tiles/AWS · Karte: MapLibre'),px,851);
 }
 
 /* ---------- Laden ---------- */
@@ -409,27 +487,28 @@ let lastText='',lastName='';
 const ATP=(s=>{const a=s.split(',').map(v=>v/100),p=[];for(let i=0;i<a.length;i+=2)p.push([a[i],a[i+1]]);return p})('953,4727,961,4739,963,4747,952,4752,965,4753,975,4758,997,4751,1006,4745,1007,4743,1007,4739,1020,4736,1018,4728,1031,4731,1037,4737,1040,4742,1044,4755,1066,4755,1074,4752,1087,4752,1089,4747,1098,4740,1104,4739,1119,4743,1121,4741,1130,4742,1137,4746,1139,4749,1172,4758,1219,4762,1220,4765,1220,4771,1221,4772,1236,4769,1248,4764,1269,4767,1277,4764,1280,4761,1278,4756,1281,4754,1297,4748,1301,4748,1305,4758,1305,4766,1303,4770,1290,4772,1295,4781,1295,4789,1276,4808,1276,4811,1281,4816,1308,4828,1332,4833,1337,4836,1341,4839,1346,4856,1349,4858,1368,4852,1372,4854,1379,4859,1381,4877,1399,4869,1405,4860,1419,4858,1437,4858,1443,4862,1449,4863,1469,4860,1471,4867,1479,4875,1482,4877,1492,4877,1495,4883,1497,4898,1499,4900,1507,4900,1516,4895,1531,4897,1570,4886,1583,4886,1606,4875,1637,4874,1648,4880,1654,4880,1671,4873,1688,4870,1695,4860,1694,4855,1686,4844,1687,4839,1697,4820,1707,4808,1709,4804,1715,4801,1709,4796,1708,4790,1704,4787,1703,4784,1707,4771,1682,4769,1679,4768,1659,4775,1655,4775,1642,4767,1643,4766,1664,4761,1668,4754,1662,4745,1651,4740,1644,4740,1643,4737,1646,4727,1642,4722,1644,4715,1648,4714,1649,4712,1646,4702,1642,4700,1633,4700,1625,4697,1609,4686,1604,4684,1598,4680,1598,4671,1596,4668,1577,4671,1563,4670,1555,4665,1544,4663,1522,4664,1489,4661,1484,4658,1476,4650,1460,4644,1455,4640,1450,4642,1410,4646,1383,4651,1349,4656,1317,4657,1248,4667,1239,4670,1215,4694,1213,4698,1220,4706,1217,4708,1178,4699,1153,4700,1124,4698,1113,4694,1103,4680,1099,4678,1093,4677,1076,4679,1069,4685,1045,4686,1045,4690,1041,4696,1035,4698,1018,4686,1013,4685,1000,4689,988,4694,985,4701,975,4704,958,4706,961,4711,956,4719');
 function inAT(x,y){let c=false;for(let i=0,j=ATP.length-1;i<ATP.length;j=i++){const[xi,yi]=ATP[i],[xj,yj]=ATP[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
 function atCheck(co){if(!co||!co.length)return;let o=0;for(const p of co)if(!inAT(p[0],p[1]))o++;const f=o/co.length;
- if(f>.9)msg('Dieser Track liegt außerhalb Österreichs. Die App funktioniert nur in Österreich: Das Luftbild (basemap.at) fehlt hier, die Karte bleibt weiß.');
- else if(f>.05)msg('Etwa '+Math.round(f*100)+' % des Tracks liegen außerhalb Österreichs. Dort fehlt das Luftbild (basemap.at), die Karte bleibt an diesen Stellen weiß.',true)}
+ if(f>.9)msg(T('Dieser Track liegt außerhalb Österreichs. Die App funktioniert nur in Österreich: Das Luftbild (basemap.at) fehlt hier, die Karte bleibt weiß.'));
+ else if(f>.05)msg(T('Etwa {0} % des Tracks liegen außerhalb Österreichs. Dort fehlt das Luftbild (basemap.at), die Karte bleibt an diesen Stellen weiß.',Math.round(f*100)),true)}
+function showStats(){const tr=track;if(!tr)return;
+ $('stats').innerHTML=[[T('Punkte (neu abgetastet)'),tr.N],[T('Distanz'),(tr.total/1000).toFixed(2)+' km'],[T('Aufstieg'),tr.hasEle?Math.round(tr.asc)+' m':'–'],[T('Höhe min/max'),tr.hasEle?Math.round(tr.minE)+' / '+Math.round(tr.maxE)+' m':'–'],[T('Bewegungszeit'),tr.hasTime?fmtTime(tr.movTotal):'–'],[T('Gesamtzeit'),tr.hasTime?fmtTime(tr.elapsed):'–']].map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');}
 function loadText(text,fname,keepDur){
- if(exporting){msg('Während das Video erstellt oder die Karte geladen wird, kann keine andere Datei geöffnet werden.',true);return}
+ if(exporting){msg(T('Während das Video erstellt oder die Karte geladen wird, kann keine andere Datei geöffnet werden.'),true);return}
  try{
   msg('');track=parseGPX(text,$('merge').checked);lastText=text;lastName=fname;atCheck(track.coords);avUpdateKind();/* Schnee automatisch nur bei Skitouren; wieder aus, wenn danach eine andere Tour geladen wird */if(!snowTouched&&$('snow').checked!==(track.kind==='ski')){$('snow').checked=track.kind==='ski';applyWinter()}
- }catch(e){msg('GPX konnte nicht gelesen werden: '+e.message);return}
+ }catch(e){msg(T('GPX konnte nicht gelesen werden: {0}',e.message));return}
  if(!keepDur)$('title').value=track.name||fname.replace(/\.gpx$/i,'');
  if(!keepDur){const km=track.total/1000,d=Math.min(90,Math.max(15,Math.round(30*Math.sqrt(km/10.7)/5)*5));$('dur').value=d;durLabel()}sizeEst();autoZoom();
- const tr=track;
- $('stats').innerHTML=[['Punkte (neu abgetastet)',tr.N],['Distanz',(tr.total/1000).toFixed(2)+' km'],['Aufstieg',tr.hasEle?Math.round(tr.asc)+' m':'–'],['Höhe min/max',tr.hasEle?Math.round(tr.minE)+' / '+Math.round(tr.maxE)+' m':'–'],['Bewegungszeit',tr.hasTime?fmtTime(tr.movTotal):'–'],['Gesamtzeit',tr.hasTime?fmtTime(tr.elapsed):'–']].map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');
- if(!map){msg(window.maplibregl?NOGL:'MapLibre konnte nicht geladen werden (Internet?).');return}
+ showStats();const tr=track;
+ if(!map){msg(window.maplibregl?T(NOGL):T('MapLibre konnte nicht geladen werden (Internet?).'));return}
 /* Startbild weg; Luftbild und Gelände erst jetzt einschalten (beim Start lädt die Karte nichts) */
  $('startImg').classList.add('off');orthoHi(PR>=1.5);if(!map.getTerrain())map.setTerrain({source:'dem',exaggeration:+$('exag').value});
  map.getSource('full').setData(trackLine(tr.N-1));
- setUIEnabled(true);playing=false;$('play').textContent='▶ Abspielen';photosChanged();renderAt(0);bgPreload();
+ setUIEnabled(true);playing=false;$('play').textContent=T('▶ Abspielen');photosChanged();renderAt(0);bgPreload();
 
 }
 $('merge').addEventListener('change',()=>{if(lastText&&!exporting)loadText(lastText,lastName,true)});
-if(location.protocol==='content:')setTimeout(()=>{if(!window.__bannerShown){window.__bannerShown=1;msg('Hinweis: Die Seite läuft über content:// (Download/Drive). Auf Handys fehlen dann Linien und Gelände. Öffne sie stattdessen über die https-Adresse (z. B. GitHub Pages).',true)}},1200);
-function loadFile(f){if(!f)return;const r=new FileReader();r.onload=()=>loadText(String(r.result),f.name);r.onerror=()=>msg('Datei konnte nicht gelesen werden.');r.readAsText(f)}
+if(location.protocol==='content:')setTimeout(()=>{if(!window.__bannerShown){window.__bannerShown=1;msg(T('Hinweis: Die Seite läuft über content:// (Download/Drive). Auf Handys fehlen dann Linien und Gelände. Öffne sie stattdessen über die https-Adresse (z. B. GitHub Pages).'),true)}},1200);
+function loadFile(f){if(!f)return;const r=new FileReader();r.onload=()=>loadText(String(r.result),f.name);r.onerror=()=>msg(T('Datei konnte nicht gelesen werden.'));r.readAsText(f)}
 $('drop').onclick=()=>$('file').click();
 $('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''/* dieselbe Datei nochmal wählbar */};
 ['dragenter','dragover'].forEach(n=>$('drop').addEventListener(n,e=>{e.preventDefault();$('drop').classList.add('over')}));
@@ -487,7 +566,7 @@ let avSaveT=0,avRestoring=false;
 function avSave(){if(avRestoring||!AV.img||!$('avRem').checked)return;clearTimeout(avSaveT);avSaveT=setTimeout(async()=>{try{
  if(!AV.blob){const c=document.createElement('canvas');c.width=AV.img.width;c.height=AV.img.height;c.getContext('2d').drawImage(AV.img,0,0);AV.blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.9))}
  await avDBdo(o=>o.put({blob:AV.blob,cx:AV.cx,cy:AV.cy,z:+$('avZ').value,r:+$('avR').value,px:AV.mpx,py:AV.mpy,mouth:$('avMouth').value,m:+$('avM').value,mx:+$('avMX').value,ms:+$('avMS').value,s:+$('avS').value,g:$('avGear').value},'photo'))}
- catch(e){msg('Das Foto konnte nicht gespeichert werden ('+(e&&e.message||e)+').',true)}},400)}
+ catch(e){msg(T('Das Foto konnte nicht gespeichert werden ({0}).',e&&e.message||e),true)}},400)}
 const avForget=()=>{clearTimeout(avSaveT);return avDBdo(o=>o.delete('photo')).catch(()=>{})};
 /* Gesichtserkennung lokal mit pico.js (lib/, MIT, siehe lib/LICENSE-pico.txt); wird erst beim ersten Foto geladen */
 let picoP=null;
@@ -525,16 +604,16 @@ function findLips(img,f,rot){const N=128,s=f.s,c=document.createElement('canvas'
  let lq=qa,lb=-1e9;for(let q=qa;q<=qb;q++){const w=(1-Ls[q])-0.15*Math.abs(q-(qa+qb)/2)/Math.max(1,(qb-qa)/2);if(w>lb){lb=w;lq=q}}
  const u=tw>0?tx/tw:0,v=(j0+lq+0.5)/N-0.5,cr=Math.cos(rot),sr=Math.sin(rot);return{x:f.x+(cr*u-sr*v)*s,y:f.y+(sr*u+cr*v)*s,u,v}}
 /* Ausschnitt aufs Gesicht: Quadrat 1,6 × Gesichtsgröße, leicht nach oben (Haaransatz); Mund aufs Gesicht legen */
-async function avAutoFace(){const im=AV.img,st=$('avFace');st.textContent='Suche Gesicht …';let f=null;
- try{f=await findFaceTilt(im)}catch(e){st.textContent='Gesichtserkennung nicht verfügbar – bitte Ausschnitt im Oval selbst wählen.';return}
+async function avAutoFace(){const im=AV.img,st=$('avFace');st.textContent=T('Suche Gesicht …');let f=null;
+ try{f=await findFaceTilt(im)}catch(e){st.textContent=T('Gesichtserkennung nicht verfügbar – bitte Ausschnitt im Oval selbst wählen.');return}
  if(AV.img!==im)return;
- if(!f){st.textContent='Kein Gesicht erkannt – bitte Ausschnitt im Oval und Mund-Position selbst wählen.';return}
+ if(!f){st.textContent=T('Kein Gesicht erkannt – bitte Ausschnitt im Oval und Mund-Position selbst wählen.');return}
  const z=Math.min(6,Math.max(1,Math.min(im.width,im.height)/(1.6*f.s)));$('avZ').value=Math.round(z*100);$('vAvZ').textContent=z.toFixed(1)+'×';
  /* Kopf gerade stellen: Ausschnitt um die erkannte Neigung drehen; Mitte leicht nach oben (Haaransatz) im aufrechten Gesicht */
  const rd=Math.round(Math.max(-45,Math.min(45,-f.a*180/Math.PI)));AV.rot=rd*Math.PI/180;$('avR').value=rd;$('vAvR').textContent=rd+'°';
  AV.cx=f.x+Math.sin(AV.rot)*0.08*f.s;AV.cy=f.y-Math.cos(AV.rot)*0.08*f.s;
  const lp=findLips(im,f,AV.rot);AV.mpx=lp.x;AV.mpy=lp.y;/* Mundbreite ≈ 40 % der Gesichtsgröße */$('avMS').value=65;$('vAvMS').textContent='65 %';avMakeCrop();
- avPreview();avRedraw();avSave();st.textContent='Gesicht erkannt – Ausschnitt automatisch gesetzt. Feinjustieren im Oval möglich.'}
+ avPreview();avRedraw();avSave();st.textContent=T('Gesicht erkannt – Ausschnitt automatisch gesetzt. Feinjustieren im Oval möglich.')}
 function avSetImg(src){/* große Fotos verkleinern: spart Speicher, Ausschnitt bleibt scharf genug */const k=Math.min(1,2048/Math.max(src.width,src.height));if(k>=1)return src;const c=document.createElement('canvas');c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c}
 /* Ausschnitt direkt in der runden Vorschau: ziehen = verschieben, zwei Finger/Mausrad = zoomen */
 {const cv=$('avPrev'),pts=new Map();let last=null;
@@ -552,7 +631,7 @@ function avDogVis(){$('avDogL').style.display=(track?curKind():$('avKind').value
 for(const id of['avSex','avDog']){try{const v=localStorage.getItem(id);if(v)$(id).value=v}catch(e){}$(id).addEventListener('change',()=>{try{localStorage.setItem(id,$(id).value)}catch(e){}avRedraw()})}
 $('avGear').addEventListener('change',()=>{avRedraw();avSave()});
 $('avPick').onclick=()=>$('avFile').click();
-$('avFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{AV.img=avSetImg(im);AV.blob=null;AV.cx=AV.img.width/2;AV.cy=AV.img.height/2;AV.rot=0;AV.mpx=null;$('avR').value=0;$('vAvR').textContent='0°';$('avZ').value=100;$('vAvZ').textContent='1.0×';$('avM').value=0;$('avMX').value=0;$('avMS').value=100;$('vAvMS').textContent='100 %';avMakeCrop();avOpts();avAutoFace();URL.revokeObjectURL(u);if(track&&!playing&&!exporting)renderAt(curT)};im.onerror=()=>msg('Das Foto konnte nicht gelesen werden.');im.src=u};
+$('avFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{AV.img=avSetImg(im);AV.blob=null;AV.cx=AV.img.width/2;AV.cy=AV.img.height/2;AV.rot=0;AV.mpx=null;$('avR').value=0;$('vAvR').textContent='0°';$('avZ').value=100;$('vAvZ').textContent='1.0×';$('avM').value=0;$('avMX').value=0;$('avMS').value=100;$('vAvMS').textContent='100 %';avMakeCrop();avOpts();avAutoFace();URL.revokeObjectURL(u);if(track&&!playing&&!exporting)renderAt(curT)};im.onerror=()=>msg(T('Das Foto konnte nicht gelesen werden.'));im.src=u};
 $('avClear').onclick=()=>{AV.img=null;AV.crop=null;AV.blob=null;$('avFace').textContent='';$('avRem').checked=false;avForget();$('avFile').value='';avMakeCrop();avOpts();if(track&&!playing&&!exporting)renderAt(curT)};
 for(const id of['avM','avMX','avMS'])$(id).addEventListener('input',()=>{$('vAvMS').textContent=$('avMS').value+' %';if(AV.img&&id!=='avMS')avSlidersToMouth();avPreview();avRedraw();avSave()});
 $('avR').addEventListener('input',()=>{const d=+$('avR').value;$('vAvR').textContent=d+'°';AV.rot=d*Math.PI/180;avMakeCrop();avRedraw()});
@@ -620,7 +699,7 @@ function detectKind(tr){
  if(tr.hasTime){const v=Array.from(tr.speed).filter(x=>x>0.5).sort((a,b)=>a-b);const m=v.length?v[Math.floor(v.length/2)]:1.2;return m<1.9?'hike':m<3.9?'run':'bike'}
  return'hike'}
 function curKind(){const v=$('avKind').value;return v==='auto'?(track.kind||'hike'):v}
-function avUpdateKind(){if(!track)return;track.kind=detectKind(track);avDogVis();$('avDet').textContent='Erkannt: '+KINDS[track.kind]+(track.act?' (GPX: '+track.act+')':'')}
+function avUpdateKind(){if(!track)return;track.kind=detectKind(track);avDogVis();$('avDet').textContent=T('Erkannt: {0}',T(KINDS[track.kind]))+(track.act?' (GPX: '+track.act+')':'')}
 function ik(hx,hy,fx,fy,l1,l2,dir){let dx=fx-hx,dy=fy-hy,d=Math.hypot(dx,dy);d=Math.min(Math.max(d,1e-3),l1+l2-0.01);const a=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a*a)),ux=dx/Math.hypot(dx,dy)||0,uy=dy/Math.hypot(dx,dy)||1;return[hx+ux*a+dir*(-uy)*h,hy+uy*a+dir*ux*h]}
 /* Kopf als Ei-Oval (oben breiter, Kinn schmaler); HEADK = Größe relativ zum früheren Kreis (Durchmesser 2·hr) */
 const HEADK=0.75;
@@ -885,7 +964,7 @@ function drawAvatar(ctx,st){
  if(side){head.hx*=fc;o.dir=fc;if(head.nk)o.nk=[head.nk[0]*fc,head.nk[1]]}
  const HD=drawHead(ctx,head.hx,head.hy,hr,o);
  drawFx(ctx,head.hx,HD.cy,HD.a*1.3,o);
- if(ch){/* Gipfel-Schild über dem Kopf */const a=smo(ep/0.15)*(1-smo((ep-0.85)/0.15)),tx='Gipfel · '+Math.round(ev.e)+' m';ctx.globalAlpha=a;ctx.font='800 22px '+FONT;ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.fillStyle='#fff';
+ if(ch){/* Gipfel-Schild über dem Kopf */const a=smo(ep/0.15)*(1-smo((ep-0.85)/0.15)),tx=T('Gipfel · {0} m',Math.round(ev.e));ctx.globalAlpha=a;ctx.font='800 22px '+FONT;ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.fillStyle='#fff';
   const y=HD.cy-HD.b-58-6*smo(ep/0.15);ctx.strokeText(tx,head.hx,y);ctx.fillText(tx,head.hx,y);ctx.textAlign='left';ctx.globalAlpha=1}
  ctx.restore()}
 
@@ -908,17 +987,17 @@ function photoPlace(p){p.k=null;if(!track)return;const N=track.N,T=track.tm,g=is
  if(g){let b=0,bd=Infinity;for(let k=0;k<N;k++){const d=away(k);if(d<bd){bd=d;b=k}}if(bd<=300)p.k=b}}
 function photosChanged(){for(const p of PH.list)photoPlace(p);PH.list.sort((a,b)=>(a.k??1e9)-(b.k??1e9)||a.t-b.t);PH.ver++;const L=$('phList');L.textContent='';
  for(const p of PH.list){const r=document.createElement('div'),x=document.createElement('span'),b=document.createElement('button');if(track&&p.k==null)x.className='no';
-  x.textContent=(isFinite(p.t)?new Date(p.t).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})+' Uhr':'ohne Uhrzeit')+(track?p.k==null?' · passt nicht zur Strecke':' · km '+(track.dst[p.k]/1000).toFixed(1).replace('.',','):'');
-  b.className='sec';b.textContent='✕';b.setAttribute('aria-label','Foto entfernen');b.onclick=()=>{PH.list=PH.list.filter(q=>q!==p);photosChanged()};r.append(p.th,x,b);L.append(r)}
+  x.textContent=(isFinite(p.t)?T('{0} Uhr',new Date(p.t).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'})):T('ohne Uhrzeit'))+(track?p.k==null?' · '+T('passt nicht zur Strecke'):' · km '+dec((track.dst[p.k]/1000).toFixed(1)):'');
+  b.className='sec';b.textContent='✕';b.setAttribute('aria-label',T('Foto entfernen'));b.onclick=()=>{PH.list=PH.list.filter(q=>q!==p);photosChanged()};r.append(p.th,x,b);L.append(r)}
  $('phOpts').style.display=PH.list.length?'block':'none';photoInfo();avRedraw()}
 function photoInfo(){$('vPhD').textContent=(+$('phD').value).toFixed(1)+' s';durLabel();sizeEst()}
 /* Dauer-Anzeige: Flug + Fotos */
-function durLabel(){const X=photoTime();$('vDur').textContent=$('dur').value+' s'+(X?' + '+String(Math.round(X*10)/10).replace('.',',')+' s Fotos':'')}
+function durLabel(){const X=photoTime();$('vDur').textContent=$('dur').value+' s'+(X?' + '+T('{0} s Fotos',dec(Math.round(X*10)/10)):'')}
 async function addPhotos(files){let bad=0;for(const f of files){if(PH.list.some(p=>p.id===f.name+f.size))continue;try{const x=exifOf(await f.slice(0,524288).arrayBuffer()),bm=await createImageBitmap(f),k=Math.min(1,1920/Math.max(bm.width,bm.height)),mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
    const im=mk(bm.width*k,bm.height*k);im.getContext('2d').drawImage(bm,0,0,im.width,im.height);bm.close();
    const cov=(c,fl)=>{const g=c.getContext('2d'),s=Math.max(c.width/im.width,c.height/im.height)*(fl?1.15:1);if(fl)g.filter=fl;g.drawImage(im,(c.width-im.width*s)/2,(c.height-im.height*s)/2,im.width*s,im.height*s);return c};
    PH.list.push({id:f.name+f.size,...x,im,th:cov(mk(88,88)),bg:cov(mk(270,480),'blur(14px) brightness(.6)'),k:null})}catch(e){bad++}}
- if(bad)msg(bad+(bad===1?' Foto konnte':' Fotos konnten')+' nicht gelesen werden (unterstützt: JPEG, PNG, WebP).',true);photosChanged()}
+ if(bad)msg(T(bad===1?'{0} Foto konnte nicht gelesen werden (unterstützt: JPEG, PNG, WebP).':'{0} Fotos konnten nicht gelesen werden (unterstützt: JPEG, PNG, WebP).',bad),true);photosChanged()}
 /* Häkchen aus: Fotos bleiben in der Liste, kommen aber nicht ins Video */
 function photosOn(on){$('photos').checked=on;$('phBox').style.display=on?'block':'none';PH.ver++;photoInfo();avRedraw()}
 $('photos').addEventListener('change',()=>photosOn($('photos').checked));
@@ -970,16 +1049,16 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* ---------- Bedienung ---------- */
 let lastNow=0;
 const PS={f:0,slow:0,busy:0,ras:0,geo:0,t0:0,tot:0,last:null};
-function tick(now){if(!playing){if(!exporting)wakeOff();return}const dt=Math.min(0.1,(now-lastNow)/1000);if(now-lastNow>50)PS.slow++;if(!map.areTilesLoaded())PS.busy++;if(!map.isSourceLoaded(PR>=1.5?'orthohi':'ortho')||!map.isSourceLoaded('dem'))PS.ras++;if(!map.isSourceLoaded('prog')||!map.isSourceLoaded('head'))PS.geo++;PS.f++;lastNow=now;let t=curT+dt;const D=phases().D;if(t>=D){t=D;playing=false;$('play').textContent='▶ Abspielen'}renderAt(t);if(playing)requestAnimationFrame(tick);else if(!exporting)wakeOff()}
-$('play').onclick=async()=>{if(!track||exporting)return;if(playing){playing=false;$('play').textContent='▶ Abspielen';return}
- if(preKey!==curKey()){if(bgKey===curKey()){preKey=bgKey;try{$('stageWrap').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}}else{bgStop();const ok=await preload();$('play').textContent='▶ Abspielen';if(!ok)return}}
+function tick(now){if(!playing){if(!exporting)wakeOff();return}const dt=Math.min(0.1,(now-lastNow)/1000);if(now-lastNow>50)PS.slow++;if(!map.areTilesLoaded())PS.busy++;if(!map.isSourceLoaded(PR>=1.5?'orthohi':'ortho')||!map.isSourceLoaded('dem'))PS.ras++;if(!map.isSourceLoaded('prog')||!map.isSourceLoaded('head'))PS.geo++;PS.f++;lastNow=now;let t=curT+dt;const D=phases().D;if(t>=D){t=D;playing=false;$('play').textContent=T('▶ Abspielen')}renderAt(t);if(playing)requestAnimationFrame(tick);else if(!exporting)wakeOff()}
+$('play').onclick=async()=>{if(!track||exporting)return;if(playing){playing=false;$('play').textContent=T('▶ Abspielen');return}
+ if(preKey!==curKey()){if(bgKey===curKey()){preKey=bgKey;try{$('stageWrap').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}}else{bgStop();const ok=await preload();$('play').textContent=T('▶ Abspielen');if(!ok)return}}
  if(curT>=phases().D-0.01)renderAt(0);PS.f=0;PS.slow=0;PS.busy=0;PS.ras=0;PS.geo=0;PS.t0=performance.now();playing=true;$('play').textContent='❚❚ Pause';wakeOn();lastNow=performance.now();requestAnimationFrame(tick)};
 /* Tippen/Klicken auf die Vorschau: ohne Track Datei wählen, sonst Abspielen/Pause */
 $('stageWrap').addEventListener('click',async e=>{if(exporting||$('cover').classList.contains('on'))return;if(!track){$('file').click();return}if($('play').disabled)return;await $('play').onclick();const ic=$('tapIc');ic.textContent=playing?'❚❚':'▶';ic.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>ic.classList.remove('on')))});
 /* Leertaste: Abspielen/Pause (nicht in Eingabefeldern und Knöpfen, die die Taste selbst nutzen) */
 addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;if(/^(INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY)$/.test(e.target.tagName))return;if(!track||exporting||$('play').disabled)return;e.preventDefault();$('play').onclick()});
-$('rewind').onclick=()=>{playing=false;$('play').textContent='▶ Abspielen';renderAt(0)};
-$('tl').oninput=()=>{playing=false;$('play').textContent='▶ Abspielen';renderAt($('tl').value/1000*phases().D)};
+$('rewind').onclick=()=>{playing=false;$('play').textContent=T('▶ Abspielen');renderAt(0)};
+$('tl').oninput=()=>{playing=false;$('play').textContent=T('▶ Abspielen');renderAt($('tl').value/1000*phases().D)};
 const bind=(id,out,fmt)=>$(id).addEventListener('input',()=>{if(id==='dur')durLabel();else $(out).textContent=fmt($(id).value);if(id==='exag'&&map&&track)map.setTerrain({source:'dem',exaggeration:+$(id).value});if(track&&!playing&&!exporting)renderAt(Math.min(curT,phases().D))});
 bind('dur','vDur',v=>v+' s');bind('pitch','vPitch',v=>v+'°');bind('zoom','vZoom',v=>(+v).toFixed(1));bind('exag','vExag',v=>(+v).toFixed(1)+'×');
 ['pitch','zoom'].forEach(id=>$(id).addEventListener('change',()=>{if(track&&!exporting&&bgKey!==curKey())bgPreload()}));
@@ -987,7 +1066,7 @@ $('title').addEventListener('input',()=>{if(track&&!playing&&!exporting)renderAt
 
 /* ---------- Export ---------- */
 /* Geschätzte Dateigröße = Dauer × Datenrate (konstante Bitrate) */
-function sizeEst(){const mb=Math.round((+$('dur').value+photoTime())*(+$('qual').value||25)/8);$('sizeEst').textContent='Geschätzte Dateigröße: ca. '+mb+' MB'+(mb>=300&&matchMedia('(pointer:coarse)').matches?' – sehr groß fürs Handy, ggf. kürzere Dauer oder geringere Qualität wählen.':'')}
+function sizeEst(){const mb=Math.round((+$('dur').value+photoTime())*(+$('qual').value||25)/8);$('sizeEst').textContent=T('Geschätzte Dateigröße: ca. {0} MB',mb)+(mb>=300&&matchMedia('(pointer:coarse)').matches?T(' – sehr groß fürs Handy, ggf. kürzere Dauer oder geringere Qualität wählen.'):'')}
 /* Zoom automatisch: lange Touren bzw. kurze Videos etwas höher fliegen, damit die Kamera nicht schneller als bei ~465 m/s (10,7 km in 30 s) über die Karte rast.
    Gilt nur, solange der Zoom-Regler nicht selbst verstellt wurde. */
 let zoomTouched=false;
@@ -1002,8 +1081,8 @@ function settle(){return new Promise(res=>{let done=false;let tm;const fin=to=>{
  const on=()=>requestAnimationFrame(()=>{if(map.areTilesLoaded()&&map.loaded())fin(false);else map.triggerRepaint()});
  map.on('idle',on);document.addEventListener('visibilitychange',arm);arm()})}
 /* Zeit im Hintergrund (für die Restzeit) und Hinweis im Tab-Titel */
-let hidMs=0,hidAt=0;const TITLE=document.title;
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&exporting){hidAt=performance.now();document.title='⏸ Pausiert – '+TITLE}else if(!document.hidden){if(hidAt)hidMs+=performance.now()-hidAt;hidAt=0;document.title=TITLE}});
+let hidMs=0,hidAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&exporting){hidAt=performance.now();document.title=T('⏸ Pausiert – {0}',T('GPX-Flug'))}else if(!document.hidden){if(hidAt)hidMs+=performance.now()-hidAt;hidAt=0;document.title=T('GPX-Flug')}});
 function safeName(s){return (s||'gpx-flug').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().replace(/\s+/g,' ').slice(0,60)||'gpx-flug'}
 const FPS=30; /* Export-Bildrate (ganzzahlig: ein Schlüsselbild pro Sekunde über i%fps) */
 async function pickEnc(w,h,fps,br,pref){
@@ -1014,10 +1093,10 @@ async function pickEnc(w,h,fps,br,pref){
  return null}
 async function exportVideo(){
  if(!track||exporting)return;
- if(!window.VideoEncoder||!window.Mp4Muxer){msg('MP4-Export benötigt Chrome oder Edge (WebCodecs) und Internet für den MP4-Baustein.');return}
+ if(!window.VideoEncoder||!window.Mp4Muxer){msg(T('MP4-Export benötigt Chrome oder Edge (WebCodecs) und Internet für den MP4-Baustein.'));return}
  const VW=1080,VH=1920,fps=FPS;
- const BR=(+$('qual').value||25)*1e6;exporting=true;/* vor dem ersten await, sonst startet ein Doppelklick zwei Exporte */const encCfg=await pickEnc(VW,VH,fps,BR,$('encsel').value);const codec=encCfg&&encCfg.codec;if(!codec){exporting=false;msg('Dieser Browser kann H.264 mit 1080×1920 nicht kodieren.');return}
- bgStop();settleTO=0;cancelExp=false;playing=false;$('play').textContent='▶ Abspielen';lockUI(true);$('cancel').style.display='inline-block';$('bar').style.display='block';cover.show('Video wird erstellt');wakeOn();
+ const BR=(+$('qual').value||25)*1e6;exporting=true;/* vor dem ersten await, sonst startet ein Doppelklick zwei Exporte */const encCfg=await pickEnc(VW,VH,fps,BR,$('encsel').value);const codec=encCfg&&encCfg.codec;if(!codec){exporting=false;msg(T('Dieser Browser kann H.264 mit 1080×1920 nicht kodieren.'));return}
+ bgStop();settleTO=0;cancelExp=false;playing=false;$('play').textContent=T('▶ Abspielen');lockUI(true);$('cancel').style.display='inline-block';$('bar').style.display='block';cover.show(T('Video wird erstellt'));wakeOn();
  const D=phases().D,frames=Math.round(D*fps);let enc=null,ok=false;
  try{
   /* Fertige Daten gleich als Blob-Teile ablegen statt das ganze Video im JS-Speicher zu sammeln (Chrome kann große Blobs auf die Platte auslagern).
@@ -1042,17 +1121,17 @@ async function exportVideo(){
    while(enc.encodeQueueSize>6)await new Promise(r=>setTimeout(r,5));
    $('bar').firstChild.style.width=(100*(i+1)/frames)+'%';
    const el=(performance.now()-t1-hidMs)/1000,eta=el/(i+1)*(frames-i-1);
-   $('expInfo').textContent='Bild '+(i+1)+' / '+frames+' · noch ca. '+fmtTime(eta);cover.set(100*(i+1)/frames,'Noch ca. '+fmtTime(eta)+' · Bitte diesen Tab im Vordergrund lassen');
+   $('expInfo').textContent=T('Bild {0} / {1} · noch ca. {2}',i+1,frames,fmtTime(eta));cover.set(100*(i+1)/frames,T('Noch ca. {0} · Bitte diesen Tab im Vordergrund lassen',fmtTime(eta)));
   }
   await enc.flush();if(encErr)throw encErr;muxer.finalize();
   let blob=new Blob(parts,{type:'video/mp4'});parts.length=0;
   /* Nachträgliche Korrekturen (moov, mdat-Größe) betreffen nur einen kleinen Bereich am Anfang: diesen Bereich laden, korrigieren, wieder einsetzen */
   if(patches.length){let lo=Infinity,hi=0;for(const q of patches){lo=Math.min(lo,q.p);hi=Math.max(hi,q.p+q.d.byteLength)}
    const reg=new Uint8Array(await blob.slice(lo,hi).arrayBuffer());for(const q of patches)reg.set(q.d,q.p-lo);
-   blob=new Blob([blob.slice(0,lo),reg,blob.slice(hi)],{type:'video/mp4'});patches.length=0}window.__lastExport=Math.round(blob.size/1e5)/10+' MB ≈ '+Math.round(blob.size*8/D/1e6)+' Mbit/s (Ziel '+(BR/1e6)+'), Encoder: '+(encCfg.hardwareAcceleration==='prefer-software'?'Software':encCfg.hardwareAcceleration==='prefer-hardware'?'Grafikkarte':'automatisch')+', '+encCfg.codec+(encCfg.bitrateMode?', konstant':'')+', Karten-Wartezeit überschritten: '+settleTO+'x';
+   blob=new Blob([blob.slice(0,lo),reg,blob.slice(hi)],{type:'video/mp4'});patches.length=0}window.__lastExport=T('{0} MB ≈ {1} Mbit/s (Ziel {2}), Encoder: {3}',Math.round(blob.size/1e5)/10,Math.round(blob.size*8/D/1e6),BR/1e6,encCfg.hardwareAcceleration==='prefer-software'?'Software':T(encCfg.hardwareAcceleration==='prefer-hardware'?'Grafikkarte':'automatisch'))+', '+encCfg.codec+(encCfg.bitrateMode?', '+T('konstant'):'')+', '+T('Karten-Wartezeit überschritten: {0}x',settleTO);
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=safeName($('title').value)+'.mp4';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);
-  $('expInfo').textContent='Fertig: '+window.__lastExport;ok=true;window.__exportDone=blob.size;
- }catch(e){if(cancelExp)msg('Export abgebrochen.',true);else msg('Export fehlgeschlagen: '+(e&&e.message||e));$('expInfo').textContent='';window.__exportErr=String(e&&e.message||e)}
+  $('expInfo').textContent=T('Fertig: {0}',window.__lastExport);ok=true;window.__exportDone=blob.size;
+ }catch(e){if(cancelExp)msg(T('Export abgebrochen.'),true);else msg(T('Export fehlgeschlagen: {0}',e&&e.message||e));$('expInfo').textContent='';window.__exportErr=String(e&&e.message||e)}
  finally{try{if(enc&&enc.state!=='closed')enc.close()}catch(e){}
   cover.hide();map.setPixelRatio(PR);orthoHi(PR>=1.5);exporting=false;wakeOff();$('cancel').style.display='none';lockUI(false);if(ok)setTimeout(()=>{$('bar').style.display='none'},2000);else $('bar').style.display='none';renderAt(0)}
 }
@@ -1077,12 +1156,12 @@ async function bgPreload(){
  const D=phases().D,n=Math.max(40,Math.min(720,Math.ceil(D/0.25)));
  for(let i=0;i<=n;i++){if(me.stop||curKey()!==key)return;
   camTo(m,stateAt(Math.min(D,i*D/n)).cam);
-  await idle();if(me.stop)return;$('bgInfo').textContent='Karte wird im Hintergrund vorgeladen … '+Math.round(100*i/n)+' %'}
- bgKey=key;$('bgInfo').textContent='Karte vorgeladen.';bgStop()}
+  await idle();if(me.stop)return;$('bgInfo').textContent=T('Karte wird im Hintergrund vorgeladen … {0} %',Math.round(100*i/n))}
+ bgKey=key;$('bgInfo').textContent=T('Karte vorgeladen.');bgStop()}
 async function preload(){
- if(!track||exporting)return false;exporting=true;cancelExp=false;playing=false;lockUI(true);$('cancel').style.display='inline-block';$('bar').style.display='block';cover.show('Karte wird geladen');
+ if(!track||exporting)return false;exporting=true;cancelExp=false;playing=false;lockUI(true);$('cancel').style.display='inline-block';$('bar').style.display='block';cover.show(T('Karte wird geladen'));
  const D=phases().D,n=Math.max(40,Math.min(300,Math.ceil(track.total/300)));let ok=true;
- try{for(let i=0;i<=n;i++){if(cancelExp){ok=false;break}renderAt(Math.min(D,i*D/n));await settle();$('bar').firstChild.style.width=(100*i/n)+'%';$('expInfo').textContent='Karte wird geladen … '+Math.round(100*i/n)+' %';cover.set(100*i/n,'Einmalig vor dem Abspielen · '+Math.round(100*i/n)+' %');$('play').textContent='Lade '+Math.round(100*i/n)+' %'}}
+ try{for(let i=0;i<=n;i++){if(cancelExp){ok=false;break}renderAt(Math.min(D,i*D/n));await settle();$('bar').firstChild.style.width=(100*i/n)+'%';$('expInfo').textContent=T('Karte wird geladen … {0} %',Math.round(100*i/n));cover.set(100*i/n,T('Einmalig vor dem Abspielen · {0} %',Math.round(100*i/n)));$('play').textContent=T('Lade {0} %',Math.round(100*i/n))}}
  finally{cover.hide();exporting=false;$('cancel').style.display='none';$('bar').style.display='none';$('expInfo').textContent='';lockUI(false);renderAt(0)}
  if(ok)preKey=curKey();return ok}
 /* ---------- Erklärungen: „i“ neben jeder Option, Text beim Drüberfahren (Maus) oder Antippen (Handy) ---------- */
@@ -1114,11 +1193,11 @@ const TIPS={
  encsel:'„Software“ hält die gewählte Datenrate genau ein, ist aber etwas langsamer. „Grafikkarte“ ist schneller, die Dateigröße kann aber abweichen.',
  qual:'Datenrate des Videos: höher = schärfer bei schnellen Bewegungen, aber größere Datei. „Hoch“ reicht für Instagram und WhatsApp.'};
 {const tip=$('tip');let cur=null,at=0;
- const show=ic=>{if(cur!==ic)at=performance.now();cur=ic;tip.textContent=ic.dataset.tip;tip.style.display='block';const r=ic.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+ const show=ic=>{if(cur!==ic)at=performance.now();cur=ic;tip.textContent=T(ic.dataset.tip);tip.style.display='block';const r=ic.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
   let x=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2)),y=r.bottom+6;if(y+h>innerHeight-8)y=r.top-h-6;tip.style.left=x+'px';tip.style.top=y+'px';ic.classList.add('on')};
  const hide=()=>{tip.style.display='none';if(cur)cur.classList.remove('on');cur=null};
  for(const id in TIPS){const el=$(id);if(!el)continue;let lb=el.closest('label');if(!lb){const p=el.previousElementSibling;if(p&&p.tagName==='LABEL')lb=p}if(!lb)continue;
-  const ic=document.createElement('span');ic.className='i';ic.textContent='i';ic.tabIndex=0;ic.dataset.tip=TIPS[id];ic.setAttribute('aria-label','Erklärung');ic.setAttribute('role','button');
+  const ic=document.createElement('span');ic.className='i';ic.textContent='i';ic.tabIndex=0;ic.dataset.tip=TIPS[id];ic.setAttribute('aria-label',T('Erklärung'));ic.setAttribute('role','button');
   const v=lb.querySelector('.val');if(v)lb.insertBefore(ic,v);else if(el.closest('label')===lb&&el.tagName==='SELECT')lb.insertBefore(ic,el);else lb.appendChild(ic);
   ic.addEventListener('mouseenter',()=>show(ic));ic.addEventListener('mouseleave',()=>{if(document.activeElement!==ic)hide()});
   ic.addEventListener('focus',()=>show(ic));ic.addEventListener('blur',hide);
@@ -1126,8 +1205,10 @@ const TIPS={
      (ein Tipp löst erst Fokus/Maus-Ereignisse und gleich danach den Klick aus; der Klick schließt nur, wenn der Text schon länger offen war) */
   ic.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(cur===ic&&e.pointerType!=='mouse'&&performance.now()-at>400){ic.blur();hide()}else{ic.focus();show(ic)}})}
  addEventListener('scroll',hide,{passive:true});addEventListener('keydown',e=>{if(e.key==='Escape')hide()})}
+/* Sprache umschalten: feste Texte tauschen, zusammengesetzte neu schreiben */
+$('lang').onchange=()=>{LANG=$('lang').value;try{localStorage.setItem('lang',LANG)}catch(e){}langPage();durLabel();sizeEst();showStats();avUpdateKind();if(PH.list.length)photosChanged();if(track&&map&&!playing)renderAt(curT)};
 $('export').onclick=exportVideo;$('cancel').onclick=()=>{cancelExp=true};
 window.__loadGPX=loadText;
 $('map').classList.add('br');
-try{initMap()}catch(e){map=null;msg(NOGL+' (Fehler: '+(e&&e.message||e)+')')}if(map)hookAv();
+try{initMap()}catch(e){map=null;msg(T(NOGL)+' ('+(e&&e.message||e)+')')}if(map)hookAv();
 </script></body></html>
