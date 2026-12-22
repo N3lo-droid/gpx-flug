@@ -157,7 +157,7 @@ const EN={
 'Noch kein Track geladen.':'No track loaded yet.','Diagnose (für Fehlermeldungen)':'Diagnostics (for bug reports)','Diagnose erstellen':'Create diagnostics','Erklärung':'Explanation',
 /* Meldungen */
 'Die 3D-Karte kann nicht angezeigt werden: Der Browser stellt kein WebGL bereit. In Chrome unter Einstellungen → System „Grafikbeschleunigung verwenden, falls verfügbar“ einschalten und Chrome neu starten. Status prüfen: chrome://gpu':'The 3D map cannot be shown because the browser does not provide WebGL. In Chrome, turn on “Use graphics acceleration when available” under Settings → System and restart Chrome. Check the status at chrome://gpu',
-'MapLibre konnte nicht geladen werden (Internet?).':'MapLibre could not be loaded (internet?).','Orthofoto-Kacheln (basemap.at) lassen sich nicht laden. Karte bleibt einfarbig. Bitte Internetverbindung prüfen und die Seite neu laden.':'The aerial imagery (basemap.at) cannot be loaded, so the map stays plain. Please check your internet connection and reload the page.',
+'MapLibre konnte nicht geladen werden (Internet?).':'MapLibre could not be loaded (internet?).','Orthofoto-Kacheln (basemap.at) lassen sich nicht laden. Karte bleibt einfarbig. Bitte Internetverbindung prüfen und die Seite neu laden.':'The aerial imagery (basemap.at) cannot be loaded, so the map stays plain. Please check your internet connection and reload the page.','Höhendaten lassen sich nicht laden. Das Gelände bleibt flach. Bitte Internetverbindung prüfen und die Seite neu laden.':'The elevation data cannot be loaded, so the terrain stays flat. Please check your internet connection and reload the page.',
 'Datei ist kein gültiges GPX/XML.':'The file is not valid GPX/XML.','Keine Trackpunkte gefunden.':'No track points found.','Zu wenige gültige Punkte.':'Too few valid points.','Track ist kürzer als 50 m.':'The track is shorter than 50 m.',
 'Dieser Track liegt außerhalb Österreichs. Die App funktioniert nur in Österreich: Das Luftbild (basemap.at) fehlt hier, die Karte bleibt weiß.':'This track lies outside Austria. The app only works in Austria: there is no aerial imagery (basemap.at) here, so the map stays white.',
 'Etwa {0} % des Tracks liegen außerhalb Österreichs. Dort fehlt das Luftbild (basemap.at), die Karte bleibt an diesen Stellen weiß.':'About {0}% of the track lies outside Austria. There is no aerial imagery (basemap.at) there, so the map stays white in those places.',
@@ -220,7 +220,7 @@ const $=id=>document.getElementById(id);
 const W=540,H=960;
 const FONT='system-ui,"Segoe UI",Arial,sans-serif';
 let map,track=null,playing=false,exporting=false,cancelExp=false,curT=0,tStart=0,t0=0;
-let orthoErr=0,orthoOk=0;
+let orthoErr=0,orthoOk=0,demErr=0,demOk=0;
 
 /* ---------- Meldungen ---------- */
 const NOGL='Die 3D-Karte kann nicht angezeigt werden: Der Browser stellt kein WebGL bereit. In Chrome unter Einstellungen → System „Grafikbeschleunigung verwenden, falls verfügbar“ einschalten und Chrome neu starten. Status prüfen: chrome://gpu';
@@ -260,8 +260,8 @@ function initMap(){
     {id:'line',type:'line',source:'prog',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff2418','line-width':6}},
     {id:'head',type:'circle',source:'head',paint:{'circle-radius':9,'circle-color':'#ff2418','circle-stroke-color':'#fff','circle-stroke-width':3,'circle-pitch-alignment':'viewport'}}
    ]}});
- map.on('error',e=>{const u=(e&&e.error&&e.error.message)||'';if(e&&(e.sourceId==='ortho'||e.sourceId==='orthohi')){orthoErr++;if(orthoErr>8&&orthoOk===0)msg(T('Orthofoto-Kacheln (basemap.at) lassen sich nicht laden. Karte bleibt einfarbig. Bitte Internetverbindung prüfen und die Seite neu laden.'))}else if(e&&e.sourceId==='dem'){/* ignorieren */}});
- map.on('data',e=>{if((e.sourceId==='ortho'||e.sourceId==='orthohi')&&e.tile)orthoOk++});
+ map.on('error',e=>{const u=(e&&e.error&&e.error.message)||'';if(e&&(e.sourceId==='ortho'||e.sourceId==='orthohi')){orthoErr++;if(orthoErr>8&&orthoOk===0)msg(T('Orthofoto-Kacheln (basemap.at) lassen sich nicht laden. Karte bleibt einfarbig. Bitte Internetverbindung prüfen und die Seite neu laden.'))}else if(e&&e.sourceId==='dem'){demErr++;if(demErr>8&&demOk===0&&$('msg').style.display!=='block')msg(T('Höhendaten lassen sich nicht laden. Das Gelände bleibt flach. Bitte Internetverbindung prüfen und die Seite neu laden.'))}});
+ map.on('data',e=>{if((e.sourceId==='ortho'||e.sourceId==='orthohi')&&e.tile)orthoOk++;else if(e.sourceId==='dem'&&e.tile)demOk++});
  map.on('error',e=>{mapErrs.push(((e&&e.sourceId)?e.sourceId+': ':'')+((e&&e.error&&e.error.message)||String(e&&e.error)).slice(0,140))});
  map.on('style.load',()=>{try{map.setSky({'sky-color':'#7aa7d6','horizon-color':'#d8e6f2','fog-color':'#d8e6f2','sky-horizon-blend':.6,'horizon-fog-blend':.7,'fog-ground-blend':.2})}catch(e){}});
 }
@@ -1104,10 +1104,12 @@ $('dur').addEventListener('input',autoZoom);$('dur').addEventListener('change',(
 $('dur').addEventListener('input',sizeEst);$('qual').addEventListener('change',sizeEst);sizeEst();
 let settleTO=0;
 /* Im Hintergrund-Tab zeichnet der Browser nicht: dann läuft auch die Wartezeit nicht ab, sondern beginnt beim Zurückkommen neu (der Export pausiert so lange) */
-function settle(){return new Promise(res=>{let done=false;let tm;const fin=to=>{if(done)return;done=true;clearTimeout(tm);map.off('idle',on);document.removeEventListener('visibilitychange',arm);if(to)settleTO++;res()};
+function settle(){return new Promise(res=>{let done=false;let tm;const fin=to=>{if(done)return;done=true;clearTimeout(tm);map.off('idle',on);map.off('error',rp);document.removeEventListener('visibilitychange',arm);if(to)settleTO++;res()};
  const arm=()=>{clearTimeout(tm);if(document.hidden)return;tm=setTimeout(()=>fin(true),30000);map.triggerRepaint()};
  const on=()=>requestAnimationFrame(()=>{if(map.areTilesLoaded()&&map.loaded())fin(false);else map.triggerRepaint()});
- map.on('idle',on);document.addEventListener('visibilitychange',arm);arm()})}
+ /* Nach einer fehlgeschlagenen Kachel zeichnet MapLibre nicht neu, dann käme kein idle und jedes Bild würde bis zur Grenze warten */
+ const rp=()=>map.triggerRepaint();
+ map.on('idle',on);map.on('error',rp);document.addEventListener('visibilitychange',arm);arm()})}
 /* Zeit im Hintergrund (für die Restzeit) und Hinweis im Tab-Titel */
 let hidMs=0,hidAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&exporting){hidAt=performance.now();document.title=T('⏸ Pausiert – {0}',T('GPX-Flug'))}else if(!document.hidden){if(hidAt)hidMs+=performance.now()-hidAt;hidAt=0;document.title=T('GPX-Flug')}});
@@ -1178,7 +1180,7 @@ async function bgPreload(){
   style:{version:8,sources:{o:st.sources[hi?'orthohi':'ortho'],dem:st.sources.dem},layers:[{id:'o',type:'raster',source:'o'}],terrain:{source:'dem',exaggeration:+$('exag').value}}})}
  catch(e){el.remove();return}
  const me=bg={m,el,stop:false};
- const idle=()=>new Promise(r=>{let d=0;const f=()=>{if(d)return;d=1;clearTimeout(tm);m.off('idle',f);r()};const tm=setTimeout(f,20000);m.on('idle',f);m.triggerRepaint()});
+ const idle=()=>new Promise(r=>{let d=0;const f=()=>{if(d)return;d=1;clearTimeout(tm);m.off('idle',f);m.off('error',rp);r()},rp=()=>m.triggerRepaint();const tm=setTimeout(f,20000);m.on('idle',f);m.on('error',rp);m.triggerRepaint()});
  await new Promise(r=>{if(m.loaded())r();else m.once('load',r)});
  /* dicht abtasten (alle ~0,25 s), damit auch Kacheln zwischen den Positionen bei Kameradrehungen im Cache liegen */
  const D=phases().D,n=Math.max(40,Math.min(720,Math.ceil(D/0.25)));
