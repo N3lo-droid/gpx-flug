@@ -1,5 +1,8 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><title>Rundgang aus Laserscan und OSM</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23181b20'/%3E%3Cpath d='M2 56 L21 22 L31 36 L41 14 L62 56 Z' fill='%237c9168'/%3E%3Cpath d='M9 52 Q20 40 27 45 T43 29' fill='none' stroke='%23ff2418' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='45' cy='27' r='8' fill='%23ff2418' stroke='%23fff' stroke-width='3.5'/%3E%3C/svg%3E">
+<html lang="de"><head><meta charset="utf-8">
+<!-- Erlaubte Quellen: neue Server oder Bibliotheken hier eintragen; bei neuer Bibliotheksversion auch integrity anpassen -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; worker-src blob:; child-src blob:; connect-src 'self' data: blob: https://mapsneu.wien.gv.at https://data.bev.gv.at https://overpass.kumi.systems https://overpass.private.coffee https://overpass-api.de https://lz4.overpass-api.de https://overpass.openstreetmap.fr https://overpass.nchc.org.tw; base-uri 'none'; form-action 'none'">
+<title>Rundgang aus Laserscan und OSM</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23181b20'/%3E%3Cpath d='M2 56 L21 22 L31 36 L41 14 L62 56 Z' fill='%237c9168'/%3E%3Cpath d='M9 52 Q20 40 27 45 T43 29' fill='none' stroke='%23ff2418' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='45' cy='27' r='8' fill='%23ff2418' stroke='%23fff' stroke-width='3.5'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:#0f1114;color:#eceef1;font:14px system-ui,"Segoe UI",sans-serif;overflow:hidden}
@@ -90,8 +93,8 @@ h1{font-size:15px;margin:0 0 8px}
 <div class="panel" id="hud" style="display:none"></div>
 <button id="mTog" type="button">☰ Menü</button><button id="mLeg" type="button" class="sec">ⓘ Legende</button>
 <div class="panel" id="mbar"><div class="row"><button id="mPlay" type="button">▶ Gehen</button><button id="mView" type="button" class="sec">👁 Augenhöhe</button></div><input id="mTl" type="range" min="0" max="1000" value="0"></div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" integrity="sha384-RRHfJ6w1mTlKUBMYT/hvnRiOzEB/vyRV3DrQOseb6oYfvaZSfdd0byS4bHps0k2R" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js" integrity="sha384-m5adk5PRgt3JjiYbYoG8oXxc3EgRFKc1aCBgKzyxqxnbYpdiAMlHkR0gVDp03Q/H" crossorigin="anonymous"></script>
 <div id="galBox" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(8,10,14,.88);align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:20px">
  <div style="background:#e9dfc8;padding:16px;border-radius:4px;box-shadow:0 12px 50px rgba(0,0,0,.7),inset 0 0 0 3px #b9a982;max-width:92vw;max-height:78vh;display:flex"><img id="galImg" alt="" style="display:block;max-width:calc(92vw - 32px);max-height:calc(78vh - 32px);object-fit:contain;border:3px solid #6b5a3e;background:#222"></div>
  <div id="galCap" style="color:#dfe5ee;font-size:14px;text-align:center"></div>

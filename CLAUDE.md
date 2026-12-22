@@ -42,3 +42,5 @@ To run either app, open the file in Chrome or Edge, or serve the folder with any
 - Git: never push without the user's explicit OK. Work on a separate branch for each change, with small commits.
 - Scratch and test scripts never go into the repo. Use `/tmp`.
 - No API keys, tokens or other secrets in code or commits.
+- Never commit personal GPX files or photos (`.gitignore` covers `*.gpx` and the photo folders).
+- Both apps have a Content-Security-Policy meta tag and `integrity` hashes on CDN files. A new server, library or library version must be entered there, otherwise the browser blocks it.

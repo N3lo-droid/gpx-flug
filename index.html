@@ -1,8 +1,11 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8">
+<!-- Erlaubte Quellen: neue Server oder Bibliotheken hier eintragen; bei neuer Bibliotheksversion auch integrity anpassen -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css; img-src 'self' data: blob:; media-src blob:; worker-src blob:; child-src blob:; connect-src 'self' data: blob: https://mapsneu.wien.gv.at https://s3.amazonaws.com/elevation-tiles-prod/; base-uri 'none'; form-action 'none'">
+
 <title>GPX-Flug</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23181b20'/%3E%3Cpath d='M2 56 L21 22 L31 36 L41 14 L62 56 Z' fill='%237c9168'/%3E%3Cpath d='M9 52 Q20 40 27 45 T43 29' fill='none' stroke='%23ff2418' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='45' cy='27' r='8' fill='%23ff2418' stroke='%23fff' stroke-width='3.5'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0f1114;color:#eceef1;font:14px system-ui,"Segoe UI",sans-serif}
@@ -128,8 +131,8 @@ small{color:#8a93a0}
  </div>
 </div>
 <div id="tip" role="tooltip"></div>
-<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js" integrity="sha384-wr0AQH9RBAKio/g7bHM5245MBCU5B/b0Y9u42cTxRYQQJXKEijZvWEJKL9JG26hs" crossorigin="anonymous"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
