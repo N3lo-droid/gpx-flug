@@ -234,7 +234,7 @@ function msg(t,info){const m=$('msg');if(!t){m.style.display='none';return}m.tex
 /* Ab PR 1.5 nutzt die Vorschau wie der Export die feineren 128er-Orthokacheln (orthohi) */
 let PR=1;
 function fit(){const cw=document.documentElement.clientWidth||innerWidth,narrow=cw<760;const s=narrow?Math.min(1,(cw-16)/W):Math.min(1,(innerHeight-32)/H,(cw-32)/W);const w=$('stageWrap');w.style.width=W*s+'px';w.style.height=H*s+'px';$('stage').style.transform='scale('+s+')';PR=Math.min(2,Math.max(1,Math.round(s*(devicePixelRatio||1)*4)/4));if(map&&!exporting&&map.getPixelRatio()!==PR){map.setPixelRatio(PR);orthoHi(PR>=1.5)}}
-function orthoHi(on){if(!track)return;try{map.setLayoutProperty('orthohi','visibility',on?'visible':'none');map.setLayoutProperty('ortho','visibility',on?'none':'visible')}catch(e){}}
+function orthoHi(on){if(!track)return;try{map.setLayoutProperty('orthobase','visibility','visible');map.setLayoutProperty('orthohi','visibility',on?'visible':'none');map.setLayoutProperty('ortho','visibility',on?'none':'visible')}catch(e){}}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));addEventListener('load',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();setTimeout(fit,300);
 
 
@@ -256,11 +256,14 @@ function initMap(){
   center:[13.3,47.6],zoom:7,pitch:0,
   style:{version:8,sources:{
     ortho:{type:'raster',tiles:[ORTHO],tileSize:256,maxzoom:16,bounds:[9.3,46.3,17.3,49.1],attribution:'basemap.at'},
+    /* grobes Luftbild unter dem feinen: wenige Kacheln, die im Speicher bleiben; füllt kurz fehlende Stellen (schneller Zoom am Schluss, langsame Geräte) unscharf statt einfarbig */
+    orthobase:{type:'raster',tiles:[ORTHO],tileSize:256,maxzoom:10,bounds:[9.3,46.3,17.3,49.1]},
     orthohi:{type:'raster',tiles:[ORTHO],tileSize:128,maxzoom:16,bounds:[9.3,46.3,17.3,49.1]},
     dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,maxzoom:15,encoding:'terrarium'},
     full:{type:'geojson',data:emptyLine()},prog:{type:'geojson',data:emptyLine()},head:{type:'geojson',data:{type:'FeatureCollection',features:[]}}},
    layers:[
     {id:'bg',type:'background',paint:{'background-color':'#45523d'}},
+    {id:'orthobase',type:'raster',source:'orthobase',layout:{visibility:'none'},paint:{'raster-fade-duration':0}},
     {id:'ortho',type:'raster',source:'ortho',layout:{visibility:'none'},paint:{'raster-fade-duration':0}},
     {id:'orthohi',type:'raster',source:'orthohi',layout:{visibility:'none'},paint:{'raster-fade-duration':0}},
     {id:'full',type:'line',source:'full',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':3,'line-opacity':.65,'line-dasharray':[1.5,2]}},
@@ -268,8 +271,8 @@ function initMap(){
     {id:'line',type:'line',source:'prog',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff2418','line-width':6}},
     {id:'head',type:'circle',source:'head',paint:{'circle-radius':9,'circle-color':'#ff2418','circle-stroke-color':'#fff','circle-stroke-width':3,'circle-pitch-alignment':'viewport'}}
    ]}});
- map.on('error',e=>{const u=(e&&e.error&&e.error.message)||'';if(e&&(e.sourceId==='ortho'||e.sourceId==='orthohi')){orthoErr++;if(orthoErr>8&&orthoOk===0)msg(T('Orthofoto-Kacheln (basemap.at) lassen sich nicht laden. Karte bleibt einfarbig. Bitte Internetverbindung prüfen und die Seite neu laden.'))}else if(e&&e.sourceId==='dem'){demErr++;if(demErr>8&&demOk===0&&$('msg').style.display!=='block')msg(T('Höhendaten lassen sich nicht laden. Das Gelände bleibt flach. Bitte Internetverbindung prüfen und die Seite neu laden.'))}});
- map.on('data',e=>{if((e.sourceId==='ortho'||e.sourceId==='orthohi')&&e.tile)orthoOk++;else if(e.sourceId==='dem'&&e.tile)demOk++});
+ map.on('error',e=>{const u=(e&&e.error&&e.error.message)||'';if(e&&/^ortho/.test(e.sourceId)){orthoErr++;if(orthoErr>8&&orthoOk===0)msg(T('Orthofoto-Kacheln (basemap.at) lassen sich nicht laden. Karte bleibt einfarbig. Bitte Internetverbindung prüfen und die Seite neu laden.'))}else if(e&&e.sourceId==='dem'){demErr++;if(demErr>8&&demOk===0&&$('msg').style.display!=='block')msg(T('Höhendaten lassen sich nicht laden. Das Gelände bleibt flach. Bitte Internetverbindung prüfen und die Seite neu laden.'))}});
+ map.on('data',e=>{if(/^ortho/.test(e.sourceId)&&e.tile)orthoOk++;else if(e.sourceId==='dem'&&e.tile)demOk++});
  map.on('error',e=>{mapErrs.push(((e&&e.sourceId)?e.sourceId+': ':'')+((e&&e.error&&e.error.message)||String(e&&e.error)).slice(0,140))});
  map.on('error',e=>{if(e&&e.tile&&e.sourceId){if(badT.size>400)missing();badT.set(e.tile,e.sourceId)}});
  map.on('style.load',()=>{try{map.setSky({'sky-color':'#7aa7d6','horizon-color':'#d8e6f2','fog-color':'#d8e6f2','sky-horizon-blend':.6,'horizon-fog-blend':.7,'fog-ground-blend':.2})}catch(e){}});
@@ -1058,7 +1061,7 @@ let snowTouched=false;
 function applyWinter(){
  if(!map||!map.getLayer('ortho'))return;
  const on=$('snow').checked;$('snowOpts').style.display=on?'block':'none';
- for(const id of['ortho','orthohi']){map.setPaintProperty(id,'raster-saturation',on?-0.55:0);map.setPaintProperty(id,'raster-brightness-min',on?0.3:0);map.setPaintProperty(id,'raster-contrast',on?-0.2:0);map.setPaintProperty(id,'raster-hue-rotate',on?12:0)}
+ for(const id of['orthobase','ortho','orthohi']){map.setPaintProperty(id,'raster-saturation',on?-0.55:0);map.setPaintProperty(id,'raster-brightness-min',on?0.3:0);map.setPaintProperty(id,'raster-contrast',on?-0.2:0);map.setPaintProperty(id,'raster-hue-rotate',on?12:0)}
  if(track&&!playing&&!exporting)renderAt(curT)}
 $('snow').addEventListener('change',()=>{snowTouched=true;applyWinter()});
 $('snowAmt').addEventListener('change',()=>{if(track&&!playing&&!exporting)renderAt(curT)});
@@ -1190,6 +1193,8 @@ const curKey=()=>lastText.length+'|'+$('pitch').value+'|'+$('zoom').value+'|'+$(
    damit Orthofoto- und Höhenkacheln im Browser-Cache liegen. Die Bedienung bleibt frei; preload() beim Abspielen ist danach kurz. */
 let bg=null,bgKey='';
 function bgStop(){if(!bg)return;bg.stop=true;try{bg.m.remove()}catch(e){}bg.el.remove();bg=null;if(bgKey!==curKey())$('bgInfo').textContent=''}
+/* Zeitpunkte zum Vorladen: n gleiche Schritte, der Schlussschwenk zusätzlich alle 0,12 s (dort wechselt der Zoom so schnell, dass sonst Zwischenstufen fehlen) */
+const preTimes=n=>{const P=phases(),L=[];for(let i=0;i<=n;i++)L.push(P.D*i/n);for(let t=P.D-P.O;t<P.D;t+=0.12)L.push(t);return L.sort((a,b)=>a-b)};
 async function bgPreload(){
  bgStop();if(!track||!map||!window.maplibregl||exporting)return;const key=curKey();if(bgKey===key)return;
  const el=document.createElement('div');el.style.cssText='position:fixed;left:-'+(W+100)+'px;top:0;width:'+W+'px;height:'+H+'px;pointer-events:none';document.body.appendChild(el);
@@ -1201,15 +1206,15 @@ async function bgPreload(){
  const idle=()=>new Promise(r=>{let d=0;const f=()=>{if(d)return;d=1;clearTimeout(tm);m.off('idle',f);m.off('error',rp);r()},rp=()=>m.triggerRepaint();const tm=setTimeout(f,20000);m.on('idle',f);m.on('error',rp);m.triggerRepaint()});
  await new Promise(r=>{if(m.loaded())r();else m.once('load',r)});
  /* dicht abtasten (alle ~0,25 s), damit auch Kacheln zwischen den Positionen bei Kameradrehungen im Cache liegen */
- const D=phases().D,n=Math.max(40,Math.min(720,Math.ceil(D/0.25)));
+ const L=preTimes(Math.max(40,Math.min(720,Math.ceil(phases().D/0.25)))),n=L.length-1;
  for(let i=0;i<=n;i++){if(me.stop||curKey()!==key)return;
-  camTo(m,stateAt(Math.min(D,i*D/n)).cam);
+  camTo(m,stateAt(L[i]).cam);
   await idle();if(me.stop)return;$('bgInfo').textContent=T('Karte wird im Hintergrund vorgeladen … {0} %',Math.round(100*i/n))}
  bgKey=key;$('bgInfo').textContent=T('Karte vorgeladen.');bgStop()}
 async function preload(){
  if(!track||exporting)return false;exporting=true;cancelExp=false;playing=false;lockUI(true);$('cancel').style.display='inline-block';$('bar').style.display='block';cover.show(T('Karte wird geladen'));
- const D=phases().D,n=Math.max(40,Math.min(300,Math.ceil(track.total/300)));let ok=true;
- try{for(let i=0;i<=n;i++){if(cancelExp){ok=false;break}renderAt(Math.min(D,i*D/n));await settle();$('bar').firstChild.style.width=(100*i/n)+'%';$('expInfo').textContent=T('Karte wird geladen … {0} %',Math.round(100*i/n));cover.set(100*i/n,T('Einmalig vor dem Abspielen · {0} %',Math.round(100*i/n)));$('play').textContent=T('Lade {0} %',Math.round(100*i/n))}}
+ const L=preTimes(Math.max(40,Math.min(300,Math.ceil(track.total/300)))),n=L.length-1;let ok=true;
+ try{for(let i=0;i<=n;i++){if(cancelExp){ok=false;break}renderAt(L[i]);await settle();$('bar').firstChild.style.width=(100*i/n)+'%';$('expInfo').textContent=T('Karte wird geladen … {0} %',Math.round(100*i/n));cover.set(100*i/n,T('Einmalig vor dem Abspielen · {0} %',Math.round(100*i/n)));$('play').textContent=T('Lade {0} %',Math.round(100*i/n))}}
  finally{cover.hide();exporting=false;$('cancel').style.display='none';$('bar').style.display='none';$('expInfo').textContent='';lockUI(false);renderAt(0)}
  if(ok)preKey=curKey();return ok}
 /* ---------- Erklärungen: „i“ neben jeder Option, Text beim Drüberfahren (Maus) oder Antippen (Handy) ---------- */
