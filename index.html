@@ -9,8 +9,19 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0f1114;color:#eceef1;font:14px system-ui,"Segoe UI",sans-serif}
-#app{display:flex;gap:24px;padding:16px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
-#stageWrap{position:relative;flex:none}
+#app{display:grid;grid-template-columns:auto 340px;grid-template-rows:auto auto auto 1fr;column-gap:24px;padding:16px;justify-content:center;align-items:start}
+/* breit: Vorschau links bleibt stehen, rechts Bedienung, Meldung, Reiter, Seite. Schmal: #top ist ein Kopf, der stehen bleibt (kleine Vorschau neben der Bedienung) */
+#top{display:contents}#stageWrap{grid-area:1/1/5/2}#ctl{grid-area:1/2}#msg{grid-area:2/2}#tabs{grid-area:3/2}#panel{grid-area:4/2}
+#ctl{display:flex;flex-direction:column;gap:8px;min-width:0;margin-bottom:12px}#ctl .hd,#ctl .bt{display:flex;gap:6px;align-items:center}#ctl .hd{justify-content:space-between}#play{flex:1;white-space:nowrap}#ctl h1{margin:0}#ctl #tl{margin:4px 0}#ctl small:empty{display:none}
+#lang{display:flex;padding:2px;background:#0f1114;border:1px solid #333a44;border-radius:16px;font-size:12px}#lang span{padding:5px 9px;border-radius:13px;color:#8a93a0}#lang span.on{background:#4a5563;color:#fff}
+#tabs{display:flex;gap:4px;margin-bottom:12px;background:#181b20;border:1px solid #272c34;border-radius:10px;padding:4px}#tabs button{flex:1 1 auto;background:none;color:#aab;padding:10px 4px;font-size:13px;white-space:nowrap}#tabs button.on{background:#3a4350;color:#fff}
+.pg{display:none}.pg.on{display:block}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.two>div{min-width:0}.two label{white-space:nowrap}.two select{width:100%}
+hr{border:0;border-top:1px solid #272c34;margin:14px 0 10px}summary{cursor:pointer;color:#cfd6df}#avFit{margin-top:10px}
+.empty .e1,.empty #tabs,.empty #ctl>:not(.hd),body:not(.empty) .e0{display:none!important}
+/* Vollbild: nur die Vorschau und eine Leiste zum Abspielen */
+.big{overflow:hidden}.big #top{position:fixed!important;inset:0;z-index:40;display:flex;flex-flow:column;align-items:center;justify-content:center;gap:8px;padding:0;background:#000}.big #stageWrap{position:relative;top:0}
+.big #ctl{flex:none;flex-direction:row;align-items:center;width:100%;max-width:540px;margin:0;padding:0 8px}.big #ctl #tl{flex:1;min-width:0}.big #ctl :is(.hd,#export,#bar,small),.big #tabs,.big #ctl #tl:disabled{display:none!important}.big #msg{margin:0 8px}
+#stageWrap{position:sticky;top:16px;flex:none}
 #stage{position:absolute;left:0;top:0;width:540px;height:960px;transform-origin:0 0;background:#45523d;overflow:hidden;border-radius:6px}
 #map{position:absolute;inset:0}
 #map.br{filter:brightness(1.15) contrast(1.1) saturate(1.15)}
@@ -25,14 +36,15 @@ body{margin:0;background:#0f1114;color:#eceef1;font:14px system-ui,"Segoe UI",sa
 #cover b{font-size:18px}#cover small{color:#8a93a0}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#cover .sp{animation-duration:3s}}
-#panel{width:340px;max-width:100%}
-@media(max-width:760px){#app{padding:8px;gap:12px}#panel{width:100%}body{overflow-x:hidden}}
+@media(max-width:759px){#app{display:block;padding:0 8px 8px}#top{display:flex;flex-wrap:wrap;gap:8px 12px;position:sticky;top:0;z-index:20;padding:8px 0;background:#0f1114}#stageWrap{position:relative;top:0}#ctl{flex:1;margin:0}#msg,#tabs{width:100%;margin:0}#play{padding:9px 4px}
+ .empty #top{position:static}.empty #ctl{flex:0 0 100%;order:-1}.empty #pg0{display:none}body:not(.empty):not(.big) #cover{padding:8px;gap:8px}body:not(.empty):not(.big) #cover :is(b,small){font-size:12px}body:not(.empty):not(.big) #cover .sp{width:30px;height:30px}}
+@media(max-width:759px) and (max-height:560px){#top{position:static}}
 h1{font-size:18px;margin:0 0 10px}
 .card{background:#181b20;border:1px solid #272c34;border-radius:10px;padding:12px;margin-bottom:12px}
 label{display:block;margin:8px 0 2px;color:#aab}
 input[type=text]{width:100%;padding:7px;border-radius:6px;border:1px solid #333a44;background:#0f1114;color:#fff;font:inherit}
 input[type=range]{width:100%}
-select{font:inherit;font-size:13px;background:#0f1114;color:#fff;border:1px solid #333a44;border-radius:6px;padding:5px 6px}#avKind{width:100%}#lang{float:right;margin:-4px 0 0 8px}
+select{font:inherit;font-size:13px;background:#0f1114;color:#fff;border:1px solid #333a44;border-radius:6px;padding:5px 6px}
 label.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}label.row select{flex:1;min-width:0;width:auto}label.row .lt{min-width:6.6em}/* Text gleich breit → Auswahlfelder beginnen untereinander, füllen den Rest und ragen nicht über die Karte */
 .i{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;border:1px solid #6b7686;color:#cfd6df;font:italic 700 11px Georgia,serif;cursor:help;margin-left:6px;vertical-align:1px;flex:none;user-select:none}.i:hover,.i:focus,.i.on{background:#3a4350;border-color:#aab;outline:none}label.row .i{margin:0}.i{position:relative}.i::after{content:'';position:absolute;inset:-8px}/* größere Tippfläche fürs Handy */
 #tip{position:fixed;z-index:50;max-width:260px;background:#0f1114;color:#e6eaf0;border:1px solid #4a5563;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.5);pointer-events:none;display:none}
@@ -51,46 +63,51 @@ button.sec{background:#2b313a} button:disabled{opacity:.4;cursor:default}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.stats b{color:#fff}
 small{color:#8a93a0}
 .val{float:right;color:#fff}
-</style></head><body>
+</style></head><body class="empty">
 <div id="app">
- <div id="stageWrap"><div id="stage"><div id="map"></div><canvas id="hud" width="1080" height="1920"></canvas></div><div id="tapIc"></div><div id="startImg"><span>GPX-Datei hierher ziehen<br>oder <b class="mc">klicken</b><b class="tc">tippen</b> zum Auswählen<small>Nur für Touren in Österreich</small></span></div><div id="cover"><div class="sp"></div><b id="cvT">Karte wird geladen</b><div class="pb"><i id="cvB"></i></div><small id="cvS"></small></div></div>
- <div id="panel">
-  <select id="lang" aria-label="Sprache / Language"><option value="de">Deutsch</option><option value="en">English</option></select>
-  <h1>GPX-Flug → Video (9:16)</h1>
+ <div id="top">
+  <div id="stageWrap"><div id="stage"><div id="map"></div><canvas id="hud" width="1080" height="1920"></canvas></div><div id="tapIc"></div><div id="startImg"><span>GPX-Datei hierher ziehen<br>oder <b class="mc">klicken</b><b class="tc">tippen</b> zum Auswählen<small>Nur für Touren in Österreich</small></span></div><div id="cover"><div class="sp"></div><b id="cvT">Karte wird geladen</b><div class="pb"><i id="cvB"></i></div><small id="cvS"></small></div></div>
+  <div id="ctl">
+   <div class="hd"><h1>GPX-Flug</h1><button id="lang" aria-label="Sprache / Language"><span>DE</span><span>EN</span></button></div>
+   <div class="bt"><button id="play" class="sec" disabled>▶ Abspielen</button><button id="rewind" class="sec" title="Zum Anfang" aria-label="Zum Anfang" disabled>⏮</button></div>
+   <input id="tl" type="range" min="0" max="1000" value="0" aria-label="Zeitleiste" disabled>
+   <button id="full" class="sec">⛶ Vollbild</button>
+   <button id="export" disabled>Video exportieren</button>
+   <button id="cancel" class="sec" style="display:none">Abbrechen</button>
+   <div id="bar"><i></i></div><small id="expInfo"></small><small id="sizeEst"></small><small id="bgInfo"></small>
+  </div>
   <div id="msg"></div>
+  <div id="tabs" role="tablist"><button role="tab" aria-controls="pg0">Tour</button><button role="tab" aria-controls="pg1">Figuren</button><button role="tab" aria-controls="pg2">Fotos</button><button role="tab" aria-controls="pg3">Kamera &amp; Effekte</button></div>
+ </div>
+ <div id="panel">
+  <div class="pg" id="pg0" role="tabpanel">
   <div class="card">
-   <div id="drop">GPX-Datei hierher ziehen<br>oder klicken zum Auswählen<small>Nur Österreich: Das Luftbild (basemap.at) deckt nur Österreich ab.</small></div>
+   <div id="drop"><span class="e0">GPX-Datei hierher ziehen<br>oder klicken zum Auswählen<small>Nur Österreich: Das Luftbild (basemap.at) deckt nur Österreich ab.</small></span><span class="e1">Andere GPX-Datei wählen</span></div>
    <input id="file" type="file" accept=".gpx,application/gpx+xml,text/xml" hidden>
-   <label>Titel im Video</label><input id="title" type="text" value="">
+   <div class="e1"><label>Titel im Video</label><input id="title" type="text" value=""></div>
   </div>
-  <div class="card">
-   <div style="display:flex;gap:8px">
-    <button id="play" disabled>▶ Abspielen</button>
-    <button id="rewind" class="sec" title="Zum Anfang" aria-label="Zum Anfang" disabled>⏮</button>
-   </div>
-   <input id="tl" type="range" min="0" max="1000" value="0" style="margin-top:10px" disabled>
-   <small id="bgInfo" style="display:block;margin-top:4px"></small>
-  </div>
-  <div class="card">
+  <div class="card e1">
    <label>Dauer <span class="val" id="vDur">30 s</span></label><input id="dur" type="range" min="15" max="180" value="30">
-   <label>Kamerawinkel (Pitch) <span class="val" id="vPitch">60°</span></label><input id="pitch" type="range" min="45" max="75" value="60">
-   <label>Zoom <span class="val" id="vZoom">15.3</span></label><input id="zoom" type="range" min="13.5" max="16.5" step="0.1" value="15.3">
-   <label>Höhenüberzeichnung <span class="val" id="vExag">1.2×</span></label><input id="exag" type="range" min="1" max="2.5" step="0.1" value="1.2">
-   <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="merge"> Pausen zusammenfassen</label>
+   <label style="display:flex;gap:6px;align-items:center;margin-bottom:12px"><input type="checkbox" id="merge"> Pausen zusammenfassen</label>
+   <label class="row"><span class="lt">Exportqualität</span><select id="qual"><option value="12">Standard (12 Mbit/s)</option><option value="25" selected>Hoch (25 Mbit/s)</option><option value="40">Maximal (40 Mbit/s)</option></select></label>
+   <small>Nur Chrome/Edge. Tab beim Export im Vordergrund lassen, im Hintergrund pausiert er.</small>
   </div>
+  </div>
+  <div class="pg" id="pg1" role="tabpanel">
   <div class="card">
    <label style="display:flex;gap:6px;align-items:center;margin-top:0"><input type="checkbox" id="avatar"> Avatar statt rotem Punkt</label>
    <div id="avBox" style="display:none">
-    <label>Aktivität <span class="val" id="avDet" style="font-size:12px"></span></label><select id="avKind"><option value="auto">Automatisch erkennen</option><option value="hike">Wandern</option><option value="run">Laufen</option><option value="bike">Radfahren</option><option value="ski">Skifahren</option><option value="dog">Gassi gehen</option></select>
-    <label>Personen</label><select id="avN" style="width:100%"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
+    <div class="two"><div><label>Aktivität</label><select id="avKind"><option value="auto">Automatisch</option><option value="hike">Wandern</option><option value="run">Laufen</option><option value="bike">Radfahren</option><option value="ski">Skifahren</option><option value="dog">Gassi gehen</option></select></div><div><label>Personen</label><select id="avN"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div></div>
+    <small id="avDet"></small>
+    <label>Avatar-Größe <span class="val" id="vAvS">100 %</span></label><input id="avS" type="range" min="60" max="160" step="5" value="100">
+    <hr>
     <div id="avWho" style="display:none"><label>Person bearbeiten</label><div id="avTabs" style="display:flex;gap:6px"><button class="sec">1</button><button class="sec">2</button><button class="sec">3</button><button class="sec">4</button></div></div>
-    <label>Person</label><select id="avSex" style="width:100%"><option value="m">Mann</option><option value="f">Frau</option><option value="b">Bub</option><option value="g">Mädchen</option></select>
-    <div id="avDogL" style="display:none"><label>Hund</label><select id="avDogM" style="width:100%"><option value="l">Letti (rotbraun gesprenkelt)</option><option value="w">Touchy (weiß und schlank)</option><option value="s">Joey (gestromt mit Ringelschwanz)</option><option value="k">Mali (schwarz mit weißer Brust)</option></select><label>Rüde oder Hündin</label><select id="avDog" style="width:100%"><option value="m">Rüde (hebt beim Pinkeln das Bein)</option><option value="f">Hündin (hockt sich zum Pinkeln hin)</option></select><label>Zweiter Hund</label><select id="avDog2M" style="width:100%"><option value="">Kein zweiter Hund</option><option value="l">Letti (rotbraun gesprenkelt)</option><option value="w">Touchy (weiß und schlank)</option><option value="s">Joey (gestromt mit Ringelschwanz)</option><option value="k">Mali (schwarz mit weißer Brust)</option></select><div id="avDog2L" style="display:none"><label>Rüde oder Hündin</label><select id="avDog2" style="width:100%"><option value="m">Rüde (hebt beim Pinkeln das Bein)</option><option value="f">Hündin (hockt sich zum Pinkeln hin)</option></select></div></div>
-    <label>Kopfbedeckung</label><select id="avGear" style="width:100%"><option value="auto">Automatisch (je Aktivität)</option><option value="cap">Kappe</option><option value="band">Stirnband</option><option value="helmet">Helm</option><option value="beanie">Mütze</option><option value="none">Keine</option></select>
+    <div class="two"><div><label>Person</label><select id="avSex"><option value="m">Mann</option><option value="f">Frau</option><option value="b">Bub</option><option value="g">Mädchen</option></select></div><div><label>Kopfbedeckung</label><select id="avGear"><option value="auto">Automatisch</option><option value="cap">Kappe</option><option value="band">Stirnband</option><option value="helmet">Helm</option><option value="beanie">Mütze</option><option value="none">Keine</option></select></div></div>
     <div style="display:flex;gap:10px;align-items:center;margin-top:8px"><canvas id="avPrev" width="160" height="160" style="width:96px;height:96px;border-radius:50%;background:#0f1114;border:1px solid #333a44;touch-action:none"></canvas>
      <div style="flex:1"><button class="sec" id="avPick" style="padding:7px 10px">Gesichtsfoto wählen</button> <button class="sec" id="avClear" style="padding:7px 10px">Entfernen</button><br><small>Das Foto bleibt auf deinem Gerät.</small><br><small id="avFace"></small></div></div>
     <label id="avRemL" style="display:none;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="avRem"> Foto auf diesem Gerät merken (nur in diesem Browser gespeichert)</label>
     <input id="avFile" type="file" accept="image/*" hidden>
+    <details id="avFit"><summary>Foto anpassen</summary>
     <div id="avPhotoOpts" style="display:none">
     <small style="display:block;margin-top:6px">Ausschnitt: im Oval ziehen, zoomen mit zwei Fingern oder Mausrad.</small>
     <label>Foto-Zoom <span class="val" id="vAvZ">1.0×</span></label><input id="avZ" type="range" min="100" max="600" value="100">
@@ -102,9 +119,12 @@ small{color:#8a93a0}
     <label>Mund-Größe <span class="val" id="vAvMS">100 %</span></label><input id="avMS" type="range" min="50" max="160" value="100">
     </div>
     <label>Kopfgröße <span class="val" id="vAvH">160 %</span></label><input id="avH" type="range" min="100" max="200" step="5" value="160"></div>
-    <label>Avatar-Größe <span class="val" id="vAvS">100 %</span></label><input id="avS" type="range" min="60" max="160" step="5" value="100">
+    </details>
+    <div id="avDogL" style="display:none"><hr><div class="two"><div><label>Hund</label><select id="avDogM"><option value="l">Letti</option><option value="w">Touchy</option><option value="s">Joey</option><option value="k">Mali</option></select></div><div><label>Rüde oder Hündin</label><select id="avDog"><option value="m">Rüde</option><option value="f">Hündin</option></select></div><div><label>Zweiter Hund</label><select id="avDog2M"><option value="">Keiner</option><option value="l">Letti</option><option value="w">Touchy</option><option value="s">Joey</option><option value="k">Mali</option></select></div><div id="avDog2L" style="display:none"><label>Rüde oder Hündin</label><select id="avDog2"><option value="m">Rüde</option><option value="f">Hündin</option></select></div></div></div>
    </div>
   </div>
+  </div>
+  <div class="pg" id="pg2" role="tabpanel">
   <div class="card">
    <label style="display:flex;gap:6px;align-items:center;margin-top:0"><input type="checkbox" id="photos"> Fotos entlang der Strecke</label>
    <div id="phBox" style="display:none">
@@ -115,24 +135,26 @@ small{color:#8a93a0}
    <small id="phInfo" style="display:block;margin-top:6px">Die Fotos bleiben auf deinem Gerät.</small>
    </div>
   </div>
+  </div>
+  <div class="pg" id="pg3" role="tabpanel">
+  <div class="card">
+   <label>Kamerawinkel (Pitch) <span class="val" id="vPitch">60°</span></label><input id="pitch" type="range" min="45" max="75" value="60">
+   <label>Zoom <span class="val" id="vZoom">15.3</span></label><input id="zoom" type="range" min="13.5" max="16.5" step="0.1" value="15.3">
+   <label>Höhenüberzeichnung <span class="val" id="vExag">1.2×</span></label><input id="exag" type="range" min="1" max="2.5" step="0.1" value="1.2">
+  </div>
   <div class="card">
    <label style="display:flex;gap:6px;align-items:center;margin-top:0"><input type="checkbox" id="snow"> Schnee (Schneefall + Winter-Look)</label>
    <div id="snowOpts" style="display:none"><label>Schneefall</label><select id="snowAmt"><option value="0.5">Leicht</option><option value="1" selected>Normal</option><option value="1.9">Gestöber</option></select></div>
   </div>
-  <button id="reset" class="sec" style="display:block;width:100%;margin-bottom:12px">Einstellungen zurücksetzen</button>
-  <div class="card">
-   <label class="row"><span class="lt">Encoder</span><select id="encsel"><option value="sw" selected>Software (genauere Datenrate)</option><option value="hw">Grafikkarte (schnell, ungenau)</option></select></label>
-   <label class="row"><span class="lt">Exportqualität</span><select id="qual"><option value="12">Standard (12 Mbit/s)</option><option value="25" selected>Hoch (25 Mbit/s)</option><option value="40">Maximal (40 Mbit/s)</option></select></label>
-   <button id="export" disabled>Video exportieren (MP4, 1080×1920)</button>
-   <button id="cancel" class="sec" style="display:none;margin-left:6px">Abbrechen</button>
-   <small id="sizeEst" style="display:block;margin-top:6px"></small>
-   <div id="bar"><i></i></div><small id="expInfo"></small>
-   <small style="display:block;margin-top:8px">Nur Chrome/Edge. Tab beim Export im Vordergrund lassen, im Hintergrund pausiert er.</small>
   </div>
-  <div class="card stats" id="stats"><small style="grid-column:1/3">Noch kein Track geladen.</small></div>
-  <details class="card" id="diagBox"><summary style="cursor:pointer;color:#aab">Diagnose (für Fehlermeldungen)</summary>
+  <details class="card e1" id="adv"><summary>Erweitert</summary>
+   <label class="row" style="margin-top:12px"><span class="lt">Encoder</span><select id="encsel"><option value="sw" selected>Software (genauere Datenrate)</option><option value="hw">Grafikkarte (schnell, ungenau)</option></select></label>
+   <hr><div class="stats" id="stats"><small style="grid-column:1/3">Noch kein Track geladen.</small></div><hr>
+   <details id="diagBox"><summary style="cursor:pointer;color:#aab">Diagnose (für Fehlermeldungen)</summary>
    <button id="diagBtn" class="sec" style="margin-top:8px">Diagnose erstellen</button>
    <textarea id="diagOut" readonly style="width:100%;height:230px;margin-top:8px;background:#0f1114;color:#cfd6df;border:1px solid #333a44;border-radius:6px;font:12px monospace"></textarea>
+  </details>
+   <button id="reset" class="sec" style="display:block;width:100%;margin-top:12px">Einstellungen zurücksetzen</button>
   </details>
  </div>
 </div>
@@ -142,20 +164,20 @@ small{color:#8a93a0}
 /* ---------- Sprache: Deutsch ist der Text im Code, EN die Übersetzung dazu. Neue Texte: T('…') benutzen und hier eintragen.
    {0}, {1} … sind Platzhalter. Steht vor den Bibliotheken, damit die Seite nicht kurz in der falschen Sprache erscheint. ---------- */
 const EN={
-'GPX-Flug':'GPX Flight','GPX-Flug → Video (9:16)':'GPX Flight → Video (9:16)',
+'GPX-Flug':'GPX Flight',
 'GPX-Datei hierher ziehen':'Drop a GPX file here','oder':'or','klicken':'click','tippen':'tap','zum Auswählen':'to choose one','oder klicken zum Auswählen':'or click to choose one',
 'Nur für Touren in Österreich':'Only for tours in Austria','Nur Österreich: Das Luftbild (basemap.at) deckt nur Österreich ab.':'Austria only: the aerial imagery (basemap.at) covers Austria and nothing else.',
 'Titel im Video':'Title in the video','▶ Abspielen':'▶ Play','Zum Anfang':'Back to start','Dauer':'Duration','Kamerawinkel (Pitch)':'Camera angle (pitch)','Höhenüberzeichnung':'Terrain exaggeration','Pausen zusammenfassen':'Merge pauses',
-'Avatar statt rotem Punkt':'Avatar instead of the red dot','Aktivität':'Activity','Automatisch erkennen':'Detect automatically','Wandern':'Hiking','Laufen':'Running','Radfahren':'Cycling','Skifahren':'Skiing','Gassi gehen':'Dog walk',
-'Personen':'People','Person bearbeiten':'Edit person','Mann':'Man','Frau':'Woman','Bub':'Boy','Mädchen':'Girl','Hund':'Dog','Letti (rotbraun gesprenkelt)':'Letti (red-brown, speckled)','Touchy (weiß und schlank)':'Touchy (white and slender)','Joey (gestromt mit Ringelschwanz)':'Joey (brindle with a curled tail)','Mali (schwarz mit weißer Brust)':'Mali (black with a white chest)','Rüde oder Hündin':'Male or female dog','Zweiter Hund':'Second dog','Kein zweiter Hund':'No second dog','Ein zweiter Hund geht neben dem ersten mit. Beim Pinkeln und beim Geschäft wechseln sie sich ab.':'A second dog walks next to the first one. They take turns doing their business.','Nur beim Gassi gehen: welcher Hund mitgeht. Darunter kannst du einen zweiten dazunehmen.':'Dog walks only: which dog comes along. You can add a second one below.','Rüde (hebt beim Pinkeln das Bein)':'Male (lifts a leg to pee)','Hündin (hockt sich zum Pinkeln hin)':'Female (squats to pee)',
-'Kopfbedeckung':'Headgear','Automatisch (je Aktivität)':'Automatic (by activity)','Kappe':'Cap','Stirnband':'Headband','Helm':'Helmet','Mütze':'Beanie','Keine':'None',
+'Avatar statt rotem Punkt':'Avatar instead of the red dot','Aktivität':'Activity','Automatisch':'Automatic','Wandern':'Hiking','Laufen':'Running','Radfahren':'Cycling','Skifahren':'Skiing','Gassi gehen':'Dog walk',
+'Personen':'People','Person bearbeiten':'Edit person','Mann':'Man','Frau':'Woman','Bub':'Boy','Mädchen':'Girl','Hund':'Dog','Rüde oder Hündin':'Male or female dog','Zweiter Hund':'Second dog','Keiner':'No second dog','Ein zweiter Hund geht neben dem ersten mit. Beim Pinkeln und beim Geschäft wechseln sie sich ab.':'A second dog walks next to the first one. They take turns doing their business.','Nur beim Gassi gehen: welcher Hund mitgeht. Letti ist rotbraun gesprenkelt, Touchy weiß und schlank, Joey gestromt mit Ringelschwanz, Mali schwarz mit weißer Brust.':'Dog walks only: which dog comes along. Letti is red-brown and speckled, Touchy white and slender, Joey brindle with a curled tail, Mali black with a white chest.','Rüde':'Male','Hündin':'Female',
+'Kopfbedeckung':'Headgear','Kappe':'Cap','Stirnband':'Headband','Helm':'Helmet','Mütze':'Beanie','Keine':'None',
 'Gesichtsfoto wählen':'Choose face photo','Entfernen':'Remove','Das Foto bleibt auf deinem Gerät.':'The photo stays on your device.','Foto auf diesem Gerät merken (nur in diesem Browser gespeichert)':'Remember the photo on this device (saved in this browser only)',
 'Ausschnitt: im Oval ziehen, zoomen mit zwei Fingern oder Mausrad.':'Crop: drag inside the oval, zoom with two fingers or the mouse wheel.','Foto-Zoom':'Photo zoom','Drehen':'Rotate','Mund':'Mouth',
 'Echten Mund bewegen (Kiefer)':'Move the real mouth (jaw)','Gezeichneter Mund über dem Foto':'Drawn mouth on top of the photo','Aus':'Off','Mund oben/unten':'Mouth up/down','Mund links/rechts':'Mouth left/right','Mund-Größe':'Mouth size','Avatar-Größe':'Avatar size','Kopfgröße':'Head size',
 'Fotos entlang der Strecke':'Photos along the track','Fotos hinzufügen':'Add photos','Darstellung':'Display','Karte über der Strecke':'Card above the track','Bildschirmfüllend':'Full screen','Anzeigedauer je Foto':'Display time per photo','Die Fotos bleiben auf deinem Gerät.':'The photos stay on your device.',
 'Schnee (Schneefall + Winter-Look)':'Snow (snowfall + winter look)','Schneefall':'Snowfall','Leicht':'Light','Gestöber':'Flurry',
 'Software (genauere Datenrate)':'Software (more exact bitrate)','Grafikkarte (schnell, ungenau)':'Graphics card (fast, less exact)','Exportqualität':'Export quality','Hoch (25 Mbit/s)':'High (25 Mbit/s)','Maximal (40 Mbit/s)':'Maximum (40 Mbit/s)',
-'Video exportieren (MP4, 1080×1920)':'Export video (MP4, 1080×1920)','Abbrechen':'Cancel','Nur Chrome/Edge. Tab beim Export im Vordergrund lassen, im Hintergrund pausiert er.':'Chrome/Edge only. Keep this tab in the foreground during the export; it pauses in the background.',
+'Video exportieren':'Export video','⛶ Vollbild':'⛶ Full screen','✕ Schließen':'✕ Close','Zeitleiste':'Timeline','Figuren':'Figures','Fotos':'Photos','Kamera & Effekte':'Camera & effects','Erweitert':'Advanced','Foto anpassen':'Adjust photo','Andere GPX-Datei wählen':'Choose another GPX file','Abbrechen':'Cancel','Nur Chrome/Edge. Tab beim Export im Vordergrund lassen, im Hintergrund pausiert er.':'Chrome/Edge only. Keep this tab in the foreground during the export; it pauses in the background.',
 'Einstellungen zurücksetzen':'Reset settings','Alle Einstellungen auf Standard zurücksetzen? Tour, Titel, Fotos, Gesichtsfoto und Sprache bleiben erhalten.':'Reset all settings to their defaults? Track, title, photos, face photo and language are kept.',
 'Noch kein Track geladen.':'No track loaded yet.','Diagnose (für Fehlermeldungen)':'Diagnostics (for bug reports)','Diagnose erstellen':'Create diagnostics','Erklärung':'Explanation',
 /* Meldungen */
@@ -214,7 +236,7 @@ const DE=Object.fromEntries(Object.entries(EN).map(([d,e])=>[e,d]));
 let LANG=(()=>{try{const s=localStorage.getItem('lang');if(s==='de'||s==='en')return s}catch(e){}for(const l of navigator.languages||[navigator.language]){const k=String(l).slice(0,2).toLowerCase();if(k==='de'||k==='en')return k}return'en'})();
 const T=(s,...a)=>(LANG==='en'&&EN[s]||s).replace(/\{(\d)\}/g,(m,i)=>a[i]??''),dec=s=>LANG==='de'?String(s).replace('.',','):String(s),LOC=()=>LANG==='de'?'de-AT':'en-GB';
 /* feste Texte der Seite in die aktuelle Sprache tauschen */
-function langPage(){const D=LANG==='en'?EN:DE,sw=s=>{const k=s.trim();return k&&Object.hasOwn(D,k)?s.replace(k,()=>D[k]):s};document.documentElement.lang=LANG;document.title=T('GPX-Flug');document.getElementById('lang').value=LANG;
+function langPage(){const D=LANG==='en'?EN:DE,sw=s=>{const k=s.trim();return k&&Object.hasOwn(D,k)?s.replace(k,()=>D[k]):s};document.documentElement.lang=LANG;document.title=T('GPX-Flug');[...document.getElementById('lang').children].forEach((e,i)=>e.classList.toggle('on',(LANG==='en')===!!i));
  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);for(let n;n=w.nextNode();)if(!/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.tagName)){const x=sw(n.data);if(x!==n.data)n.data=x}
  for(const e of document.querySelectorAll('[title],[aria-label]'))for(const a of['title','aria-label'])if(e.hasAttribute(a))e.setAttribute(a,sw(e.getAttribute(a)))}
 langPage();
@@ -237,7 +259,18 @@ function msg(t,info){const m=$('msg');if(!t){m.style.display='none';return}m.tex
 /* PR: Karten-Pixeldichte passend zu Bühnengröße × Gerätepixeldichte (max. 2 = Exportauflösung) */
 /* Ab PR 1.5 nutzt die Vorschau wie der Export die feineren 128er-Orthokacheln (orthohi) */
 let PR=1;
-function fit(){const cw=document.documentElement.clientWidth||innerWidth,narrow=cw<760;const s=narrow?Math.min(1,(cw-16)/W):Math.min(1,(innerHeight-32)/H,(cw-32)/W);const w=$('stageWrap');w.style.width=W*s+'px';w.style.height=H*s+'px';$('stage').style.transform='scale('+s+')';PR=Math.min(2,Math.max(1,Math.round(s*(devicePixelRatio||1)*4)/4));if(map&&!exporting&&map.getPixelRatio()!==PR){map.setPixelRatio(PR);orthoHi(PR>=1.5)}}
+function fit(){const de=document.documentElement,cl=document.body.classList,cw=de.clientWidth||innerWidth,narrow=cw<760,s=narrow?Math.min(1,(cw-16)/W):Math.min(1,(innerHeight-32)/H,(cw-396)/W);
+ /* gezeigte Größe: Vollbild, kleine Vorschau am Handy (clientHeight ändert sich nicht mit der Adressleiste) oder s. Die Pixeldichte hängt nur an s, damit vorgeladene Kacheln immer passen */
+ const v=cl.contains('big')?Math.min(innerWidth/W,(innerHeight-64)/H):narrow&&!cl.contains('empty')?Math.min(200/W,Math.max(240,de.clientHeight*.44)/H):s,w=$('stageWrap');w.style.width=W*v+'px';w.style.height=H*v+'px';$('stage').style.transform='scale('+v+')';PR=Math.min(2,Math.max(1,Math.round(s*(devicePixelRatio||1)*4)/4));if(map&&!exporting&&map.getPixelRatio()!==PR){map.setPixelRatio(PR);orthoHi(PR>=1.5)}}
+/* Vollbild: über die ganze Seite gelegt, dazu echtes Browser-Vollbild, wo es erlaubt ist. Zurück mit Knopf, Escape oder der Zurück-Geste */
+const isBig=()=>document.body.classList.contains('big');
+function big(on){if(on===isBig())return;document.body.classList.toggle('big',on);$('panel').inert=on;$('full').textContent=T(on?'✕ Schließen':'⛶ Vollbild');$('full').blur();fit();
+ if(!on){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});return}
+ try{document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>{if(!isBig())document.exitFullscreen().catch(()=>{})},()=>{})}catch(e){}}
+$('full').onclick=()=>big(!isBig());document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)big(false);else fit()});addEventListener('keydown',e=>{if(e.key==='Escape')big(false)});
+/* Reiter */
+function tab(i){[...$('tabs').children].forEach((b,k)=>{b.classList.toggle('on',k===i);b.setAttribute('aria-selected',k===i);$('pg'+k).classList.toggle('on',k===i)});scrollTo(0,0)}
+[...$('tabs').children].forEach((b,k)=>b.onclick=()=>tab(k));tab(0);
 function orthoHi(on){if(!track)return;try{map.setLayoutProperty('orthobase','visibility','visible');map.setLayoutProperty('orthohi','visibility',on?'visible':'none');map.setLayoutProperty('ortho','visibility',on?'none':'visible')}catch(e){}}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));addEventListener('load',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();setTimeout(fit,300);
 
@@ -535,7 +568,7 @@ function drawHUD(ctx,st){
 /* ---------- Laden ---------- */
 function setUIEnabled(on){['play','rewind','tl','export'].forEach(i=>$(i).disabled=!on)}
 /* Während Export und Vorladen alles sperren, was Track, Kamera oder Bild ändert (nur Abbrechen und Diagnose bleiben bedienbar) */
-function lockUI(on){for(const e of document.querySelectorAll('#panel input,#panel select,#panel button'))if(e.id!=='cancel'&&e.id!=='diagBtn')e.disabled=on;for(const id of['drop','avPrev'])$(id).classList.toggle('lock',on)}
+function lockUI(on){for(const e of document.querySelectorAll('#app input,#app select,#app button'))if(!['cancel','diagBtn','full'].includes(e.id)&&!e.closest('#tabs'))e.disabled=on;for(const id of['drop','avPrev'])$(id).classList.toggle('lock',on)}
 let lastText='',lastName='';
 /* Österreich-Umriss (Natural Earth 1:50m, vereinfacht auf ~1 km, Grad×100); Luftbild gibt es nur innerhalb */
 const ATP=(s=>{const a=s.split(',').map(v=>v/100),p=[];for(let i=0;i<a.length;i+=2)p.push([a[i],a[i+1]]);return p})('953,4727,961,4739,963,4747,952,4752,965,4753,975,4758,997,4751,1006,4745,1007,4743,1007,4739,1020,4736,1018,4728,1031,4731,1037,4737,1040,4742,1044,4755,1066,4755,1074,4752,1087,4752,1089,4747,1098,4740,1104,4739,1119,4743,1121,4741,1130,4742,1137,4746,1139,4749,1172,4758,1219,4762,1220,4765,1220,4771,1221,4772,1236,4769,1248,4764,1269,4767,1277,4764,1280,4761,1278,4756,1281,4754,1297,4748,1301,4748,1305,4758,1305,4766,1303,4770,1290,4772,1295,4781,1295,4789,1276,4808,1276,4811,1281,4816,1308,4828,1332,4833,1337,4836,1341,4839,1346,4856,1349,4858,1368,4852,1372,4854,1379,4859,1381,4877,1399,4869,1405,4860,1419,4858,1437,4858,1443,4862,1449,4863,1469,4860,1471,4867,1479,4875,1482,4877,1492,4877,1495,4883,1497,4898,1499,4900,1507,4900,1516,4895,1531,4897,1570,4886,1583,4886,1606,4875,1637,4874,1648,4880,1654,4880,1671,4873,1688,4870,1695,4860,1694,4855,1686,4844,1687,4839,1697,4820,1707,4808,1709,4804,1715,4801,1709,4796,1708,4790,1704,4787,1703,4784,1707,4771,1682,4769,1679,4768,1659,4775,1655,4775,1642,4767,1643,4766,1664,4761,1668,4754,1662,4745,1651,4740,1644,4740,1643,4737,1646,4727,1642,4722,1644,4715,1648,4714,1649,4712,1646,4702,1642,4700,1633,4700,1625,4697,1609,4686,1604,4684,1598,4680,1598,4671,1596,4668,1577,4671,1563,4670,1555,4665,1544,4663,1522,4664,1489,4661,1484,4658,1476,4650,1460,4644,1455,4640,1450,4642,1410,4646,1383,4651,1349,4656,1317,4657,1248,4667,1239,4670,1215,4694,1213,4698,1220,4706,1217,4708,1178,4699,1153,4700,1124,4698,1113,4694,1103,4680,1099,4678,1093,4677,1076,4679,1069,4685,1045,4686,1045,4690,1041,4696,1035,4698,1018,4686,1013,4685,1000,4689,988,4694,985,4701,975,4704,958,4706,961,4711,956,4719');
@@ -554,7 +587,7 @@ function loadText(text,fname,keepDur){
  }catch(e){msg(T('GPX konnte nicht gelesen werden: {0}',e.message));return}
  if(!keepDur)$('title').value=track.name||fname.replace(/\.gpx$/i,'');
  if(!keepDur){$('dur').value=durAuto();durLabel()}sizeEst();autoZoom();
- showStats();const tr=track;
+ document.body.classList.remove('empty');fit();showStats();const tr=track;
  if(!map){msg(window.maplibregl?T(NOGL):T('MapLibre konnte nicht geladen werden (Internet?).'));return}
 /* Startbild weg; Luftbild und Gelände erst jetzt einschalten (beim Start lädt die Karte nichts) */
  $('startImg').classList.add('off');orthoHi(PR>=1.5);if(!map.getTerrain())map.setTerrain({source:'dem',exaggeration:+$('exag').value});
@@ -569,7 +602,7 @@ $('drop').onclick=()=>$('file').click();
 $('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''/* dieselbe Datei nochmal wählbar */};
 ['dragenter','dragover'].forEach(n=>$('drop').addEventListener(n,e=>{e.preventDefault();$('drop').classList.add('over')}));
 ['dragleave','drop'].forEach(n=>$('drop').addEventListener(n,e=>{e.preventDefault();$('drop').classList.remove('over')}));
-addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();const f=[...e.dataTransfer.files],im=f.filter(q=>q.type.startsWith('image/'));if(im.length&&!exporting){photosOn(true);addPhotos(im)}loadFile(f.find(q=>!im.includes(q)))});/* gilt für die ganze Seite, auch das Ablagefeld */
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();const f=[...e.dataTransfer.files],im=f.filter(q=>q.type.startsWith('image/'));if(im.length&&!exporting){photosOn(true);addPhotos(im);tab(2)}loadFile(f.find(q=>!im.includes(q)))});/* gilt für die ganze Seite, auch das Ablagefeld */
 
 
 /* ---------- Diagnose ---------- */
@@ -630,7 +663,7 @@ function avMakeCrop(){
  const x=c.getContext('2d');x.translate(160,160);x.scale(320/sz,320/sz);x.rotate(-AV.rot);x.drawImage(AV.img,-AV.cx,-AV.cy);AV.crop=c;
  if(AV.mpx==null)avSlidersToMouth();else avMouthToSliders();
  avPreview();avSave()}
-function avOpts(){$('avPhotoOpts').style.display=AV.img?'block':'none';$('avRemL').style.display=AV.img?'flex':'none';$('avMouthOpts').style.display=$('avMouth').value!=='off'?'block':'none'}
+function avOpts(){$('avPhotoOpts').style.display=AV.img?'block':'none';$('avRemL').style.display=AV.img?'flex':'none';$('avFit').style.display=AV.img?'':'none';$('avMouthOpts').style.display=$('avMouth').value!=='off'?'block':'none'}
 const avRedraw=()=>{if(track&&!playing&&!exporting)renderAt(curT)};
 /* Foto merken: nur lokal in IndexedDB dieses Browsers, nur wenn angehakt; verkleinert auf max. 2048 px */
 const avDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('gpxflug',1);r.onupgradeneeded=()=>r.result.createObjectStore('av');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
@@ -702,7 +735,7 @@ function avSetImg(src){/* große Fotos verkleinern: spart Speicher, Ausschnitt b
 $('avatar').addEventListener('change',()=>{$('avBox').style.display=$('avatar').checked?'block':'none';if(track&&!playing&&!exporting)renderAt(curT)});
 $('avKind').addEventListener('change',()=>{avDogVis();if(track&&!playing&&!exporting)renderAt(curT)});
 /* Mann/Frau und Rüde/Hündin: im Browser gemerkt (unabhängig vom Foto) */
-function avDogVis(){$('avDogL').style.display=(track?curKind():$('avKind').value)==='dog'?'':'none';$('avDog2L').style.display=$('avDog2M').value?'':'none'}
+function avDogVis(){$('avDogL').style.display=(track?curKind():$('avKind').value)==='dog'?'':'none';$('avDog2L').style.display=$('avDog2M').value?'':'none';$('avDet').style.display=$('avKind').value==='auto'?'block':'none'}
 const avMem=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 for(const id of['avN','avSex','avDogM','avDog','avDog2M','avDog2']){try{const v=localStorage.getItem(id);if(v&&[...$(id).options].some(o=>o.value===v))$(id).value=v}catch(e){}$(id).addEventListener('change',()=>{avMem(id==='avSex'?pKey(id,cur):id,$(id).value);if(id==='avDog2M')avDogVis();if(id==='avN'){if(cur>=groupN())pSel(0);avTabs()}avRedraw()})}
 for(let k=1;k<4;k++)try{const v=localStorage.getItem(pKey('avSex',k));if([...$('avSex').options].some(o=>o.value===v))PP[k].v.avSex=v}catch(e){}
@@ -1279,7 +1312,7 @@ let lastNow=0;
 const PS={f:0,slow:0,busy:0,ras:0,geo:0,t0:0,tot:0,last:null};
 function tick(now){if(!playing){if(!exporting)wakeOff();return}const dt=Math.min(0.1,(now-lastNow)/1000);if(now-lastNow>50)PS.slow++;if(!map.areTilesLoaded())PS.busy++;if(!map.isSourceLoaded(PR>=1.5?'orthohi':'ortho')||!map.isSourceLoaded('dem'))PS.ras++;if(!map.isSourceLoaded('prog')||!map.isSourceLoaded('head'))PS.geo++;PS.f++;lastNow=now;let t=curT+dt;const D=phases().D;if(t>=D){t=D;playing=false;$('play').textContent=T('▶ Abspielen')}renderAt(t);if(playing)requestAnimationFrame(tick);else if(!exporting)wakeOff()}
 $('play').onclick=async()=>{if(!track||exporting)return;if(playing){playing=false;$('play').textContent=T('▶ Abspielen');return}
- if(preKey!==curKey()){if(bgKey===curKey()){preKey=bgKey;try{$('stageWrap').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}}else{bgStop();const ok=await preload();$('play').textContent=T('▶ Abspielen');if(!ok)return}}
+ if(preKey!==curKey()){if(bgKey===curKey()){preKey=bgKey}else{bgStop();const ok=await preload();$('play').textContent=T('▶ Abspielen');if(!ok)return}}
  if(curT>=phases().D-0.01)renderAt(0);PS.f=0;PS.slow=0;PS.busy=0;PS.ras=0;PS.geo=0;PS.t0=performance.now();playing=true;$('play').textContent='❚❚ Pause';wakeOn();lastNow=performance.now();requestAnimationFrame(tick)};
 /* Tippen/Klicken auf die Vorschau: ohne Track Datei wählen, sonst Abspielen/Pause */
 $('stageWrap').addEventListener('click',async e=>{if(exporting||$('cover').classList.contains('on'))return;if(!track){$('file').click();return}if($('play').disabled)return;await $('play').onclick();const ic=$('tapIc');ic.textContent=playing?'❚❚':'▶';ic.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>ic.classList.remove('on')))});
@@ -1374,7 +1407,7 @@ async function exportVideo(){
  finally{try{if(enc&&enc.state!=='closed')enc.close()}catch(e){}
   settleMax=30000;cover.hide();map.setPixelRatio(PR);orthoHi(PR>=1.5);exporting=false;wakeOff();$('cancel').style.display='none';lockUI(false);if(ok)setTimeout(()=>{$('bar').style.display='none'},2000);else $('bar').style.display='none';renderAt(0)}
 }
-const cover={show(t){$('cvT').textContent=t;$('cvB').style.width='0';$('cvS').textContent='';$('cover').classList.add('on');try{$('stageWrap').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}},set(p,sub){$('cvB').style.width=Math.round(p)+'%';$('cvS').textContent=sub||''},hide(){$('cover').classList.remove('on')}};
+const cover={show(t){$('cvT').textContent=t;$('cvB').style.width='0';$('cvS').textContent='';$('cover').classList.add('on')},set(p,sub){$('cvB').style.width=Math.round(p)+'%';$('cvS').textContent=sub||''},hide(){$('cover').classList.remove('on')}};
 let preKey='';
 const curKey=()=>lastText.length+'|'+$('pitch').value+'|'+$('zoom').value+'|'+$('merge').checked;
 /* Hintergrund-Vorladen gleich nach dem Laden des Tracks: eine unsichtbare Zweitkarte fliegt die Kamerapositionen ab,
@@ -1417,7 +1450,7 @@ const TIPS={
  avKind:'Bestimmt Figur und Bewegung. „Automatisch“ erkennt die Aktivität aus der GPX-Datei und dem Tempo. „Gassi gehen“ zeigt die Figur mit Hund, inklusive Pinkel- und Geschäftspausen.',
  avN:'Bis zu vier Personen gehen oder fahren leicht versetzt miteinander. Kleidungsfarben vergibt die App. Aussehen, Kopfbedeckung und Gesichtsfoto stellst du je Person ein; Aktivität und Größe gelten für alle. Kinder gehen vorne, damit man sie sieht. Bei der Rast essen und trinken alle abwechselnd. Beim Gassi gehen führt Person 1 den Hund; gehen zwei Hunde mit, führt Person 2 den zweiten.',
  avSex:'Aussehen der Figur: Mann, Frau (lange Haare, beim Radfahren und Skifahren mit Pferdeschwanz), Bub oder Mädchen (Kinder sind kleiner und haben einen größeren Kopf, das Mädchen trägt Zöpfe).',
- avDogM:'Nur beim Gassi gehen: welcher Hund mitgeht. Darunter kannst du einen zweiten dazunehmen.',
+ avDogM:'Nur beim Gassi gehen: welcher Hund mitgeht. Letti ist rotbraun gesprenkelt, Touchy weiß und schlank, Joey gestromt mit Ringelschwanz, Mali schwarz mit weißer Brust.',
  avDog2M:'Ein zweiter Hund geht neben dem ersten mit. Beim Pinkeln und beim Geschäft wechseln sie sich ab.',
  avDog:'Nur beim Gassi gehen: Ein Rüde hebt beim Pinkeln das Bein, eine Hündin hockt sich hin.',
  avDog2:'Nur beim Gassi gehen: Ein Rüde hebt beim Pinkeln das Bein, eine Hündin hockt sich hin.',
@@ -1452,13 +1485,13 @@ const TIPS={
   ic.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(cur===ic&&e.pointerType!=='mouse'&&performance.now()-at>400){ic.blur();hide()}else{ic.focus();show(ic)}})}
  addEventListener('scroll',hide,{passive:true});addEventListener('keydown',e=>{if(e.key==='Escape')hide()})}
 /* Sprache umschalten: feste Texte tauschen, zusammengesetzte neu schreiben */
-$('lang').onchange=()=>{LANG=$('lang').value;try{localStorage.setItem('lang',LANG)}catch(e){}langPage();durLabel();sizeEst();showStats();avUpdateKind();$('avFace').textContent=T(AV.note);if(PH.list.length)photosChanged();if(track&&map&&!playing)renderAt(curT)};
+$('lang').onclick=()=>{LANG=LANG==='de'?'en':'de';try{localStorage.setItem('lang',LANG)}catch(e){}langPage();durLabel();sizeEst();showStats();avUpdateKind();$('avFace').textContent=T(AV.note);if(PH.list.length)photosChanged();if(track&&map&&!playing)renderAt(curT)};
 /* Zurücksetzen: Standardwerte stehen im HTML. Nur Abweichendes wird gesetzt und wie von Hand gemeldet (input/change), damit alles mitzieht.
    Ausgenommen: Titel, Sprache, Dateien, Zeitleiste sowie alles, was zum Gesichtsfoto gehört (Merken, Ausschnitt, Mund-Lage) */
 $('reset').onclick=()=>{if(exporting||!confirm(T('Alle Einstellungen auf Standard zurücksetzen? Tour, Titel, Fotos, Gesichtsfoto und Sprache bleiben erhalten.')))return;
  playing=false;$('play').textContent=T('▶ Abspielen');
  if(cur)pSel(0);for(let k=1;k<4;k++){const d=sexDef(k);Object.assign(PP[k].v,{avSex:d,avGear:'auto',avMouth:'jaw'});avMem(pKey('avSex',k),d)}
- const keep=['title','lang','tl','avRem','avZ','avR','avM','avMX','avMS'],send=e=>{for(const n of['input','change'])e.dispatchEvent(new Event(n,{bubbles:true}))};
+ const keep=['title','avRem','avZ','avR','avM','avMX','avMS'],send=e=>{for(const n of['input','change'])e.dispatchEvent(new Event(n,{bubbles:true}))};
  for(const e of document.querySelectorAll('#panel input:not([type=file]),#panel select')){if(keep.includes(e.id))continue;
   if(e.type==='checkbox'){if(e.checked!==e.defaultChecked){e.checked=e.defaultChecked;send(e)}continue}
   const d=e.id==='dur'&&track?String(durAuto()):e.tagName==='SELECT'?([...e.options].find(o=>o.defaultSelected)||e.options[0]).value:e.defaultValue;
