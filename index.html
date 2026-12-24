@@ -182,7 +182,7 @@ const EN={
 /* Erklärungen */
 'Erscheint oben im Video. Wird beim Laden mit dem Namen aus der GPX-Datei vorausgefüllt.':'Shown at the top of the video. Filled in with the name from the GPX file when you load it.',
 'Länge des fertigen Videos. Beim Laden wird ein Wert passend zur Streckenlänge vorgeschlagen (15–90 s). Fotos entlang der Strecke kommen zusätzlich dazu.':'Length of the finished video. When you load a track, a value that suits its length is suggested (15–90 s). Photos along the track add to this.',
-'Neigung der Kamera. Kleiner Wert: Blick eher von oben. Großer Wert: flacher Blick Richtung Horizont.':'Tilt of the camera. Low value: more of a view from above. High value: a flat view towards the horizon.',
+'Neigung der Kamera. Kleiner Wert: Blick eher von oben. Großer Wert: flacher Blick Richtung Horizont. Steht ein Berg im Weg, schaut die Kamera dort von selbst steiler nach unten.':'Tilt of the camera. Low value: more of a view from above. High value: a flat view towards the horizon. If a mountain is in the way, the camera looks down more steeply there by itself.',
 'Wie nah die Kamera über dem Boden fliegt. Höher = näher und detailreicher, die Landschaft zieht aber schneller vorbei. „(auto)“: passt sich an Strecke und Dauer an, damit die Kamera nicht zu schnell fliegt. Sobald du den Regler bewegst, gilt dein Wert.':'How close to the ground the camera flies. Higher = closer and more detailed, but the landscape passes by faster. “(auto)”: adapts to track and duration so the camera does not fly too fast. As soon as you move the slider, your value applies.',
 'Macht Berge und Täler höher als in echt, damit das Gelände plastischer wirkt. 1,0× = echte Höhen.':'Makes mountains and valleys taller than in reality, so the terrain looks more three-dimensional. 1.0× = real heights.',
 'Wo du länger stillgestanden bist (Rast, Ampel), springt das GPS-Signal etwas herum. Diese Punkte werden zu einem zusammengefasst, damit die Linie dort nicht zittert. Distanz und Aufstieg ändern sich dadurch meist nur wenig.':'Where you stood still for a while (a rest, a traffic light), the GPS signal jumps around a little. These points are merged into one so the line does not jitter there. Distance and ascent usually change only slightly.',
@@ -385,7 +385,7 @@ function overviewCam(){
 }
 /* oberer Kartenrand (px): legt den Punkt auf (H+TOP)/2 = 545 px, mit Abstand zum Höhenprofil (ab ~670 px), auch wenn er durch die Kameraglättung bis ~60 px wandert */
 const TOP=130;
-function followCam(f){const o=opts(),c=camPath(phases().F);return{center:[at(c.lon,f),at(c.lat,f)],zoom:o.zoom,pitch:o.pitch,bearing:(at(c.bear,f)%360+360)%360,top:TOP}}
+function followCam(f){const o=opts(),c=camPath(phases().F);return{center:[at(c.lon,f),at(c.lat,f)],zoom:o.zoom,pitch:pitchAt(f),bearing:(at(c.bear,f)%360+360)%360,top:TOP}}
 /* Gassi-Ereignisse: Stopps aus der Standzeit, daraus Rast / Pinkeln / einmal Kacken; im Video hält der Avatar dort kurz an */
 function findStops(tr){const I=tr.idle,N=tr.N,out=[];if(!tr.hasTime)return out;let k=0;
  while(k<N-1){if(I[k+1]-I[k]>2){let j=k,sum=0,gap=0,best=k,bg=0;while(j<N-1&&gap<=3){const g=I[j+1]-I[j];if(g>2){sum+=g;gap=0;if(g>bg){bg=g;best=j}}else gap++;j++}if(sum>=30)out.push({k:best,d:sum});k=j}else k++}
@@ -430,6 +430,38 @@ const SIGB=0.8,SIGC=0.3;
 function camPath(F){const v=flight(F).v,c=track._cam;if(c&&c.v===v)return c;const N=track.N,B=track.bear,un=new Float64Array(N);un[0]=B[0];for(let i=1;i<N;i++)un[i]=un[i-1]+((B[i]-B[i-1]+540)%360)-180;
  const G=(a,s)=>{const w=Math.ceil(s*3),k=[],o=new Float64Array(N);let sum=0;for(let q=-w;q<=w;q++){const g=Math.exp(-q*q/(2*s*s));k.push(g);sum+=g}for(let i=0;i<N;i++){let t=0;for(let q=-w;q<=w;q++)t+=a[Math.min(N-1,Math.max(0,i+q))]*k[q+w];o[i]=t/sum}return o},n=v*(N-1);
  return track._cam={v,bear:G(un,SIGB*n),lat:G(track.clat,SIGC*n),lon:G(track.clon,SIGC*n)}}
+/* ---------- Freie Sicht: Neigung der Kamera ans Gelände anpassen ---------- */
+/* Eigenes Höhenraster um den Kameraweg (dieselben Kacheln wie das Gelände, Zoom 13 oder gröber, höchstens 120 Stück), weil MapLibre nur Höhen im aktuellen Bild kennt.
+   Fehlende Kacheln liefern NaN: dort gilt die Sicht als frei. */
+const camDist=(z,la)=>1.5*H*156543.03392*Math.cos(la*rad)/2/2**z;/* Abstand Kamera–Bildmitte in m (MapLibre: 1,5 × Bildhöhe bei 36,87° Bildwinkel) */
+const tX=(lo,n)=>(lo+180)/360*n,tY=(la,n)=>(1-Math.asinh(Math.tan(la*rad))/Math.PI)/2*n;
+async function demLoad(tr,pad){let Z=13,K;const Q=[],[x0,y0,x1,y1]=tr.bbox;for(let k=0;k<tr.N;k+=10)Q.push([tr.lon[k],tr.lat[k],pad]);
+ /* dazu der Weg der Bildmitte beim Anfangs- und Schlussschwenk */for(const k of[0,tr.N-1])for(let u=0;u<=1;u+=0.02)Q.push([lerp(tr.lon[k],(x0+x1)/2,u),lerp(tr.lat[k],(y0+y1)/2,u),300]);
+ for(;;Z--){K=new Set();const n=2**Z;for(const[lo,la,w]of Q){const a=w/111320,b=a/Math.cos(la*rad);
+   for(let x=Math.max(0,Math.floor(tX(lo-b,n)));x<=Math.min(n-1,tX(lo+b,n));x++)for(let y=Math.max(0,Math.floor(tY(la+a,n)));y<=Math.min(n-1,tY(la-a,n));y++)if(K.size<=120)K.add(x+'/'+y)}if(K.size<=120)break;if(Z<=8){K.clear();break}/* unsinnig weit gestreute Punkte */}
+ const T=new Map();let bad=0;await Promise.all([...K].map(async k=>{try{const q=await fetch('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+Z+'/'+k+'.png',{signal:AbortSignal.timeout(30000)});if(!q.ok)throw 0;
+  const im=await createImageBitmap(await q.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const d=x.getImageData(0,0,256,256).data,h=new Int16Array(65536);
+  for(let i=0;i<65536;i++)h[i]=(d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768)*8;T.set(k,h)}catch(e){bad++}}));
+ tr.dem={T,n:2**Z*256};tr.demBad=bad;if(track===tr&&map&&!playing&&!exporting)renderAt(curT)}
+/* Raster holen, falls es fehlt, unvollständig ist oder nach einer Zoom-Änderung nicht weit genug reicht */
+function demReady(){const tr=track,pad=camDist(opts().zoom,tr.lat[0])+300;if(!tr.demP||tr.demBad||pad>tr.demPad){tr.demBad=0;tr.demPad=pad;tr.demP=demLoad(tr,pad)}return tr.demP}
+function demAt(D,lo,la){const x=tX(lo,D.n)-.5,y=tY(la,D.n)-.5,i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,g=(i,j)=>{const t=D.T.get((i>>8)+'/'+(j>>8));return t?t[(j&255)*256+(i&255)]/8:NaN};
+ return(g(i,j)*(1-u)+g(i+1,j)*u)*(1-v)+(g(i,j+1)*(1-u)+g(i+1,j+1)*u)*v}
+/* Neigung entlang der Strecke: der Regler ist der Wunschwert. Steht ein Berg zwischen Kamera und Punkt oder käme die Kamera dem Hang zu nahe, schaut sie dort steiler nach unten (bis 20°).
+   Weich: höchstens PRATE Grad/s, dann gleitendes Minimum und Mittel über dasselbe Fenster (±PWIN s), damit der geglättete Wert nie über dem erlaubten liegt */
+const PRATE=15,PWIN=0.8;
+function pitchPath(){const o=opts(),F=phases().F,C=camPath(F),D=track.dem,ex=+$('exag').value,key=[o.pitch,o.zoom,ex].join(),q=track._pit;if(q&&q.C===C&&q.D===D&&q.key===key)return q.P;
+ const N=track.N,T=1/C.v,n=Math.max(2,Math.ceil(T/0.12)+1),dt=T/(n-1),A=new Float64Array(n);
+ for(let i=0;i<n;i++){const f=i/(n-1)*(N-1),lo=at(track.lon,f),la=at(track.lat,f),cx=at(C.lon,f),cy=at(C.lat,f),b=at(C.bear,f)*rad,mx=111320*Math.cos(la*rad),d=camDist(o.zoom,cy),e0=demAt(D,cx,cy)*ex,h0=demAt(D,lo,la)*ex+3;
+  const free=p=>{const w=d*Math.sin(p*rad),x=cx-Math.sin(b)*w/mx,y=cy-Math.cos(b)*w/111320,z=e0+d*Math.cos(p*rad),L=Math.hypot((x-lo)*mx,(y-la)*111320);
+   for(let a=0;a<360;a+=45)if(z-demAt(D,x+Math.sin(a*rad)*120/mx,y+Math.cos(a*rad)*120/111320)*ex<60)return false;if(z-demAt(D,x,y)*ex<60)return false;
+   for(let r=40;r<L;r+=20){const u=r/L;if(h0+(z-h0)*u-demAt(D,lo+(x-lo)*u,la+(y-la)*u)*ex<Math.min(15,r*.06))return false}return true};
+  let p=o.pitch;while(p>20&&!free(p))p=Math.max(20,p-2.5);A[i]=p}
+ for(let i=1;i<n;i++)A[i]=Math.min(A[i],A[i-1]+PRATE*dt);for(let i=n-2;i>=0;i--)A[i]=Math.min(A[i],A[i+1]+PRATE*dt);
+ const w=Math.max(1,Math.round(PWIN/dt)),c=i=>Math.min(n-1,Math.max(0,i)),M=A.map((_,i)=>{let m=90;for(let k=-w;k<=w;k++)m=Math.min(m,A[c(i+k)]);return m}),
+  P=M.map((_,i)=>{let s=0,g=0;for(let k=-w;k<=w;k++){const e=1+Math.cos(Math.PI*k/(w+1));s+=e*M[c(i+k)];g+=e}return s/g});
+ track._pit={C,D,key,P};return P}
+function pitchAt(f){if(!track.dem)return opts().pitch;const P=pitchPath();return at(P,f/(track.N-1)*(P.length-1))}
 function stateAt(t){
  const P=phases();t=Math.min(P.D,Math.max(0,t));const ov=overviewCam();let cam,p,ev=null,ep=0;
  if(t<P.I){p=0;const u=ease(t/P.I),b=followCam(0);cam=mix(ov,b,u)}
@@ -441,8 +473,9 @@ function mix(a,b,u){return{center:[lerp(a.center[0],b.center[0],u),lerp(a.center
 
 let lastSt=null,needFix=false;
 /* Kamera setzen. Die Geländehöhe der Bildmitte geben wir selbst mit: MapLibre 5 fragt sie in jumpTo() mit gebrochenem Zoom ab,
-   bekommt dann eine falsche Höhe und lässt in der Bewegung ferne Kacheln aus. */
-function camTo(m,c){const o={center:c.center,zoom:c.zoom,pitch:c.pitch,bearing:c.bearing,padding:{top:Math.max(0,Math.round(c.top)),bottom:0,left:0,right:0}},e=m.queryTerrainElevation(c.center);if(e!=null&&isFinite(e))o.elevation=e;m.jumpTo(o)}
+   bekommt dann eine falsche Höhe und lässt in der Bewegung ferne Kacheln aus.
+   Die Höhe kommt aus unserem Raster, und MapLibre darf sie nicht nachstellen (Clamped): Fehlt ihm die passende Geländekachel, nimmt es eine sehr grobe, und das Bild springt um 100 px und mehr. */
+function camTo(m,c){const o={center:c.center,zoom:c.zoom,pitch:c.pitch,bearing:c.bearing,padding:{top:Math.max(0,Math.round(c.top)),bottom:0,left:0,right:0}},g=track&&track.dem?demAt(track.dem,...c.center)*+$('exag').value:NaN,e=isFinite(g)?g:m.queryTerrainElevation(c.center);m.setCenterClampedToGround(!isFinite(g));if(e!=null&&isFinite(e))o.elevation=e;m.jumpTo(o)}
 function renderAt(t){
  if(!track||!map)return;curT=t;const st=stateAt(t);const c=st.cam;
  camTo(map,c);
@@ -1160,7 +1193,7 @@ async function exportVideo(){
   let encErr=null;
   enc=new VideoEncoder({output:(c,m)=>{try{muxer.addVideoChunk(c,m)}catch(e){encErr=encErr||e}},error:e=>{encErr=e}});
   enc.configure(encCfg)
-  map.setPixelRatio(2);map.setLayoutProperty('orthohi','visibility','visible');map.setLayoutProperty('ortho','visibility','none');await settle();
+  map.setPixelRatio(2);map.setLayoutProperty('orthohi','visibility','visible');map.setLayoutProperty('ortho','visibility','none');await demReady();await settle();
   const comp=document.createElement('canvas');comp.width=VW;comp.height=VH;const cx=comp.getContext('2d');
   const t1=performance.now();hidMs=0;
   for(let i=0;i<frames;i++){
@@ -1191,12 +1224,12 @@ let preKey='';
 const curKey=()=>lastText.length+'|'+$('pitch').value+'|'+$('zoom').value+'|'+$('merge').checked;
 /* Hintergrund-Vorladen gleich nach dem Laden des Tracks: eine unsichtbare Zweitkarte fliegt die Kamerapositionen ab,
    damit Orthofoto- und Höhenkacheln im Browser-Cache liegen. Die Bedienung bleibt frei; preload() beim Abspielen ist danach kurz. */
-let bg=null,bgKey='';
-function bgStop(){if(!bg)return;bg.stop=true;try{bg.m.remove()}catch(e){}bg.el.remove();bg=null;if(bgKey!==curKey())$('bgInfo').textContent=''}
+let bg=null,bgKey='',bgNo=0;
+function bgStop(){bgNo++;if(!bg)return;bg.stop=true;try{bg.m.remove()}catch(e){}bg.el.remove();bg=null;if(bgKey!==curKey())$('bgInfo').textContent=''}
 /* Zeitpunkte zum Vorladen: n gleiche Schritte, der Schlussschwenk zusätzlich alle 0,12 s (dort wechselt der Zoom so schnell, dass sonst Zwischenstufen fehlen) */
 const preTimes=n=>{const P=phases(),L=[];for(let i=0;i<=n;i++)L.push(P.D*i/n);for(let t=P.D-P.O;t<P.D;t+=0.12)L.push(t);return L.sort((a,b)=>a-b)};
 async function bgPreload(){
- bgStop();if(!track||!map||!window.maplibregl||exporting)return;const key=curKey();if(bgKey===key)return;
+ bgStop();if(!track||!map||!window.maplibregl||exporting)return;const key=curKey();if(bgKey===key)return;const no=bgNo;await demReady();if(no!==bgNo||exporting||curKey()!==key)return;/* inzwischen abgebrochen oder neu gestartet */
  const el=document.createElement('div');el.style.cssText='position:fixed;left:-'+(W+100)+'px;top:0;width:'+W+'px;height:'+H+'px;pointer-events:none';document.body.appendChild(el);
  const st=map.getStyle(),hi=map.getLayoutProperty('orthohi','visibility')==='visible';let m;
  try{m=new maplibregl.Map({container:el,interactive:false,attributionControl:false,fadeDuration:0,maxPitch:80,pixelRatio:1,maxTileCacheSize:300,
@@ -1214,14 +1247,14 @@ async function bgPreload(){
 async function preload(){
  if(!track||exporting)return false;exporting=true;cancelExp=false;playing=false;lockUI(true);$('cancel').style.display='inline-block';$('bar').style.display='block';cover.show(T('Karte wird geladen'));
  const L=preTimes(Math.max(40,Math.min(300,Math.ceil(track.total/300)))),n=L.length-1;let ok=true;
- try{for(let i=0;i<=n;i++){if(cancelExp){ok=false;break}renderAt(L[i]);await settle();$('bar').firstChild.style.width=(100*i/n)+'%';$('expInfo').textContent=T('Karte wird geladen … {0} %',Math.round(100*i/n));cover.set(100*i/n,T('Einmalig vor dem Abspielen · {0} %',Math.round(100*i/n)));$('play').textContent=T('Lade {0} %',Math.round(100*i/n))}}
+ try{await demReady();for(let i=0;i<=n;i++){if(cancelExp){ok=false;break}renderAt(L[i]);await settle();$('bar').firstChild.style.width=(100*i/n)+'%';$('expInfo').textContent=T('Karte wird geladen … {0} %',Math.round(100*i/n));cover.set(100*i/n,T('Einmalig vor dem Abspielen · {0} %',Math.round(100*i/n)));$('play').textContent=T('Lade {0} %',Math.round(100*i/n))}}
  finally{cover.hide();exporting=false;$('cancel').style.display='none';$('bar').style.display='none';$('expInfo').textContent='';lockUI(false);renderAt(0)}
  if(ok)preKey=curKey();return ok}
 /* ---------- Erklärungen: „i“ neben jeder Option, Text beim Drüberfahren (Maus) oder Antippen (Handy) ---------- */
 const TIPS={
  title:'Erscheint oben im Video. Wird beim Laden mit dem Namen aus der GPX-Datei vorausgefüllt.',
  dur:'Länge des fertigen Videos. Beim Laden wird ein Wert passend zur Streckenlänge vorgeschlagen (15–90 s). Fotos entlang der Strecke kommen zusätzlich dazu.',
- pitch:'Neigung der Kamera. Kleiner Wert: Blick eher von oben. Großer Wert: flacher Blick Richtung Horizont.',
+ pitch:'Neigung der Kamera. Kleiner Wert: Blick eher von oben. Großer Wert: flacher Blick Richtung Horizont. Steht ein Berg im Weg, schaut die Kamera dort von selbst steiler nach unten.',
  zoom:'Wie nah die Kamera über dem Boden fliegt. Höher = näher und detailreicher, die Landschaft zieht aber schneller vorbei. „(auto)“: passt sich an Strecke und Dauer an, damit die Kamera nicht zu schnell fliegt. Sobald du den Regler bewegst, gilt dein Wert.',
  exag:'Macht Berge und Täler höher als in echt, damit das Gelände plastischer wirkt. 1,0× = echte Höhen.',
  merge:'Wo du länger stillgestanden bist (Rast, Ampel), springt das GPS-Signal etwas herum. Diese Punkte werden zu einem zusammengefasst, damit die Linie dort nicht zittert. Distanz und Aufstieg ändern sich dadurch meist nur wenig.',
