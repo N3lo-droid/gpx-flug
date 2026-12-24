@@ -1078,11 +1078,11 @@ function drawFig(ctx,st,g0){
  if(DOG){ctx.beginPath();ctx.ellipse(DX*fc*0.72/KS,0,24/KS,4.5/KS,0,0,7);ctx.fill();if(D2){ctx.beginPath();ctx.ellipse((DX+X2)*fc*0.72/KS,Y2*0.72/KS,23/KS,4.2/KS,0,0,7);ctx.fill()}}
  ctx.save();ctx.scale(0.72*(side?fc:1),0.72);
  if(kind==='hike'||kind==='run'||G){
-  const R=kind==='run',PANTS=R?PC('#1f2a44'):G?'#4a4d57':PC('#3b4a6b'),SHIRT=R?PC('#2b7fd1'):G?PC('#2f6b8a'):PC('#d9482f'),PACK=PC('#c9822b'),SHOE=R?'#d7ff3a':BOOT,ls=fc<0?-1:1;let dogP=null,dogP2=null;
+  const R=kind==='run',PANTS=R?PC('#1f2a44'):G?'#4a4d57':PC('#3b4a6b'),SHIRT=R?PC('#2b7fd1'):G?PC('#2f6b8a'):PC('#d9482f'),PACK=PC('#c9822b'),SHOE=R?'#d7ff3a':BOOT,ls=fc<0?-1:1;let dogP=null;const leash=(hx,hy,d)=>{const mx=(hx+d[0])/2,my=Math.max(hy,d[1])+16;ctx.strokeStyle='#6e4322';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(hx,hy);ctx.quadraticCurveTo(mx,my,d[0],d[1]);ctx.stroke()},lhy=-50+by+Math.sin(ph+(ls>0?Math.PI:0))*amp*2;/* Höhe der Leinenhand */
   /* Gassi: Hund (Letti) neben dem Menschen, zuerst gezeichnet; Leine folgt nach den Armen */
   if(DOG){if(ev)ev.dir=fc<0?-1:1;const dOff=ev&&(ev.type==='pee'||ev.type==='poop')?20*smo(ep/0.12)*(1-smo((ep-0.88)/0.12)):0;/* Hund tritt fürs Geschäft etwas zur Seite */
    const bz=ev&&(ev.type==='pee'||ev.type==='poop'),b2=bz&&isD2(ev),ac=ev&&ev.type,o2=X2+dOff*(b2?1.5:1);/* der zweite macht immer Platz */ctx.save();ctx.scale(1/KS,1/KS);
-   if(D2){ctx.save();ctx.translate((DX+o2)*fc,Y2);ctx.scale(0.95,0.95);const q=drawDog(ctx,0,fc,t+0.17,amp,rest,bz&&!b2?null:ac,ep,$('avDog2').value==='f',D2);ctx.restore();dogP2=[(q[0]*0.95+(DX+o2)*fc)/KS,(q[1]*0.95+Y2)/KS]}
+   if(D2){ctx.save();ctx.translate((DX+o2)*fc,Y2);ctx.scale(0.95,0.95);const q=drawDog(ctx,0,fc,t+0.17,amp,rest,bz&&!b2?null:ac,ep,$('avDog2').value==='f',D2);ctx.restore();ctx.restore();/* seine Leine gleich danach, sie läuft hinter dem vorderen Hund */leash(ls*22,lhy,[(q[0]*0.95+(DX+o2)*fc)/KS,(q[1]*0.95+Y2)/KS]);ctx.save();ctx.scale(1/KS,1/KS)}
    dogP=drawDog(ctx,(DX+(b2?0:dOff))*fc,fc,t,amp,rest,b2?null:ac,ep,$('avDog').value==='f').map(v=>v/KS);ctx.restore()}
   if(sit>0){ctx.globalAlpha=Math.min(1,sit*1.6);const st=()=>{ctx.beginPath();ctx.moveTo(-31,1);ctx.quadraticCurveTo(-34,-14,-22,-21);ctx.quadraticCurveTo(-4,-27,16,-23);ctx.quadraticCurveTo(33,-17,32,1);ctx.closePath()};st();ctx.fillStyle='#8b8f94';ctx.fill();ctx.save();st();ctx.clip();ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.ellipse(-4,-22,28,6,0,0,7);ctx.fill();ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(-40,-6,80,10);ctx.restore();ctx.globalAlpha=1}
   if(!R&&!G){ctx.fillStyle=PACK;rr(-17,-84+by+lean*0.6,34,44,8);ctx.fill();ctx.fillStyle=PC('#8a5a1c');rr(-14,-91+by+lean*0.6,28,10,5);ctx.fill()}
@@ -1096,11 +1096,11 @@ function drawFig(ctx,st,g0){
   for(const sg of[-1,1]){const sw=Math.sin(ph+(sg>0?Math.PI:0))*amp,sx=sg*15,sy=-72+by+lean*0.8;
    let hx=sg*(21+Math.abs(sw)*2),hy=-50+by+sw*(R?14:7)*(1+0.5*down)-effort*4;
    if(R){hx=sg*(18+Math.abs(sw)*2);hy=-60+by+sw*13}
-   const dh=G?-ls:1;if(DOG&&sg===ls){hx=sg*22;hy=-50+by+sw*2}
+   const dh=G?-ls:1;if(DOG&&sg===ls){hx=sg*22;hy=lhy}
    if(ch&&!(DOG&&sg===ls)){/* Gipfel: Arme hoch, winken */hx=sg*38;hy=-112+by+Math.sin(t*9+(sg>0?0:1.6))*5}
    if(drinking&&sg===dh){drk={sx,sy,sg,c:R?SKIN:SHIRT,w:R?6:7};continue}
    limb(sx,sy,hx,hy,R?6:7,R?SKIN:SHIRT);ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(hx,hy,3.6,0,7);ctx.fill();
-   if(G&&sg===ls&&dogP)for(const d of[dogP2,dogP]){if(!d)continue;const mx=(hx+d[0])/2,my=Math.max(hy,d[1])+(d===dogP2?6:16);ctx.strokeStyle='#6e4322';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(hx,hy);ctx.quadraticCurveTo(mx,my,d[0],d[1]);ctx.stroke()}
+   if(G&&sg===ls&&dogP)leash(hx,hy,dogP);
    if(!R&&!G&&effort>0.3){ctx.strokeStyle='rgba(40,40,40,'+(0.9*smo(effort*1.6))+')';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(hx,hy-6);ctx.lineTo(hx+sg*5-sw*3,0);ctx.stroke()}
    if(G&&bag&&sg===dh){ctx.fillStyle='#1f2a1f';ctx.beginPath();ctx.moveTo(hx-2,hy+2);ctx.lineTo(hx+2,hy+2);ctx.quadraticCurveTo(hx+7,hy+12,hx+1,hy+15);ctx.quadraticCurveTo(hx-6,hy+13,hx-2,hy+2);ctx.fill();ctx.fillStyle='#333d33';ctx.beginPath();ctx.arc(hx,hy+1.5,1.8,0,7);ctx.fill()}}
   head={hx:0,hy:-57-hr+by+lean,gear:R?'band':G?'none':'cap'};
