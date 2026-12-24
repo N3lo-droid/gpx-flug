@@ -18,9 +18,10 @@ body{margin:0;background:#0f1114;color:#eceef1;font:14px system-ui,"Segoe UI",sa
 .pg{display:none}.pg.on{display:block}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.two>div{min-width:0}.two label{white-space:nowrap}.two select{width:100%}
 hr{border:0;border-top:1px solid #272c34;margin:14px 0 10px}summary{cursor:pointer;color:#cfd6df}#avFit{margin-top:10px}
 .empty .e1,.empty #tabs,.empty #ctl>:not(.hd),body:not(.empty) .e0{display:none!important}
+/* Fortschritt steht in der Vorschau, daneben erst wieder das Ergebnis */#top:has(#cover.on) #expInfo{display:none!important}
 /* Vollbild: nur die Vorschau und eine Leiste zum Abspielen */
 .big{overflow:hidden}.big #top{position:fixed!important;inset:0;z-index:40;display:flex;flex-flow:column;align-items:center;justify-content:center;gap:8px;padding:0;background:#000}.big #stageWrap{position:relative;top:0}
-.big #ctl{flex:none;flex-direction:row;align-items:center;width:100%;max-width:540px;margin:0;padding:0 8px}.big #ctl #tl{flex:1;min-width:0}.big #ctl :is(.hd,#export,#bar,small),.big #tabs,.big #ctl #tl:disabled{display:none!important}.big #msg{margin:0 8px}
+.big #ctl{flex:none;flex-direction:row;align-items:center;width:100%;max-width:540px;margin:0;padding:0 8px}.big #ctl #tl{flex:1;min-width:0}.big #ctl :is(.hd,#export,small),.big #tabs,.big #ctl #tl:disabled{display:none!important}.big #msg{margin:0 8px}
 #stageWrap{position:sticky;top:16px;flex:none}
 #stage{position:absolute;left:0;top:0;width:540px;height:960px;transform-origin:0 0;background:#45523d;overflow:hidden;border-radius:6px}
 #map{position:absolute;inset:0}
@@ -31,45 +32,43 @@ hr{border:0;border-top:1px solid #272c34;margin:14px 0 10px}summary{cursor:point
 #tapIc{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:32px;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .6s;z-index:4}#tapIc.on{opacity:1;transition:none}#stageWrap{cursor:pointer}
 #startImg{position:absolute;inset:0;z-index:3;border-radius:6px;background:#1b2027 url(start.webp) center/cover;display:flex;align-items:center;justify-content:center}#startImg.off{display:none}
 #startImg span{background:rgba(15,17,20,.62);border:2px dashed rgba(255,255,255,.55);border-radius:12px;padding:16px 22px;color:#fff;text-align:center;font-size:17px;line-height:1.45}#startImg small{display:block;margin-top:10px;font-size:13px;color:#d5dbe3}#startImg b{font-weight:500}.tc{display:none}@media(pointer:coarse){.tc{display:inline}.mc{display:none}}
-#cover .sp{width:46px;height:46px;border-radius:50%;border:4px solid #272c34;border-top-color:#e8392d;animation:spin 1s linear infinite}
-#cover .pb{width:70%;height:8px;background:#272c34;border-radius:4px;overflow:hidden}#cover .pb i{display:block;height:100%;width:0;background:#e8392d}
+#cover .sp{width:46px;height:46px;border-radius:50%;border:4px solid #272c34;border-top-color:#dc3227;animation:spin 1s linear infinite}
+#cover .pb{width:70%;height:8px;background:#272c34;border-radius:4px;overflow:hidden}#cover .pb i{display:block;height:100%;width:0;background:#dc3227}
 #cover b{font-size:18px}#cover small{color:#8a93a0}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#cover .sp{animation-duration:3s}}
-@media(max-width:759px){#app{display:block;padding:0 8px 8px}#top{display:flex;flex-wrap:wrap;gap:8px 12px;position:sticky;top:0;z-index:20;padding:8px 0;background:#0f1114}#stageWrap{position:relative;top:0}#ctl{flex:1;margin:0}#msg,#tabs{width:100%;margin:0}#play{padding:9px 4px}
+@media(max-width:759px){#app{display:block;padding:0 8px 8px}#top{display:flex;flex-wrap:wrap;gap:8px 12px;position:sticky;top:0;z-index:20;padding:8px 0;background:#0f1114}#stageWrap{position:relative;top:0}#ctl{flex:1;margin:0}#top>#msg,#tabs{width:100%;margin:0}#play{padding:9px 4px}
  .empty #top{position:static}.empty #ctl{flex:0 0 100%;order:-1}.empty #pg0{display:none}body:not(.empty):not(.big) #cover{padding:8px;gap:8px}body:not(.empty):not(.big) #cover :is(b,small){font-size:12px}body:not(.empty):not(.big) #cover .sp{width:30px;height:30px}}
 @media(max-width:759px) and (max-height:560px){#top{position:static}}
 h1{font-size:18px;margin:0 0 10px}
 .card{background:#181b20;border:1px solid #272c34;border-radius:10px;padding:12px;margin-bottom:12px}
 label{display:block;margin:8px 0 2px;color:#aab}
 input[type=text]{width:100%;padding:7px;border-radius:6px;border:1px solid #333a44;background:#0f1114;color:#fff;font:inherit}
-input[type=range]{width:100%;height:22px;margin:0;accent-color:#e8392d}:root{color-scheme:dark}
+input[type=range]{width:100%;height:24px;margin:0;accent-color:#dc3227}:root{color-scheme:dark}
 /* Schalter: ganze Zeile antippbar, Schalter rechts */
-label:has(>input[type=checkbox]){min-height:34px;cursor:pointer}input[type=checkbox]{order:9;margin:0 0 0 auto;appearance:none;flex:none;width:40px;height:24px;border-radius:12px;background:#3a4350;position:relative;cursor:pointer;transition:background .15s}input[type=checkbox]::before{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}input[type=checkbox]:checked{background:#e8392d}input[type=checkbox]:checked::before{transform:translateX(16px)}input[type=checkbox]:disabled{opacity:.4;cursor:default}:focus-visible{outline:2px solid #fff;outline-offset:2px}
+label:has(>input[type=checkbox]){min-height:34px;cursor:pointer}input[type=checkbox]{order:9;margin:0 0 0 auto;appearance:none;flex:none;width:40px;height:24px;border-radius:12px;background:#3a4350;position:relative;cursor:pointer;transition:background .15s}input[type=checkbox]::before{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}input[type=checkbox]:checked{background:#dc3227}input[type=checkbox]:checked::before{transform:translateX(16px)}input[type=checkbox]:disabled{opacity:.4;cursor:default}:focus-visible{outline:2px solid #fff;outline-offset:2px}#startImg:focus-visible{outline-offset:-5px}
 @media(pointer:coarse){#lang span{padding:8px 10px!important}button,select,input[type=text]{min-height:40px}input[type=range]{height:32px}summary{padding:8px 0}label:has(>input[type=checkbox]){min-height:42px}}
 select{font:inherit;font-size:13px;background:#0f1114;color:#fff;border:1px solid #333a44;border-radius:6px;padding:5px 6px}
 label.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}label.row select{flex:1;min-width:0;width:auto}label.row .lt{min-width:6.6em}/* Text gleich breit → Auswahlfelder beginnen untereinander, füllen den Rest und ragen nicht über die Karte */
 .i{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1px solid #6b7686;color:#cfd6df;font:italic 700 11px Georgia,serif;cursor:help;margin-left:6px;vertical-align:1px;flex:none;user-select:none}.i:hover,.i:focus,.i.on{background:#3a4350;border-color:#aab;outline:none}label.row .i{margin:0}.i{position:relative}.i::after{content:'';position:absolute;inset:-12px -13px -8px}/* größere Tippfläche fürs Handy */
 #tip{position:fixed;z-index:50;max-width:260px;background:#0f1114;color:#e6eaf0;border:1px solid #4a5563;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.5);pointer-events:none;display:none}
-button{font:inherit;padding:9px 14px;border-radius:7px;border:0;background:#e8392d;color:#fff;cursor:pointer}
+button{font:inherit;padding:9px 14px;border-radius:7px;border:0;background:#dc3227;color:#fff;cursor:pointer}
 button.sec{background:#2b313a} button:disabled{opacity:.4;cursor:default}
 #avTabs button{flex:1;padding:7px 0;border-bottom:4px solid var(--c)}#avTabs button.on{background:#4a5563;outline:2px solid #fff}
 #drop{border:2px dashed #3a4350;border-radius:10px;padding:18px;text-align:center;cursor:pointer;color:#aab}
 #drop small{display:block;margin-top:8px;font-size:12px}
 #drop.lock,#avPrev.lock{opacity:.4;pointer-events:none}
-#drop.over{border-color:#e8392d;color:#fff}
+#drop.over{border-color:#dc3227;color:#fff}
 #phList div{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}#phList canvas{width:44px;height:44px;border-radius:6px;flex:none}#phList span{flex:1;min-width:0}#phList .no{color:#e0a060}#phList button{padding:4px 9px}
 #msg{display:none;background:#4a1d1a;border:1px solid #8a3a33;padding:8px 10px;border-radius:8px;margin-bottom:12px}
-#msg.info{background:#1d3a4a;border-color:#33698a}
-#bar{height:8px;background:#272c34;border-radius:4px;overflow:hidden;margin-top:8px;display:none}
-#bar i{display:block;height:100%;width:0;background:#e8392d}
+#msg .x{margin:-4px -6px -4px auto;padding:4px 10px;background:none;flex:none}#msg .x::before{content:'✕'}#msg.info{background:#1d3a4a;border-color:#33698a}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.stats b{color:#fff}
 small{color:#8a93a0}
 .val{float:right;color:#fff}
 </style></head><body class="empty">
-<div id="app">
+<main id="app">
  <div id="top">
-  <div id="stageWrap"><div id="stage"><div id="map"></div><canvas id="hud" width="1080" height="1920"></canvas></div><div id="tapIc"></div><div id="startImg"><span><b class="mc">GPX-Datei hierher ziehen<br>oder klicken zum Auswählen</b><b class="tc">Tippen, um eine GPX-Datei zu wählen</b><small>Nur für Touren in Österreich</small></span></div><div id="cover"><div class="sp"></div><b id="cvT">Karte wird geladen</b><div class="pb"><i id="cvB"></i></div><small id="cvS"></small></div></div>
+  <div id="stageWrap"><div id="stage"><div id="map"></div><canvas id="hud" width="1080" height="1920"></canvas></div><div id="tapIc"></div><div id="startImg" role="button" tabindex="0"><span><b class="mc">GPX-Datei hierher ziehen<br>oder klicken zum Auswählen</b><b class="tc">Tippen, um eine GPX-Datei zu wählen</b><small>Nur für Touren in Österreich</small></span></div><div id="cover"><div class="sp"></div><b id="cvT">Karte wird geladen</b><div class="pb" role="progressbar" aria-labelledby="cvT" aria-valuemin="0" aria-valuemax="100"><i id="cvB"></i></div><small id="cvS"></small></div></div>
   <div id="ctl">
    <div class="hd"><h1>GPX-Flug</h1><button id="lang" aria-label="Sprache / Language"><span>DE</span><span>EN</span></button></div>
    <div class="bt"><button id="play" class="sec" disabled>▶ Abspielen</button><button id="rewind" class="sec" title="Zum Anfang" aria-label="Zum Anfang" disabled>⏮</button></div>
@@ -77,15 +76,15 @@ small{color:#8a93a0}
    <button id="full" class="sec">⛶ Vollbild</button>
    <button id="export" disabled>Video exportieren</button>
    <button id="cancel" class="sec" style="display:none">Abbrechen</button>
-   <div id="bar"><i></i></div><small id="expInfo"></small><small id="sizeEst"></small><small id="bgInfo"></small>
+   <small id="expInfo" role="status"></small><small id="sizeEst"></small><small id="bgInfo"></small>
   </div>
   <div id="msg"></div>
-  <div id="tabs" role="tablist"><button role="tab" aria-controls="pg0">Tour</button><button role="tab" aria-controls="pg1">Figuren</button><button role="tab" aria-controls="pg2">Fotos</button><button role="tab" aria-controls="pg3">Kamera &amp; Effekte</button></div>
+  <div id="tabs" role="tablist"><button role="tab" id="tb0" aria-controls="pg0">Tour</button><button role="tab" id="tb1" aria-controls="pg1">Figuren</button><button role="tab" id="tb2" aria-controls="pg2">Fotos</button><button role="tab" id="tb3" aria-controls="pg3">Kamera &amp; Effekte</button></div>
  </div>
  <div id="panel">
-  <div class="pg" id="pg0" role="tabpanel">
+  <div class="pg" id="pg0" role="tabpanel" aria-labelledby="tb0">
   <div class="card">
-   <div id="drop"><span class="e0"><span class="mc">GPX-Datei hierher ziehen<br>oder klicken zum Auswählen</span><span class="tc">Tippen, um eine GPX-Datei zu wählen</span><small>Nur Österreich: Das Luftbild (basemap.at) deckt nur Österreich ab.</small></span><span class="e1">Andere GPX-Datei wählen</span></div>
+   <div id="drop" role="button" tabindex="0"><span class="e0"><span class="mc">GPX-Datei hierher ziehen<br>oder klicken zum Auswählen</span><span class="tc">Tippen, um eine GPX-Datei zu wählen</span><small>Nur Österreich: Das Luftbild (basemap.at) deckt nur Österreich ab.</small></span><span class="e1">Andere GPX-Datei wählen</span></div>
    <input id="file" type="file" accept=".gpx,application/gpx+xml,text/xml" hidden>
    <div class="e1"><label>Titel im Video</label><input id="title" type="text" value=""></div>
   </div>
@@ -96,7 +95,7 @@ small{color:#8a93a0}
    <small>Nur Chrome/Edge. Tab beim Export im Vordergrund lassen, im Hintergrund pausiert er.</small>
   </div>
   </div>
-  <div class="pg" id="pg1" role="tabpanel">
+  <div class="pg" id="pg1" role="tabpanel" aria-labelledby="tb1">
   <div class="card">
    <label style="display:flex;gap:6px;align-items:center;margin-top:0"><input type="checkbox" id="avatar"> Avatar statt rotem Punkt</label>
    <div id="avBox" style="display:none">
@@ -104,7 +103,7 @@ small{color:#8a93a0}
     <small id="avDet"></small>
     <label>Avatar-Größe <span class="val" id="vAvS">100 %</span></label><input id="avS" type="range" min="60" max="160" step="5" value="100">
     <hr>
-    <div id="avWho" style="display:none"><label>Person bearbeiten</label><div id="avTabs" style="display:flex;gap:6px"><button class="sec">1</button><button class="sec">2</button><button class="sec">3</button><button class="sec">4</button></div></div>
+    <div id="avWho" style="display:none"><label>Person bearbeiten</label><div id="avTabs" role="group" aria-label="Person bearbeiten" style="display:flex;gap:6px"><button class="sec">1</button><button class="sec">2</button><button class="sec">3</button><button class="sec">4</button></div></div>
     <div class="two"><div><label>Person</label><select id="avSex"><option value="m">Mann</option><option value="f">Frau</option><option value="b">Bub</option><option value="g">Mädchen</option></select></div><div><label>Kopfbedeckung</label><select id="avGear"><option value="auto">Automatisch</option><option value="cap">Kappe</option><option value="band">Stirnband</option><option value="helmet">Helm</option><option value="beanie">Mütze</option><option value="none">Keine</option></select></div></div>
     <div style="display:flex;gap:10px;align-items:center;margin-top:8px"><canvas id="avPrev" width="160" height="160" style="width:96px;height:96px;border-radius:50%;background:#0f1114;border:1px solid #333a44;touch-action:none"></canvas>
      <div style="flex:1"><button class="sec" id="avPick" style="padding:7px 10px">Gesichtsfoto wählen</button> <button class="sec" id="avClear" style="padding:7px 10px">Entfernen</button><br><small>Das Foto bleibt auf deinem Gerät.</small><br><small id="avFace"></small></div></div>
@@ -127,7 +126,7 @@ small{color:#8a93a0}
    </div>
   </div>
   </div>
-  <div class="pg" id="pg2" role="tabpanel">
+  <div class="pg" id="pg2" role="tabpanel" aria-labelledby="tb2">
   <div class="card">
    <label style="display:flex;gap:6px;align-items:center;margin-top:0"><input type="checkbox" id="photos"> Fotos entlang der Strecke</label>
    <div id="phBox" style="display:none">
@@ -139,7 +138,7 @@ small{color:#8a93a0}
    </div>
   </div>
   </div>
-  <div class="pg" id="pg3" role="tabpanel">
+  <div class="pg" id="pg3" role="tabpanel" aria-labelledby="tb3">
   <div class="card">
    <label>Kamerawinkel (Pitch) <span class="val" id="vPitch">60°</span></label><input id="pitch" type="range" min="45" max="75" value="60">
    <label>Zoom <span class="val" id="vZoom">15.3</span></label><input id="zoom" type="range" min="13.5" max="16.5" step="0.1" value="15.3">
@@ -155,12 +154,12 @@ small{color:#8a93a0}
    <hr><div class="stats" id="stats"><small style="grid-column:1/3">Noch kein Track geladen.</small></div><hr>
    <details id="diagBox"><summary style="cursor:pointer;color:#aab">Diagnose (für Fehlermeldungen)</summary>
    <button id="diagBtn" class="sec" style="margin-top:8px">Diagnose erstellen</button>
-   <textarea id="diagOut" readonly style="width:100%;height:230px;margin-top:8px;background:#0f1114;color:#cfd6df;border:1px solid #333a44;border-radius:6px;font:12px monospace"></textarea>
+   <textarea id="diagOut" aria-label="Diagnose (für Fehlermeldungen)" readonly style="width:100%;height:230px;margin-top:8px;background:#0f1114;color:#cfd6df;border:1px solid #333a44;border-radius:6px;font:12px monospace"></textarea>
   </details>
    <button id="reset" class="sec" style="display:block;width:100%;margin-top:12px">Einstellungen zurücksetzen</button>
   </details>
  </div>
-</div>
+</main>
 <div id="tip" role="tooltip"></div>
 <script>
 'use strict';
@@ -180,7 +179,7 @@ const EN={
 'Fotos entlang der Strecke':'Photos along the track','Fotos hinzufügen':'Add photos','Darstellung':'Display','Karte über der Strecke':'Card above the track','Bildschirmfüllend':'Full screen','Anzeigedauer je Foto':'Display time per photo','Die Fotos bleiben auf deinem Gerät.':'The photos stay on your device.',
 'Schnee (Schneefall + Winter-Look)':'Snow (snowfall + winter look)','Schneefall':'Snowfall','Leicht':'Light','Gestöber':'Flurry',
 'Software (genauere Datenrate)':'Software (more exact bitrate)','Grafikkarte (schnell, ungenau)':'Graphics card (fast, less exact)','Exportqualität':'Export quality','Hoch (25 Mbit/s)':'High (25 Mbit/s)','Maximal (40 Mbit/s)':'Maximum (40 Mbit/s)',
-'Video exportieren':'Export video','⛶ Vollbild':'⛶ Full screen','✕ Schließen':'✕ Close','Zeitleiste':'Timeline','Figuren':'Figures','Fotos':'Photos','Kamera & Effekte':'Camera & effects','Erweitert':'Advanced','Foto anpassen':'Adjust photo','Andere GPX-Datei wählen':'Choose another GPX file','Abbrechen':'Cancel','Nur Chrome/Edge. Tab beim Export im Vordergrund lassen, im Hintergrund pausiert er.':'Chrome/Edge only. Keep this tab in the foreground during the export; it pauses in the background.',
+'Video exportieren':'Export video','⛶ Vollbild':'⛶ Full screen','✕ Schließen':'✕ Close','Zeitleiste':'Timeline','Meldung schließen':'Close message','Figuren':'Figures','Fotos':'Photos','Kamera & Effekte':'Camera & effects','Erweitert':'Advanced','Foto anpassen':'Adjust photo','Andere GPX-Datei wählen':'Choose another GPX file','Abbrechen':'Cancel','Nur Chrome/Edge. Tab beim Export im Vordergrund lassen, im Hintergrund pausiert er.':'Chrome/Edge only. Keep this tab in the foreground during the export; it pauses in the background.',
 'Einstellungen zurücksetzen':'Reset settings','Alle Einstellungen auf Standard zurücksetzen? Tour, Titel, Fotos, Gesichtsfoto und Sprache bleiben erhalten.':'Reset all settings to their defaults? Track, title, photos, face photo and language are kept.',
 'Noch kein Track geladen.':'No track loaded yet.','Diagnose (für Fehlermeldungen)':'Diagnostics (for bug reports)','Diagnose erstellen':'Create diagnostics','Erklärung':'Explanation',
 /* Meldungen */
@@ -257,7 +256,8 @@ let orthoErr=0,orthoOk=0,demErr=0,demOk=0;
 
 /* ---------- Meldungen ---------- */
 const NOGL='Die 3D-Karte kann nicht angezeigt werden: Der Browser stellt kein WebGL bereit. In Chrome unter Einstellungen → System „Grafikbeschleunigung verwenden, falls verfügbar“ einschalten und Chrome neu starten. Status prüfen: chrome://gpu';
-function msg(t,info){const m=$('msg');if(!t){m.style.display='none';return}m.textContent=t;m.className=info?'info':'';m.style.display='block'}
+let msgT=0;/* Hinweise (info) verschwinden nach der Lesezeit, außer man zeigt gerade darauf; Fehler bleiben bis ✕, neuer Tour oder neuem Export */
+function msg(t,info){const m=$('msg');clearTimeout(msgT);if(!t){m.style.display='none';return}m.textContent=t;const x=document.createElement('button');x.className='x';x.setAttribute('aria-label',T('Meldung schließen'));x.onclick=()=>msg('');m.append(x);m.className=info?'info':'';m.setAttribute('role',info?'status':'alert');m.style.display='flex';if(info){const f=()=>{if(m.matches(':hover,:focus-within'))msgT=setTimeout(f,2000);else msg('')};msgT=setTimeout(f,Math.max(6000,t.length*90))}}
 
 /* ---------- Skalierung der Vorschau ---------- */
 /* PR: Karten-Pixeldichte passend zu Bühnengröße × Gerätepixeldichte (max. 2 = Exportauflösung) */
@@ -273,8 +273,9 @@ function big(on){if(on===isBig())return;document.body.classList.toggle('big',on)
  try{document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>{if(!isBig())document.exitFullscreen().catch(()=>{})},()=>{})}catch(e){}}
 $('full').onclick=()=>big(!isBig());document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)big(false);else fit()});addEventListener('keydown',e=>{if(e.key==='Escape')big(false)});
 /* Reiter */
-function tab(i){[...$('tabs').children].forEach((b,k)=>{b.classList.toggle('on',k===i);b.setAttribute('aria-selected',k===i);$('pg'+k).classList.toggle('on',k===i)});scrollTo(0,0)}
-[...$('tabs').children].forEach((b,k)=>b.onclick=()=>tab(k));tab(0);
+let tabI=0;const tabY=[0,0,0,0];/* jeder Reiter merkt sich seine Scrollstelle */
+function tab(i){tabY[tabI]=scrollY;tabI=i;[...$('tabs').children].forEach((b,k)=>{b.classList.toggle('on',k===i);b.setAttribute('aria-selected',k===i);b.tabIndex=k===i?0:-1;$('pg'+k).classList.toggle('on',k===i)});scrollTo(0,tabY[i])}
+[...$('tabs').children].forEach((b,k)=>{b.onclick=()=>{if(k!==tabI)tab(k)};b.onkeydown=e=>{const n={ArrowRight:(k+1)%4,ArrowLeft:(k+3)%4,Home:0,End:3}[e.key];if(n==null)return;e.preventDefault();tab(n);$('tabs').children[n].focus()}});tab(0);
 function orthoHi(on){if(!track)return;try{map.setLayoutProperty('orthobase','visibility','visible');map.setLayoutProperty('orthohi','visibility',on?'visible':'none');map.setLayoutProperty('ortho','visibility',on?'none':'visible')}catch(e){}}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));addEventListener('load',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();setTimeout(fit,300);
 
@@ -572,7 +573,7 @@ function drawHUD(ctx,st){
 /* ---------- Laden ---------- */
 function setUIEnabled(on){['play','rewind','tl','export'].forEach(i=>$(i).disabled=!on)}
 /* Während Export und Vorladen alles sperren, was Track, Kamera oder Bild ändert (nur Abbrechen und Diagnose bleiben bedienbar) */
-function lockUI(on){for(const e of document.querySelectorAll('#app input,#app select,#app button'))if(!['cancel','diagBtn','full'].includes(e.id)&&!e.closest('#tabs'))e.disabled=on;for(const id of['drop','avPrev'])$(id).classList.toggle('lock',on)}
+function lockUI(on){for(const e of document.querySelectorAll('#app input,#app select,#app button'))if(!['cancel','diagBtn','full'].includes(e.id)&&!e.closest('#tabs,#msg'))e.disabled=on;for(const id of['drop','avPrev'])$(id).classList.toggle('lock',on)}
 let lastText='',lastName='';
 /* Österreich-Umriss (Natural Earth 1:50m, vereinfacht auf ~1 km, Grad×100); Luftbild gibt es nur innerhalb */
 const ATP=(s=>{const a=s.split(',').map(v=>v/100),p=[];for(let i=0;i<a.length;i+=2)p.push([a[i],a[i+1]]);return p})('953,4727,961,4739,963,4747,952,4752,965,4753,975,4758,997,4751,1006,4745,1007,4743,1007,4739,1020,4736,1018,4728,1031,4731,1037,4737,1040,4742,1044,4755,1066,4755,1074,4752,1087,4752,1089,4747,1098,4740,1104,4739,1119,4743,1121,4741,1130,4742,1137,4746,1139,4749,1172,4758,1219,4762,1220,4765,1220,4771,1221,4772,1236,4769,1248,4764,1269,4767,1277,4764,1280,4761,1278,4756,1281,4754,1297,4748,1301,4748,1305,4758,1305,4766,1303,4770,1290,4772,1295,4781,1295,4789,1276,4808,1276,4811,1281,4816,1308,4828,1332,4833,1337,4836,1341,4839,1346,4856,1349,4858,1368,4852,1372,4854,1379,4859,1381,4877,1399,4869,1405,4860,1419,4858,1437,4858,1443,4862,1449,4863,1469,4860,1471,4867,1479,4875,1482,4877,1492,4877,1495,4883,1497,4898,1499,4900,1507,4900,1516,4895,1531,4897,1570,4886,1583,4886,1606,4875,1637,4874,1648,4880,1654,4880,1671,4873,1688,4870,1695,4860,1694,4855,1686,4844,1687,4839,1697,4820,1707,4808,1709,4804,1715,4801,1709,4796,1708,4790,1704,4787,1703,4784,1707,4771,1682,4769,1679,4768,1659,4775,1655,4775,1642,4767,1643,4766,1664,4761,1668,4754,1662,4745,1651,4740,1644,4740,1643,4737,1646,4727,1642,4722,1644,4715,1648,4714,1649,4712,1646,4702,1642,4700,1633,4700,1625,4697,1609,4686,1604,4684,1598,4680,1598,4671,1596,4668,1577,4671,1563,4670,1555,4665,1544,4663,1522,4664,1489,4661,1484,4658,1476,4650,1460,4644,1455,4640,1450,4642,1410,4646,1383,4651,1349,4656,1317,4657,1248,4667,1239,4670,1215,4694,1213,4698,1220,4706,1217,4708,1178,4699,1153,4700,1124,4698,1113,4694,1103,4680,1099,4678,1093,4677,1076,4679,1069,4685,1045,4686,1045,4690,1041,4696,1035,4698,1018,4686,1013,4685,1000,4689,988,4694,985,4701,975,4704,958,4706,961,4711,956,4719');
@@ -603,6 +604,7 @@ $('merge').addEventListener('change',()=>{if(lastText&&!exporting)loadText(lastT
 if(location.protocol==='content:')setTimeout(()=>{if(!window.__bannerShown){window.__bannerShown=1;msg(T('Hinweis: Die Seite läuft über content:// (Download/Drive). Auf Handys fehlen dann Linien und Gelände. Öffne sie stattdessen über die https-Adresse (z. B. GitHub Pages).'),true)}},1200);
 function loadFile(f){if(!f)return;const r=new FileReader();r.onload=()=>loadText(String(r.result),f.name);r.onerror=()=>msg(T('Datei konnte nicht gelesen werden.'));r.readAsText(f)}
 $('drop').onclick=()=>$('file').click();
+for(const i of['drop','startImg'])$(i).addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();e.stopPropagation();if(!exporting)$('file').click()});
 $('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''/* dieselbe Datei nochmal wählbar */};
 ['dragenter','dragover'].forEach(n=>$('drop').addEventListener(n,e=>{e.preventDefault();$('drop').classList.add('over')}));
 ['dragleave','drop'].forEach(n=>$('drop').addEventListener(n,e=>{e.preventDefault();$('drop').classList.remove('over')}));
@@ -1367,12 +1369,14 @@ async function pickEnc(w,h,fps,br,pref){
    const cfg=Object.assign({codec,width:w,height:h,bitrate:br,framerate:fps,hardwareAcceleration:hw},extra);
    try{const r=await VideoEncoder.isConfigSupported(cfg);if(r.supported)return cfg}catch(e){}}
  return null}
+/* Tab schließen oder neu laden während des Exports: der Browser fragt nach, sonst wäre das Video ohne Warnung weg */
+let saving=false;addEventListener('beforeunload',e=>{if(saving){e.preventDefault();e.returnValue=true}});
 async function exportVideo(){
- if(!track||exporting)return;
+ if(!track||exporting)return;msg('');
  if(!window.VideoEncoder||!window.Mp4Muxer){msg(T('MP4-Export benötigt Chrome oder Edge (WebCodecs) und Internet für den MP4-Baustein.'));return}
  const VW=1080,VH=1920,fps=FPS;
  const BR=(+$('qual').value||25)*1e6;exporting=true;/* vor dem ersten await, sonst startet ein Doppelklick zwei Exporte */const encCfg=await pickEnc(VW,VH,fps,BR,$('encsel').value);const codec=encCfg&&encCfg.codec;if(!codec){exporting=false;msg(T('Dieser Browser kann H.264 mit 1080×1920 nicht kodieren.'));return}
- bgStop();settleTO=0;cancelExp=false;playing=false;$('play').textContent=T('▶ Abspielen');lockUI(true);$('cancel').style.display='inline-block';$('bar').style.display='block';cover.show(T('Video wird erstellt'));wakeOn();
+ bgStop();settleTO=0;cancelExp=false;playing=false;$('play').textContent=T('▶ Abspielen');lockUI(true);$('cancel').style.display='inline-block';saving=true;cover.show(T('Video wird erstellt'));wakeOn();
  const D=phases().D,frames=Math.round(D*fps),G={go:false,n:0,p:0};let enc=null,ok=false;
  try{
   /* Fertige Daten gleich als Blob-Teile ablegen statt das ganze Video im JS-Speicher zu sammeln (Chrome kann große Blobs auf die Platte auslagern).
@@ -1395,7 +1399,7 @@ async function exportVideo(){
    const vf=new VideoFrame(comp,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
    enc.encode(vf,{keyFrame:i%fps===0});vf.close();
    while(enc.encodeQueueSize>6)await new Promise(r=>setTimeout(r,5));
-   $('bar').firstChild.style.width=(100*(i+1)/frames)+'%';
+   
    const el=(performance.now()-t1-hidMs)/1000,eta=el/(i+1)*(frames-i-1);
    $('expInfo').textContent=T('Bild {0} / {1} · noch ca. {2}',i+1,frames,fmtTime(eta));cover.set(100*(i+1)/frames,T('Noch ca. {0} · Bitte diesen Tab im Vordergrund lassen',fmtTime(eta)));
   }
@@ -1408,10 +1412,10 @@ async function exportVideo(){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=safeName($('title').value)+'.mp4';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);
   $('expInfo').textContent=T('Fertig: {0}',window.__lastExport);ok=true;window.__exportDone=blob.size;if(G.n)msg(T('Das Video ist fertig, aber bei {0} von {1} Bildern fehlten Kartenteile (Internetverbindung). Dort ist die Karte unscharf oder das Gelände flach. Am besten später noch einmal exportieren.',G.n,frames));
  }catch(e){if(cancelExp)msg(T('Export abgebrochen.'),true);else msg(T('Export fehlgeschlagen: {0}',e&&e.message||e));$('expInfo').textContent='';window.__exportErr=String(e&&e.message||e)}
- finally{try{if(enc&&enc.state!=='closed')enc.close()}catch(e){}
-  settleMax=30000;cover.hide();map.setPixelRatio(PR);orthoHi(PR>=1.5);exporting=false;wakeOff();$('cancel').style.display='none';lockUI(false);if(ok)setTimeout(()=>{$('bar').style.display='none'},2000);else $('bar').style.display='none';renderAt(0)}
+ finally{saving=false;try{if(enc&&enc.state!=='closed')enc.close()}catch(e){}
+  settleMax=30000;cover.hide();map.setPixelRatio(PR);orthoHi(PR>=1.5);exporting=false;wakeOff();$('cancel').style.display='none';lockUI(false);renderAt(0)}
 }
-const cover={show(t){$('cvT').textContent=t;$('cvB').style.width='0';$('cvS').textContent='';$('cover').classList.add('on')},set(p,sub){$('cvB').style.width=Math.round(p)+'%';$('cvS').textContent=sub||''},hide(){$('cover').classList.remove('on')}};
+const cover={show(t){$('cvT').textContent=t;$('cvB').style.width='0';$('cvS').textContent='';$('cover').classList.add('on')},set(p,sub){$('cvB').style.width=Math.round(p)+'%';$('cvB').parentNode.setAttribute('aria-valuenow',Math.round(p));$('cvS').textContent=sub||''},hide(){$('cover').classList.remove('on')}};
 let preKey='';
 const curKey=()=>lastText.length+'|'+$('pitch').value+'|'+$('zoom').value+'|'+$('merge').checked;
 /* Hintergrund-Vorladen gleich nach dem Laden des Tracks: eine unsichtbare Zweitkarte fliegt die Kamerapositionen ab,
@@ -1437,10 +1441,10 @@ async function bgPreload(){
   await idle();if(me.stop)return;$('bgInfo').textContent=T('Karte wird im Hintergrund vorgeladen … {0} %',Math.round(100*i/n))}
  bgKey=key;$('bgInfo').textContent=T('Karte vorgeladen.');bgStop()}
 async function preload(){
- if(!track||exporting)return false;exporting=true;cancelExp=false;playing=false;lockUI(true);$('cancel').style.display='inline-block';$('bar').style.display='block';cover.show(T('Karte wird geladen'));
+ if(!track||exporting)return false;exporting=true;cancelExp=false;playing=false;lockUI(true);$('cancel').style.display='inline-block';cover.show(T('Karte wird geladen'));
  const L=preTimes(Math.max(40,Math.min(300,Math.ceil(track.total/300)))),n=L.length-1;let ok=true;
- try{await demReady();for(let i=0;i<=n;i++){if(cancelExp){ok=false;break}renderAt(L[i]);await settle();$('bar').firstChild.style.width=(100*i/n)+'%';$('expInfo').textContent=T('Karte wird geladen … {0} %',Math.round(100*i/n));cover.set(100*i/n,T('Einmalig vor dem Abspielen · {0} %',Math.round(100*i/n)));$('play').textContent=T('Lade {0} %',Math.round(100*i/n))}}
- finally{cover.hide();exporting=false;$('cancel').style.display='none';$('bar').style.display='none';$('expInfo').textContent='';lockUI(false);renderAt(0)}
+ try{await demReady();for(let i=0;i<=n;i++){if(cancelExp){ok=false;break}renderAt(L[i]);await settle();$('expInfo').textContent=T('Karte wird geladen … {0} %',Math.round(100*i/n));cover.set(100*i/n,T('Einmalig vor dem Abspielen · {0} %',Math.round(100*i/n)));$('play').textContent=T('Lade {0} %',Math.round(100*i/n))}}
+ finally{cover.hide();exporting=false;$('cancel').style.display='none';$('expInfo').textContent='';lockUI(false);renderAt(0)}
  if(ok)preKey=curKey();return ok}
 /* ---------- Erklärungen: „i“ neben jeder Option, Text beim Drüberfahren (Maus) oder Antippen (Handy) ---------- */
 const TIPS={
@@ -1480,6 +1484,8 @@ const TIPS={
   let x=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2)),y=r.bottom+6;if(y+h>innerHeight-8)y=r.top-h-6;tip.style.left=x+'px';tip.style.top=y+'px';ic.classList.add('on')};
  const hide=()=>{tip.style.display='none';if(cur)cur.classList.remove('on');cur=null};
  for(const id in TIPS){const el=$(id);if(!el)continue;let lb=el.closest('label');if(!lb){const p=el.previousElementSibling;if(p&&p.tagName==='LABEL')lb=p}if(!lb)continue;
+  /* Name für Screenreader (ohne Wert und i), Antippen der Beschriftung wählt das Feld */
+  if(!lb.contains(el))lb.htmlFor=id;el.setAttribute('aria-label',[...lb.childNodes].filter(n=>n.nodeType===3||n.className==='lt').map(n=>n.textContent).join('').trim());
   const ic=document.createElement('span');ic.className='i';ic.textContent='i';ic.tabIndex=0;ic.dataset.tip=TIPS[id];ic.setAttribute('aria-label',T('Erklärung'));ic.setAttribute('role','button');
   const v=lb.querySelector('.val');if(v)lb.insertBefore(ic,v);else if(el.closest('label')===lb&&el.tagName==='SELECT')lb.insertBefore(ic,el);else lb.appendChild(ic);
   ic.addEventListener('mouseenter',()=>show(ic));ic.addEventListener('mouseleave',()=>{if(document.activeElement!==ic)hide()});
