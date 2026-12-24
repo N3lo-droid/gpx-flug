@@ -13,7 +13,7 @@ body{margin:0;background:#0f1114;color:#eceef1;font:14px system-ui,"Segoe UI",sa
 /* breit: Vorschau links bleibt stehen, rechts Bedienung, Meldung, Reiter, Seite. Schmal: #top ist ein Kopf, der stehen bleibt (kleine Vorschau neben der Bedienung) */
 #top{display:contents}#stageWrap{grid-area:1/1/5/2}#ctl{grid-area:1/2}#msg{grid-area:2/2}#tabs{grid-area:3/2}#panel{grid-area:4/2}
 #ctl{display:flex;flex-direction:column;gap:8px;min-width:0;margin-bottom:12px}#ctl .hd,#ctl .bt{display:flex;gap:6px;align-items:center}#ctl .hd{justify-content:space-between}#play{flex:1;white-space:nowrap}#ctl h1{margin:0}#ctl #tl{margin:4px 0}#ctl small:empty{display:none}
-#lang{display:flex;padding:2px;background:#0f1114;border:1px solid #333a44;border-radius:16px;font-size:12px}#lang span{padding:5px 9px;border-radius:13px;color:#8a93a0}#lang span.on{background:#4a5563;color:#fff}
+#lang{display:flex;align-items:center;padding:2px;background:#0f1114;border:1px solid #333a44;border-radius:16px;font-size:12px}#lang span{padding:5px 9px;border-radius:13px;color:#8a93a0}#lang span.on{background:#4a5563;color:#fff}
 #tabs{display:flex;gap:4px;margin-bottom:12px;background:#181b20;border:1px solid #272c34;border-radius:10px;padding:4px}#tabs button{flex:1 1 auto;background:none;color:#aab;padding:10px 4px;font-size:13px;white-space:nowrap}#tabs button.on{background:#3a4350;color:#fff}
 .pg{display:none}.pg.on{display:block}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.two>div{min-width:0}.two label{white-space:nowrap}.two select{width:100%}
 hr{border:0;border-top:1px solid #272c34;margin:14px 0 10px}summary{cursor:pointer;color:#cfd6df}#avFit{margin-top:10px}
@@ -30,7 +30,7 @@ hr{border:0;border-top:1px solid #272c34;margin:14px 0 10px}summary{cursor:point
 #cover.on{display:flex}
 #tapIc{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:32px;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .6s;z-index:4}#tapIc.on{opacity:1;transition:none}#stageWrap{cursor:pointer}
 #startImg{position:absolute;inset:0;z-index:3;border-radius:6px;background:#1b2027 url(start.webp) center/cover;display:flex;align-items:center;justify-content:center}#startImg.off{display:none}
-#startImg span{background:rgba(15,17,20,.62);border:2px dashed rgba(255,255,255,.55);border-radius:12px;padding:16px 22px;color:#fff;text-align:center;font-size:17px;line-height:1.45}#startImg small{display:block;margin-top:10px;font-size:13px;color:#d5dbe3}#startImg .tc{display:none}@media(pointer:coarse){#startImg .tc{display:inline}#startImg .mc{display:none}}
+#startImg span{background:rgba(15,17,20,.62);border:2px dashed rgba(255,255,255,.55);border-radius:12px;padding:16px 22px;color:#fff;text-align:center;font-size:17px;line-height:1.45}#startImg small{display:block;margin-top:10px;font-size:13px;color:#d5dbe3}#startImg b{font-weight:500}.tc{display:none}@media(pointer:coarse){.tc{display:inline}.mc{display:none}}
 #cover .sp{width:46px;height:46px;border-radius:50%;border:4px solid #272c34;border-top-color:#e8392d;animation:spin 1s linear infinite}
 #cover .pb{width:70%;height:8px;background:#272c34;border-radius:4px;overflow:hidden}#cover .pb i{display:block;height:100%;width:0;background:#e8392d}
 #cover b{font-size:18px}#cover small{color:#8a93a0}
@@ -43,10 +43,13 @@ h1{font-size:18px;margin:0 0 10px}
 .card{background:#181b20;border:1px solid #272c34;border-radius:10px;padding:12px;margin-bottom:12px}
 label{display:block;margin:8px 0 2px;color:#aab}
 input[type=text]{width:100%;padding:7px;border-radius:6px;border:1px solid #333a44;background:#0f1114;color:#fff;font:inherit}
-input[type=range]{width:100%}
+input[type=range]{width:100%;height:22px;margin:0;accent-color:#e8392d}:root{color-scheme:dark}
+/* Schalter: ganze Zeile antippbar, Schalter rechts */
+label:has(>input[type=checkbox]){min-height:34px;cursor:pointer}input[type=checkbox]{order:9;margin:0 0 0 auto;appearance:none;flex:none;width:40px;height:24px;border-radius:12px;background:#3a4350;position:relative;cursor:pointer;transition:background .15s}input[type=checkbox]::before{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}input[type=checkbox]:checked{background:#e8392d}input[type=checkbox]:checked::before{transform:translateX(16px)}input[type=checkbox]:disabled{opacity:.4;cursor:default}:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(pointer:coarse){#lang span{padding:8px 10px!important}button,select,input[type=text]{min-height:40px}input[type=range]{height:32px}summary{padding:8px 0}label:has(>input[type=checkbox]){min-height:42px}}
 select{font:inherit;font-size:13px;background:#0f1114;color:#fff;border:1px solid #333a44;border-radius:6px;padding:5px 6px}
 label.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}label.row select{flex:1;min-width:0;width:auto}label.row .lt{min-width:6.6em}/* Text gleich breit → Auswahlfelder beginnen untereinander, füllen den Rest und ragen nicht über die Karte */
-.i{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;border:1px solid #6b7686;color:#cfd6df;font:italic 700 11px Georgia,serif;cursor:help;margin-left:6px;vertical-align:1px;flex:none;user-select:none}.i:hover,.i:focus,.i.on{background:#3a4350;border-color:#aab;outline:none}label.row .i{margin:0}.i{position:relative}.i::after{content:'';position:absolute;inset:-8px}/* größere Tippfläche fürs Handy */
+.i{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1px solid #6b7686;color:#cfd6df;font:italic 700 11px Georgia,serif;cursor:help;margin-left:6px;vertical-align:1px;flex:none;user-select:none}.i:hover,.i:focus,.i.on{background:#3a4350;border-color:#aab;outline:none}label.row .i{margin:0}.i{position:relative}.i::after{content:'';position:absolute;inset:-12px -13px -8px}/* größere Tippfläche fürs Handy */
 #tip{position:fixed;z-index:50;max-width:260px;background:#0f1114;color:#e6eaf0;border:1px solid #4a5563;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.5);pointer-events:none;display:none}
 button{font:inherit;padding:9px 14px;border-radius:7px;border:0;background:#e8392d;color:#fff;cursor:pointer}
 button.sec{background:#2b313a} button:disabled{opacity:.4;cursor:default}
@@ -66,7 +69,7 @@ small{color:#8a93a0}
 </style></head><body class="empty">
 <div id="app">
  <div id="top">
-  <div id="stageWrap"><div id="stage"><div id="map"></div><canvas id="hud" width="1080" height="1920"></canvas></div><div id="tapIc"></div><div id="startImg"><span>GPX-Datei hierher ziehen<br>oder <b class="mc">klicken</b><b class="tc">tippen</b> zum Auswählen<small>Nur für Touren in Österreich</small></span></div><div id="cover"><div class="sp"></div><b id="cvT">Karte wird geladen</b><div class="pb"><i id="cvB"></i></div><small id="cvS"></small></div></div>
+  <div id="stageWrap"><div id="stage"><div id="map"></div><canvas id="hud" width="1080" height="1920"></canvas></div><div id="tapIc"></div><div id="startImg"><span><b class="mc">GPX-Datei hierher ziehen<br>oder klicken zum Auswählen</b><b class="tc">Tippen, um eine GPX-Datei zu wählen</b><small>Nur für Touren in Österreich</small></span></div><div id="cover"><div class="sp"></div><b id="cvT">Karte wird geladen</b><div class="pb"><i id="cvB"></i></div><small id="cvS"></small></div></div>
   <div id="ctl">
    <div class="hd"><h1>GPX-Flug</h1><button id="lang" aria-label="Sprache / Language"><span>DE</span><span>EN</span></button></div>
    <div class="bt"><button id="play" class="sec" disabled>▶ Abspielen</button><button id="rewind" class="sec" title="Zum Anfang" aria-label="Zum Anfang" disabled>⏮</button></div>
@@ -82,7 +85,7 @@ small{color:#8a93a0}
  <div id="panel">
   <div class="pg" id="pg0" role="tabpanel">
   <div class="card">
-   <div id="drop"><span class="e0">GPX-Datei hierher ziehen<br>oder klicken zum Auswählen<small>Nur Österreich: Das Luftbild (basemap.at) deckt nur Österreich ab.</small></span><span class="e1">Andere GPX-Datei wählen</span></div>
+   <div id="drop"><span class="e0"><span class="mc">GPX-Datei hierher ziehen<br>oder klicken zum Auswählen</span><span class="tc">Tippen, um eine GPX-Datei zu wählen</span><small>Nur Österreich: Das Luftbild (basemap.at) deckt nur Österreich ab.</small></span><span class="e1">Andere GPX-Datei wählen</span></div>
    <input id="file" type="file" accept=".gpx,application/gpx+xml,text/xml" hidden>
    <div class="e1"><label>Titel im Video</label><input id="title" type="text" value=""></div>
   </div>
@@ -165,7 +168,7 @@ small{color:#8a93a0}
    {0}, {1} … sind Platzhalter. Steht vor den Bibliotheken, damit die Seite nicht kurz in der falschen Sprache erscheint. ---------- */
 const EN={
 'GPX-Flug':'GPX Flight',
-'GPX-Datei hierher ziehen':'Drop a GPX file here','oder':'or','klicken':'click','tippen':'tap','zum Auswählen':'to choose one','oder klicken zum Auswählen':'or click to choose one',
+'GPX-Datei hierher ziehen':'Drop a GPX file here','Tippen, um eine GPX-Datei zu wählen':'Tap to choose a GPX file','oder klicken zum Auswählen':'or click to choose one',
 'Nur für Touren in Österreich':'Only for tours in Austria','Nur Österreich: Das Luftbild (basemap.at) deckt nur Österreich ab.':'Austria only: the aerial imagery (basemap.at) covers Austria and nothing else.',
 'Titel im Video':'Title in the video','▶ Abspielen':'▶ Play','Zum Anfang':'Back to start','Dauer':'Duration','Kamerawinkel (Pitch)':'Camera angle (pitch)','Höhenüberzeichnung':'Terrain exaggeration','Pausen zusammenfassen':'Merge pauses',
 'Avatar statt rotem Punkt':'Avatar instead of the red dot','Aktivität':'Activity','Automatisch':'Automatic','Wandern':'Hiking','Laufen':'Running','Radfahren':'Cycling','Skifahren':'Skiing','Gassi gehen':'Dog walk',
@@ -238,6 +241,7 @@ const T=(s,...a)=>(LANG==='en'&&EN[s]||s).replace(/\{(\d)\}/g,(m,i)=>a[i]??''),d
 /* feste Texte der Seite in die aktuelle Sprache tauschen */
 function langPage(){const D=LANG==='en'?EN:DE,sw=s=>{const k=s.trim();return k&&Object.hasOwn(D,k)?s.replace(k,()=>D[k]):s};document.documentElement.lang=LANG;document.title=T('GPX-Flug');[...document.getElementById('lang').children].forEach((e,i)=>e.classList.toggle('on',(LANG==='en')===!!i));
  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);for(let n;n=w.nextNode();)if(!/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.tagName)){const x=sw(n.data);if(x!==n.data)n.data=x}
+ for(const e of document.querySelectorAll('.val'))e.textContent=e.textContent.replace(/(\d)[.,](?=\d)/g,LANG==='de'?'$1,':'$1.');
  for(const e of document.querySelectorAll('[title],[aria-label]'))for(const a of['title','aria-label'])if(e.hasAttribute(a))e.setAttribute(a,sw(e.getAttribute(a)))}
 langPage();
 </script>
@@ -577,7 +581,7 @@ function atCheck(co){if(!co||!co.length)return;let o=0;for(const p of co)if(!inA
  if(f>.9)msg(T('Dieser Track liegt außerhalb Österreichs. Die App funktioniert nur in Österreich: Das Luftbild (basemap.at) fehlt hier, die Karte bleibt weiß.'));
  else if(f>.05)msg(T('Etwa {0} % des Tracks liegen außerhalb Österreichs. Dort fehlt das Luftbild (basemap.at), die Karte bleibt an diesen Stellen weiß.',Math.round(f*100)),true)}
 function showStats(){const tr=track;if(!tr)return;
- $('stats').innerHTML=[[T('Punkte (neu abgetastet)'),tr.N],[T('Distanz'),(tr.total/1000).toFixed(2)+' km'],[T('Aufstieg'),tr.hasEle?Math.round(tr.asc)+' m':'–'],[T('Höhe min/max'),tr.hasEle?Math.round(tr.minE)+' / '+Math.round(tr.maxE)+' m':'–'],[T('Bewegungszeit'),tr.hasTime?fmtTime(tr.movTotal):'–'],[T('Gesamtzeit'),tr.hasTime?fmtTime(tr.elapsed):'–']].map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');}
+ $('stats').innerHTML=[[T('Punkte (neu abgetastet)'),tr.N],[T('Distanz'),dec((tr.total/1000).toFixed(2))+' km'],[T('Aufstieg'),tr.hasEle?Math.round(tr.asc)+' m':'–'],[T('Höhe min/max'),tr.hasEle?Math.round(tr.minE)+' / '+Math.round(tr.maxE)+' m':'–'],[T('Bewegungszeit'),tr.hasTime?fmtTime(tr.movTotal):'–'],[T('Gesamtzeit'),tr.hasTime?fmtTime(tr.elapsed):'–']].map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');}
 /* Videolänge passend zur Strecke */
 const durAuto=()=>Math.min(90,Math.max(15,Math.round(30*Math.sqrt(track.total/1000/10.7)/5)*5));
 function loadText(text,fname,keepDur){
@@ -638,7 +642,7 @@ const pv=id=>PD?PD.v[id]:$(id).value,groupN=()=>+$('avN').value;
 function pKeep(){for(const id in PF)AV.v[id]=id==='avRem'?$(id).checked:$(id).value}
 /* andere Person in die Regler holen */
 function pSel(k){pKeep();cur=k;AV=PP[k];for(const id in PF)if(id==='avRem')$(id).checked=AV.v[id];else $(id).value=AV.v[id];
- $('vAvZ').textContent=((+$('avZ').value)/100).toFixed(1)+'×';$('vAvR').textContent=$('avR').value+'°';$('vAvMS').textContent=$('avMS').value+' %';$('avFile').value='';$('avFace').textContent=T(AV.note);avTabs();avOpts();avPreview();
+ $('vAvZ').textContent=dec(((+$('avZ').value)/100).toFixed(1))+'×';$('vAvR').textContent=$('avR').value+'°';$('vAvMS').textContent=$('avMS').value+' %';$('avFile').value='';$('avFace').textContent=T(AV.note);avTabs();avOpts();avPreview();
  if(AV.pend)avAutoFace()/* Gesichtssuche lief noch, als gewechselt wurde */}
 function avTabs(){const n=groupN();$('avWho').style.display=n>1?'':'none';[...$('avTabs').children].forEach((b,k)=>{b.style.display=k<n?'':'none';b.style.setProperty('--c',PCOL[k]['#d9482f']||'#d9482f');b.classList.toggle('on',k===cur);b.setAttribute('aria-pressed',k===cur)})}
 /* Farben je Person (Grundfarbe → Ersatz): Oberteil Wandern/Rad+Lauf/Gassi/Ski, Hose, Rucksack, Haare, Rad/Mütze/Haarband, Kappe, Helm, Ski */
@@ -716,7 +720,7 @@ async function avAutoFace(){const A=AV,im=A.img,st={set textContent(x){$('avFace
  try{f=await findFaceTilt(im)}catch(e){if(AV!==A||A.img!==im)return;A.pend=false;st.textContent='Gesichtserkennung nicht verfügbar – bitte Ausschnitt im Oval selbst wählen.';return}
  if(AV!==A||A.img!==im)return;A.pend=false;
  if(!f){st.textContent='Kein Gesicht erkannt – bitte Ausschnitt im Oval und Mund-Position selbst wählen.';return}
- const z=Math.min(6,Math.max(1,Math.min(im.width,im.height)/(1.6*f.s)));$('avZ').value=Math.round(z*100);$('vAvZ').textContent=z.toFixed(1)+'×';
+ const z=Math.min(6,Math.max(1,Math.min(im.width,im.height)/(1.6*f.s)));$('avZ').value=Math.round(z*100);$('vAvZ').textContent=dec(z.toFixed(1))+'×';
  /* Kopf gerade stellen: Ausschnitt um die erkannte Neigung drehen; Mitte leicht nach oben (Haaransatz) im aufrechten Gesicht */
  const rd=Math.round(Math.max(-45,Math.min(45,-f.a*180/Math.PI)));AV.rot=rd*Math.PI/180;$('avR').value=rd;$('vAvR').textContent=rd+'°';
  AV.cx=f.x+Math.sin(AV.rot)*0.08*f.s;AV.cy=f.y-Math.cos(AV.rot)*0.08*f.s;
@@ -725,7 +729,7 @@ async function avAutoFace(){const A=AV,im=A.img,st={set textContent(x){$('avFace
 function avSetImg(src){/* große Fotos verkleinern: spart Speicher, Ausschnitt bleibt scharf genug */const k=Math.min(1,2048/Math.max(src.width,src.height));if(k>=1)return src;const c=document.createElement('canvas');c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c}
 /* Ausschnitt direkt in der runden Vorschau: ziehen = verschieben, zwei Finger/Mausrad = zoomen */
 {const cv=$('avPrev'),pts=new Map();let last=null;
- const apply=(dx,dy,zf)=>{if(!AV.img)return;const el=$('avZ');let z=(+el.value)/100;if(zf){z=Math.min(6,Math.max(1,z*zf));el.value=Math.round(z*100);$('vAvZ').textContent=z.toFixed(1)+'×'}
+ const apply=(dx,dy,zf)=>{if(!AV.img)return;const el=$('avZ');let z=(+el.value)/100;if(zf){z=Math.min(6,Math.max(1,z*zf));el.value=Math.round(z*100);$('vAvZ').textContent=dec(z.toFixed(1))+'×'}
   const sz=Math.min(AV.img.width,AV.img.height)/z,k=sz/cv.clientWidth,c=Math.cos(AV.rot),s=Math.sin(AV.rot);AV.cx-=(c*dx-s*dy)*k;AV.cy-=(s*dx+c*dy)*k;avMakeCrop();avRedraw()};
  const snap=()=>{const a=[...pts.values()];return a.length>=2?{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}:a.length?{x:a[0].x,y:a[0].y,d:0}:null};
  cv.addEventListener('pointerdown',e=>{if(!AV.img)return;cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});last=snap()});
@@ -742,7 +746,7 @@ for(let k=1;k<4;k++)try{const v=localStorage.getItem(pKey('avSex',k));if([...$('
 [...$('avTabs').children].forEach((b,k)=>b.onclick=()=>{if(k!==cur)pSel(k)});avTabs();
 $('avGear').addEventListener('change',()=>{avRedraw();avSave()});
 $('avPick').onclick=()=>$('avFile').click();
-$('avFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const k=cur,u=URL.createObjectURL(f),im=new Image();im.onload=()=>{if(cur!==k)pSel(k);AV.img=avSetImg(im);AV.blob=null;AV.cx=AV.img.width/2;AV.cy=AV.img.height/2;AV.rot=0;AV.mpx=null;$('avR').value=0;$('vAvR').textContent='0°';$('avZ').value=100;$('vAvZ').textContent='1.0×';$('avM').value=0;$('avMX').value=0;$('avMS').value=100;$('vAvMS').textContent='100 %';avMakeCrop();avOpts();avAutoFace();URL.revokeObjectURL(u);if(track&&!playing&&!exporting)renderAt(curT)};im.onerror=()=>msg(T('Das Foto konnte nicht gelesen werden.'));im.src=u};
+$('avFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const k=cur,u=URL.createObjectURL(f),im=new Image();im.onload=()=>{if(cur!==k)pSel(k);AV.img=avSetImg(im);AV.blob=null;AV.cx=AV.img.width/2;AV.cy=AV.img.height/2;AV.rot=0;AV.mpx=null;$('avR').value=0;$('vAvR').textContent='0°';$('avZ').value=100;$('vAvZ').textContent=dec('1.0')+'×';$('avM').value=0;$('avMX').value=0;$('avMS').value=100;$('vAvMS').textContent='100 %';avMakeCrop();avOpts();avAutoFace();URL.revokeObjectURL(u);if(track&&!playing&&!exporting)renderAt(curT)};im.onerror=()=>msg(T('Das Foto konnte nicht gelesen werden.'));im.src=u};
 $('avClear').onclick=()=>{AV.img=null;AV.crop=null;AV.blob=null;AV.pend=false;AV.note='';$('avFace').textContent='';$('avRem').checked=false;avForget();$('avFile').value='';avMakeCrop();avOpts();if(track&&!playing&&!exporting)renderAt(curT)};
 for(const id of['avM','avMX','avMS'])$(id).addEventListener('input',()=>{$('vAvMS').textContent=$('avMS').value+' %';if(AV.img&&id!=='avMS')avSlidersToMouth();avPreview();avRedraw();avSave()});
 $('avR').addEventListener('input',()=>{const d=+$('avR').value;$('vAvR').textContent=d+'°';AV.rot=d*Math.PI/180;avMakeCrop();avRedraw()});
@@ -750,10 +754,10 @@ $('avMouth').addEventListener('change',()=>{avOpts();avPreview();avRedraw();avSa
 $('avRem').addEventListener('change',()=>{if($('avRem').checked)avSave();else avForget()});
 /* Größen gelten für alle, gemerkt werden sie bei Person 1 */
 for(const id of['avS','avH'])$(id).addEventListener('input',()=>{$('vAvS').textContent=$('avS').value+' %';$('vAvH').textContent=$('avH').value+' %';avRedraw();avSave()});
-$('avZ').addEventListener('input',()=>{$('vAvZ').textContent=((+$('avZ').value)/100).toFixed(1)+'×';avMakeCrop();avRedraw()});
+$('avZ').addEventListener('input',()=>{$('vAvZ').textContent=dec(((+$('avZ').value)/100).toFixed(1))+'×';avMakeCrop();avRedraw()});
 /* gemerktes Foto beim Start wiederherstellen */
 for(let k=0;k<4;k++)try{avDBdo(o=>o.get(pKey('photo',k))).then(r=>{if(!r||!r.blob||PP[k].img)return;const u=URL.createObjectURL(r.blob),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);if(PP[k].img)return;avRestoring=true;const was=cur;if(k!==cur)pSel(k);
- AV.img=im;AV.blob=r.blob;AV.cx=r.cx;AV.cy=r.cy;AV.rot=(r.r||0)*Math.PI/180;$('avR').value=r.r||0;$('vAvR').textContent=(r.r||0)+'°';AV.mpx=r.px??null;AV.mpy=r.py??null;$('avZ').value=r.z;$('vAvZ').textContent=(r.z/100).toFixed(1)+'×';$('avMouth').value=typeof r.mouth==='string'?r.mouth:r.mouth?'draw':'off';$('avM').value=r.m;$('avMX').value=r.mx;$('avMS').value=r.ms;$('vAvMS').textContent=r.ms+' %';if(!k){$('avS').value=r.s;$('vAvS').textContent=r.s+' %'}if(r.h&&!k){$('avH').value=r.h;$('vAvH').textContent=r.h+' %'}if(r.g)$('avGear').value=r.g;$('avRem').checked=true;
+ AV.img=im;AV.blob=r.blob;AV.cx=r.cx;AV.cy=r.cy;AV.rot=(r.r||0)*Math.PI/180;$('avR').value=r.r||0;$('vAvR').textContent=(r.r||0)+'°';AV.mpx=r.px??null;AV.mpy=r.py??null;$('avZ').value=r.z;$('vAvZ').textContent=dec((r.z/100).toFixed(1))+'×';$('avMouth').value=typeof r.mouth==='string'?r.mouth:r.mouth?'draw':'off';$('avM').value=r.m;$('avMX').value=r.mx;$('avMS').value=r.ms;$('vAvMS').textContent=r.ms+' %';if(!k){$('avS').value=r.s;$('vAvS').textContent=r.s+' %'}if(r.h&&!k){$('avH').value=r.h;$('vAvH').textContent=r.h+' %'}if(r.g)$('avGear').value=r.g;$('avRem').checked=true;
  avMakeCrop();avOpts();if(was!==cur)pSel(was);avRestoring=false;avRedraw()};im.src=u}).catch(()=>{})}catch(e){}
 
 function drawMouth(ctx,cx,cy,hr,open,effort){open*=(+pv('avMS'))/100;
@@ -1251,7 +1255,7 @@ function photosChanged(){for(const p of PH.list)photoPlace(p);PH.list.sort((a,b)
   x.textContent=(isFinite(p.t)?T('{0} Uhr',new Date(p.t).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'})):T('ohne Uhrzeit'))+(track?p.k==null?' · '+T('passt nicht zur Strecke'):' · km '+dec((track.dst[p.k]/1000).toFixed(1)):'');
   b.className='sec';b.textContent='✕';b.setAttribute('aria-label',T('Foto entfernen'));b.onclick=()=>{PH.list=PH.list.filter(q=>q!==p);photosChanged()};r.append(p.th,x,b);L.append(r)}
  $('phOpts').style.display=PH.list.length?'block':'none';photoInfo();avRedraw()}
-function photoInfo(){$('vPhD').textContent=(+$('phD').value).toFixed(1)+' s';durLabel();sizeEst()}
+function photoInfo(){$('vPhD').textContent=dec((+$('phD').value).toFixed(1))+' s';durLabel();sizeEst()}
 /* Dauer-Anzeige: Flug + Fotos */
 function durLabel(){const X=photoTime();$('vDur').textContent=$('dur').value+' s'+(X?' + '+T('{0} s Fotos',dec(Math.round(X*10)/10)):'')}
 async function addPhotos(files){let bad=0;for(const f of files){if(PH.list.some(p=>p.id===f.name+f.size))continue;try{const x=exifOf(await f.slice(0,524288).arrayBuffer()),bm=await createImageBitmap(f),k=Math.min(1,1920/Math.max(bm.width,bm.height)),mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
@@ -1321,7 +1325,7 @@ addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||e.ctrlKey||e.altKe
 $('rewind').onclick=()=>{playing=false;$('play').textContent=T('▶ Abspielen');renderAt(0)};
 $('tl').oninput=()=>{playing=false;$('play').textContent=T('▶ Abspielen');renderAt($('tl').value/1000*phases().D)};
 const bind=(id,out,fmt)=>$(id).addEventListener('input',()=>{if(id==='dur')durLabel();else $(out).textContent=fmt($(id).value);if(id==='exag'&&map&&track)map.setTerrain({source:'dem',exaggeration:+$(id).value});if(track&&!playing&&!exporting)renderAt(Math.min(curT,phases().D))});
-bind('dur','vDur',v=>v+' s');bind('pitch','vPitch',v=>v+'°');bind('zoom','vZoom',v=>(+v).toFixed(1));bind('exag','vExag',v=>(+v).toFixed(1)+'×');
+bind('dur','vDur',v=>v+' s');bind('pitch','vPitch',v=>v+'°');bind('zoom','vZoom',v=>dec((+v).toFixed(1)));bind('exag','vExag',v=>dec((+v).toFixed(1))+'×');
 ['pitch','zoom'].forEach(id=>$(id).addEventListener('change',()=>{if(track&&!exporting&&bgKey!==curKey())bgPreload()}));
 $('title').addEventListener('input',()=>{if(track&&!playing&&!exporting)renderAt(curT)});
 
@@ -1331,7 +1335,7 @@ function sizeEst(){const mb=Math.round((+$('dur').value+photoTime())*(+$('qual')
 /* Zoom automatisch: lange Touren bzw. kurze Videos etwas höher fliegen, damit die Kamera nicht schneller als bei ~465 m/s (10,7 km in 30 s) über die Karte rast.
    Gilt nur, solange der Zoom-Regler nicht selbst verstellt wurde. */
 let zoomTouched=false;
-function autoZoom(){if(zoomTouched||!track)return;const P=phases(),v=track.total/(P.F-P.X),z=Math.round(Math.min(15.3,Math.max(13.5,15.3-Math.log2(Math.max(1,v)/465)))*10)/10;$('zoom').value=z;$('vZoom').textContent=z.toFixed(1)+' (auto)'}
+function autoZoom(){if(zoomTouched||!track)return;const P=phases(),v=track.total/(P.F-P.X),z=Math.round(Math.min(15.3,Math.max(13.5,15.3-Math.log2(Math.max(1,v)/465)))*10)/10;$('zoom').value=z;$('vZoom').textContent=dec(z.toFixed(1))+' (auto)'}
 $('zoom').addEventListener('input',()=>{zoomTouched=true});
 $('dur').addEventListener('input',autoZoom);$('dur').addEventListener('change',()=>{if(track&&!exporting&&bgKey!==curKey())bgPreload()});
 $('dur').addEventListener('input',sizeEst);$('qual').addEventListener('change',sizeEst);sizeEst();
