@@ -387,8 +387,8 @@ function overviewCam(){
  const z=Math.log2(Math.min(W*0.78/dx,H*0.40/dy))-1;
  return{center:[(x0+x1)/2,(y0+y1)/2],zoom:Math.min(16,Math.max(8,z)),pitch:35,bearing:0,top:0}
 }
-/* oberer Kartenrand (px): legt den Punkt auf (H+TOP)/2 = 545 px, mit Abstand zum Höhenprofil (ab ~670 px), auch wenn er durch die Kameraglättung bis ~60 px wandert */
-const TOP=130;
+/* oberer Kartenrand (px): legt den Punkt auf (H+TOP)/2 = 585 px, mit Abstand zum Höhenprofil (ab ~710 px), auch wenn er durch die Kameraglättung bis ~60 px wandert */
+const TOP=210;
 function followCam(f){const o=opts(),c=camPath(phases().F);return{center:[at(c.lon,f),at(c.lat,f)],zoom:o.zoom,pitch:pitchAt(f),bearing:(at(c.bear,f)%360+360)%360,top:TOP}}
 /* Gassi-Ereignisse: Stopps aus der Standzeit, daraus Rast / Pinkeln / einmal Kacken; im Video hält der Avatar dort kurz an */
 function findStops(tr){const I=tr.idle,N=tr.N,out=[];if(!tr.hasTime)return out;let k=0;
@@ -504,19 +504,19 @@ function titleLines(ctx,text,maxW){const s=fitText(ctx,text,maxW,32,'700');if(s>
 function drawHUD(ctx,st){
  ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,W,H);
  const title=$('title').value.trim()||track.name||T('Wanderung'),TL=titleLines(ctx,title,W-56),ty=(TL.l.length-1)*Math.round(TL.s*1.2);
- drawAvatar(ctx,st);drawSnow(ctx,st);drawPhoto(ctx,st,166+ty);
+ drawAvatar(ctx,st);drawSnow(ctx,st);drawPhoto(ctx,st,136+ty);
  let g=ctx.createLinearGradient(0,0,0,270);g.addColorStop(0,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,270);
- g=ctx.createLinearGradient(0,605,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.35,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,.85)');ctx.fillStyle=g;ctx.fillRect(0,605,W,H-605);
+ g=ctx.createLinearGradient(0,645,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.35,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,.85)');ctx.fillStyle=g;ctx.fillRect(0,645,W,H-645);
  ctx.textBaseline='alphabetic';ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=6;
- ctx.fillStyle='#fff';ctx.font='700 '+TL.s+'px '+FONT;TL.l.forEach((x,i)=>ctx.fillText(x,28,126+i*ty));
+ ctx.fillStyle='#fff';ctx.font='700 '+TL.s+'px '+FONT;TL.l.forEach((x,i)=>ctx.fillText(x,28,96+i*ty));
  ctx.font='500 15px '+FONT;ctx.fillStyle='rgba(255,255,255,.85)';
  const sub=[track.date?track.date.toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric'}):'',dec((track.total/1000).toFixed(1))+' km'].filter(Boolean).join('  ·  ');
- ctx.fillText(sub,28,150+ty);
+ ctx.fillText(sub,28,120+ty);
  ctx.shadowBlur=0;
  /* Höhenprofil */
  /* mind. 300 m Höhenspanne, damit flache Touren auch flach aussehen (sonst füllt jedes Hügelchen die volle Höhe) */
  /* ohne Höhendaten nur ein Fortschrittsbalken */
- const HE=track.hasEle,px=28,pw=W-56,py=685,ph=66,N=track.N,e0=track.minE,e1=Math.max(track.maxE,e0+300);
+ const HE=track.hasEle,px=28,pw=W-56,py=725,ph=66,N=track.N,e0=track.minE,e1=Math.max(track.maxE,e0+300);
  const X=k=>px+pw*k/(N-1),Y=e=>HE?py+ph-(e-e0)/(e1-e0)*ph:py+ph-5;
  const stp=Math.max(1,Math.floor(N/pw));
  ctx.beginPath();ctx.moveTo(X(0),py+ph);for(let k=0;k<N;k+=stp)ctx.lineTo(X(k),Y(track.ele[k]));ctx.lineTo(X(N-1),Y(track.ele[N-1]));ctx.lineTo(X(N-1),py+ph);ctx.closePath();ctx.fillStyle='rgba(255,255,255,.22)';ctx.fill();
@@ -528,8 +528,8 @@ function drawHUD(ctx,st){
  const items=[[T('Distanz'),dec(dist.toFixed(1))+' km']];if(track.hasEle)items.push([T('Aufstieg'),'+'+Math.round(asc)+' m'],[T('Höhe'),Math.round(alt)+' m']);
  if(track.hasTime)items.push([T('Zeit'),fmtTime(mv)]);
  const cw=pw/items.length;
- items.forEach((it,i)=>{const x=px+i*cw;ctx.fillStyle='#fff';ctx.font='700 26px '+FONT;ctx.fillText(it[1],x,797);ctx.fillStyle='rgba(255,255,255,.7)';ctx.font='500 12px '+FONT;ctx.fillText(it[0].toUpperCase(),x,816)});
- ctx.fillStyle='rgba(255,255,255,.55)';ctx.font='400 9.5px '+FONT;ctx.fillText(T('Orthofoto: basemap.at (CC BY 4.0) · Gelände: Terrain Tiles/AWS · Karte: MapLibre'),px,851);
+ items.forEach((it,i)=>{const x=px+i*cw;ctx.fillStyle='#fff';ctx.font='700 26px '+FONT;ctx.fillText(it[1],x,837);ctx.fillStyle='rgba(255,255,255,.7)';ctx.font='500 12px '+FONT;ctx.fillText(it[0].toUpperCase(),x,856)});
+ ctx.fillStyle='rgba(255,255,255,.55)';ctx.font='400 9.5px '+FONT;ctx.fillText(T('Orthofoto: basemap.at (CC BY 4.0) · Gelände: Terrain Tiles/AWS · Karte: MapLibre'),px,891);
 }
 
 /* ---------- Laden ---------- */
@@ -1122,7 +1122,7 @@ function drawPhoto(ctx,st,top){const ev=st.ev;if(!ev||ev.type!=='photo')return;c
   else{ctx.drawImage(ev.ph.bg,0,0,W,H);const s=Math.min(W/im.width,460/im.height)*(1+0.03*ep);ctx.drawImage(im,(W-im.width*s)/2,420-im.height*s/2,im.width*s,im.height*s)}}
  else{/* Karte mit weißem Rand, Spitze zeigt auf den Punkt; wächst aus ihm heraus */
   /* sehr schmale Hochformate auf 3:4 beschnitten (mittig), sonst wird die Karte winzig */
-  const sh=Math.min(im.height,im.width*4/3),sy=(im.height-sh)/2,bot=Math.max(490,p.y)-($('avatar').checked?8+(122+55*(groupHead()-1)+(groupN()>1?22:0))*avScale():26),b=8,s=Math.min(484/im.width,(bot-top-2*b-12)/sh),w=im.width*s+2*b,h=sh*s+2*b,x=Math.min(W-w-16,Math.max(16,p.x-w/2)),y=bot-12-h;
+  const sh=Math.min(im.height,im.width*4/3),sy=(im.height-sh)/2,bot=Math.max(530,p.y)-($('avatar').checked?8+(122+55*(groupHead()-1)+(groupN()>1?22:0))*avScale():26),b=8,s=Math.min(484/im.width,(bot-top-2*b-12)/sh),w=im.width*s+2*b,h=sh*s+2*b,x=Math.min(W-w-16,Math.max(16,p.x-w/2)),y=bot-12-h;
   ctx.translate(p.x,bot);ctx.scale(0.6+0.4*a,0.6+0.4*a);ctx.translate(-p.x,-bot);ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=24;ctx.shadowOffsetY=6;ctx.fillStyle='#fff';
   ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.moveTo(p.x-12,y+h-1);ctx.lineTo(p.x+12,y+h-1);ctx.lineTo(p.x,bot);ctx.closePath();ctx.fill();ctx.shadowColor='transparent';ctx.drawImage(im,0,sy,im.width,sh,x+b,y+b,w-2*b,h-2*b)}
  ctx.restore()}
