@@ -438,7 +438,7 @@ const tX=(lo,n)=>(lo+180)/360*n,tY=(la,n)=>(1-Math.asinh(Math.tan(la*rad))/Math.
 async function demLoad(tr,pad){let Z=13,K;const Q=[],[x0,y0,x1,y1]=tr.bbox;for(let k=0;k<tr.N;k+=10)Q.push([tr.lon[k],tr.lat[k],pad]);
  /* dazu der Weg der Bildmitte beim Anfangs- und Schlussschwenk */for(const k of[0,tr.N-1])for(let u=0;u<=1;u+=0.02)Q.push([lerp(tr.lon[k],(x0+x1)/2,u),lerp(tr.lat[k],(y0+y1)/2,u),300]);
  for(;;Z--){K=new Set();const n=2**Z;for(const[lo,la,w]of Q){const a=w/111320,b=a/Math.cos(la*rad);
-   for(let x=Math.max(0,Math.floor(tX(lo-b,n)));x<=Math.min(n-1,tX(lo+b,n));x++)for(let y=Math.max(0,Math.floor(tY(la+a,n)));y<=Math.min(n-1,tY(la-a,n));y++)if(K.size<=120)K.add(x+'/'+y)}if(K.size<=120)break;if(Z<=8){K.clear();break}/* unsinnig weit gestreute Punkte */}
+   for(let x=Math.max(0,Math.floor(tX(lo-b,n)));x<=Math.min(n-1,tX(lo+b,n))&&K.size<=120;x++)for(let y=Math.max(0,Math.floor(tY(la+a,n)));y<=Math.min(n-1,tY(la-a,n))&&K.size<=120;y++)K.add(x+'/'+y)}if(K.size<=120)break;if(Z<=8){K.clear();break}/* unsinnig weit gestreute Punkte */}
  const T=new Map();let bad=0;await Promise.all([...K].map(async k=>{try{const q=await fetch('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+Z+'/'+k+'.png',{signal:AbortSignal.timeout(30000)});if(!q.ok)throw 0;
   const im=await createImageBitmap(await q.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const d=x.getImageData(0,0,256,256).data,h=new Int16Array(65536);
   for(let i=0;i<65536;i++)h[i]=(d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768)*8;T.set(k,h)}catch(e){bad++}}));
@@ -453,7 +453,8 @@ const PRATE=15,PWIN=0.8;
 function pitchPath(){const o=opts(),F=phases().F,C=camPath(F),D=track.dem,ex=+$('exag').value,key=[o.pitch,o.zoom,ex].join(),q=track._pit;if(q&&q.C===C&&q.D===D&&q.key===key)return q.P;
  const N=track.N,T=1/C.v,n=Math.max(2,Math.ceil(T/0.12)+1),dt=T/(n-1),A=new Float64Array(n);
  for(let i=0;i<n;i++){const f=i/(n-1)*(N-1),lo=at(track.lon,f),la=at(track.lat,f),cx=at(C.lon,f),cy=at(C.lat,f),b=at(C.bear,f)*rad,mx=111320*Math.cos(la*rad),d=camDist(o.zoom,cy),e0=demAt(D,cx,cy)*ex,h0=demAt(D,lo,la)*ex+3;
-  const free=p=>{const w=d*Math.sin(p*rad),x=cx-Math.sin(b)*w/mx,y=cy-Math.cos(b)*w/111320,z=e0+d*Math.cos(p*rad),L=Math.hypot((x-lo)*mx,(y-la)*111320);
+  if(!isFinite(e0+h0)){A[i]=o.pitch;continue}/* keine Höhen: nichts zu prüfen */
+  const free=p=>{const w=d*Math.sin(p*rad),x=cx-Math.sin(b)*w/mx,y=cy-Math.cos(b)*w/111320,z=e0+d*Math.cos(p*rad),L=Math.min(2*d,Math.hypot((x-lo)*mx,(y-la)*111320));
    for(let a=0;a<360;a+=45)if(z-demAt(D,x+Math.sin(a*rad)*120/mx,y+Math.cos(a*rad)*120/111320)*ex<60)return false;if(z-demAt(D,x,y)*ex<60)return false;
    for(let r=40;r<L;r+=20){const u=r/L;if(h0+(z-h0)*u-demAt(D,lo+(x-lo)*u,la+(y-la)*u)*ex<Math.min(15,r*.06))return false}return true};
   let p=o.pitch;while(p>20&&!free(p))p=Math.max(20,p-2.5);A[i]=p}
