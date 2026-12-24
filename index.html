@@ -414,15 +414,16 @@ function evList(F){if(!track)return null;const av=$('avatar').checked,kd=av?curK
  const d=+$('phD').value,sel=$('photos').checked?PH.list.filter(p=>p.k!=null).map(p=>({k:p.k,type:'photo',d,ph:p})):[];
  if(av){if(track._evK!==kd){track.ev=buildEvents(track,kd);track._evK=kd}const mx=(F-photoTime())*0.35;let sum=0;for(const e of track.ev.slice().sort((a,b)=>a.pr-b.pr))if(sum+e.d<=mx){sum+=e.d;sel.push(e)}}
  track._evKey=key;return track._evSel=sel.sort((a,b)=>a.k-b.k||(a.ph&&b.ph?a.ph.t-b.ph.t:0))}
-/* Flugplan: Etappen zwischen den Stopps, überall gleiches Reisetempo v (Streckenanteil/s), jede Etappe fährt weich an und bremst weich ab (Rampe r ≤ 1 s) */
+/* Flugplan: Etappen zwischen den Stopps, überall gleiches Reisetempo v (Streckenanteil/s), jede Etappe fährt weich an und bremst weich ab (Rampe r ≤ 1 s).
+   Kurze Etappen (z. B. Foto kurz nach dem Start) erreichen v nicht: Sie bekommen dieselbe Zeit fürs Anfahren und Bremsen und bleiben langsamer, sonst huscht die Figur in Sekundenbruchteilen hin. Nur ganz kurze (Fotos fast am selben Ort) gehen gegen 0 s */
 const NOEV=[];
 function flight(F){const E=evList(F)||NOEV,c=track._fl;if(c&&c.F===F&&c.E===E)return c;
- const F2=F-E.reduce((a,e)=>a+e.d,0),r=Math.min(1,F2*0.08),K=[0,...E.map(e=>e.k/(track.N-1)),1],dur=(d,v)=>d/v+Math.min(r,d/v);
- let lo=1/F2,hi=4/F2;for(let i=0;i<50;i++){const v=(lo+hi)/2;let T=0;for(let q=1;q<K.length;q++)T+=dur(K[q]-K[q-1],v);if(T>F2)lo=v;else hi=v}
- const v=hi,S=[];let t=0;for(let q=1;q<K.length;q++){const d=K[q]-K[q-1],T=dur(d,v);S.push({t,T,d,u:K[q-1],r:Math.min(r,d/v)});t+=T;const e=E[q-1];if(e){S.push({t,T:e.d,u:K[q],ev:e});t+=e.d}}
+ const F2=F-E.reduce((a,e)=>a+e.d,0),r=Math.min(1,F2*0.08),K=[0,...E.map(e=>e.k/(track.N-1)),1],dur=(d,v)=>{const x=d/v/r;return r*(x<0.1716?2*Math.sqrt(2*x):x+1)};/* 0,1716 = 3−√8: dort gehen beide Formeln glatt ineinander über */
+ const sum=v=>{let T=0;for(let q=1;q<K.length;q++)T+=dur(K[q]-K[q-1],v);return T};let lo=1/F2/2,hi=4/F2;for(let i=0;i<20&&sum(hi)>F2;i++)hi*=2;for(let i=0;i<50;i++){const v=(lo+hi)/2;if(sum(v)>F2)lo=v;else hi=v}
+ const v=hi,S=[];let t=0;for(let q=1;q<K.length;q++){const d=K[q]-K[q-1],T=dur(d,v),w=Math.min(r,T/2);S.push({t,T,d,u:K[q-1],r:w,v:d>0?d/(T-w):0});t+=T;const e=E[q-1];if(e){S.push({t,T:e.d,u:K[q],ev:e});t+=e.d}}
  return track._fl={F,E,v,S}}
-function dwell(s,F){const{S,v}=flight(F),g=S.find(g=>s<g.t+g.T);if(!g)return{u:1};const x=Math.max(0,s-g.t);if(g.ev)return{u:g.u,ev:g.ev,ep:x/g.T};
- const R=y=>v*g.r*(y*y*y-y*y*y*y/2);/* Weg in der Rampe: Tempo steigt als Smoothstep von 0 auf v */
+function dwell(s,F){const{S}=flight(F),g=S.find(g=>s<g.t+g.T);if(!g)return{u:1};const x=Math.max(0,s-g.t);if(g.ev)return{u:g.u,ev:g.ev,ep:x/g.T};
+ const v=g.v,R=y=>v*g.r*(y*y*y-y*y*y*y/2);/* Weg in der Rampe: Tempo steigt als Smoothstep von 0 auf das Tempo der Etappe */
  return{u:g.u+(x<g.r?R(x/g.r):x>g.T-g.r?g.d-R((g.T-x)/g.r):v*(x-g.r/2))}}
 /* Kamerapfad: Mitte und Blickrichtung nach Videozeit geglättet (Gauß, σ in Sekunden), damit die Kamera bei langen Touren bzw. kurzen Videos nicht herumreißt.
    Die Richtung wird vorher abgewickelt (fortlaufend statt 0–360°), sonst kippt sie bei Kehrtwenden schlagartig um */
