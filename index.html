@@ -192,7 +192,7 @@ const EN={
 'Statt des roten Punkts zieht eine gezeichnete Figur die Strecke entlang, passend zur Aktivität. Am höchsten Gipfel (ab 300 m Höhenunterschied) und bei langen Rasten (ab 5 min) hält sie kurz an.':'Instead of the red dot, a drawn figure that suits the activity moves along the track. It stops briefly at the highest summit (from 300 m of height difference) and at long rests (from 5 min).',
 'Bestimmt Figur und Bewegung. „Automatisch“ erkennt die Aktivität aus der GPX-Datei und dem Tempo. „Gassi gehen“ zeigt die Figur mit Hund, inklusive Pinkel- und Geschäftspausen.':'Sets the figure and how it moves. “Detect automatically” uses the GPX file and the speed. “Dog walk” shows the figure with a dog, including pee and poop breaks.',
 'Aussehen der Figur: Mann, Frau (lange Haare, beim Radfahren und Skifahren mit Pferdeschwanz), Bub oder Mädchen (Kinder sind kleiner und haben einen größeren Kopf, das Mädchen trägt Zöpfe).':'Look of the figure: man, woman (long hair, with a ponytail when cycling and skiing), boy or girl (children are smaller with a bigger head, the girl wears pigtails).',
-'Bis zu vier Personen gehen oder fahren leicht versetzt miteinander. Kleidungsfarben vergibt die App. Aussehen, Kopfbedeckung und Gesichtsfoto stellst du je Person ein; Aktivität und Größe gelten für alle. Kinder gehen vorne, damit man sie sieht. Bei der Rast essen und trinken alle abwechselnd. Beim Gassi gehen führt Person 1 die Hunde.':'Up to four people walk or ride together, slightly staggered. The app picks the clothing colours. Looks, headgear and face photo are set per person; activity and size apply to everyone. Children walk in front so you can see them. At a rest stop, everyone takes turns eating and drinking. On dog walks, person 1 leads the dogs.',
+'Bis zu vier Personen gehen oder fahren leicht versetzt miteinander. Kleidungsfarben vergibt die App. Aussehen, Kopfbedeckung und Gesichtsfoto stellst du je Person ein; Aktivität und Größe gelten für alle. Kinder gehen vorne, damit man sie sieht. Bei der Rast essen und trinken alle abwechselnd. Beim Gassi gehen führt Person 1 den Hund; gehen zwei Hunde mit, führt Person 2 den zweiten.':'Up to four people walk or ride together, slightly staggered. The app picks the clothing colours. Looks, headgear and face photo are set per person; activity and size apply to everyone. Children walk in front so you can see them. At a rest stop, everyone takes turns eating and drinking. On dog walks, person 1 leads the dog; with two dogs, person 2 leads the second one.',
 'Nur beim Gassi gehen: Ein Rüde hebt beim Pinkeln das Bein, eine Hündin hockt sich hin.':'Dog walks only: a male dog lifts a leg to pee, a female dog squats.',
 'Kopfbedeckung der Figur. „Automatisch“: Kappe beim Wandern, Stirnband beim Laufen, Helm beim Radfahren, Mütze beim Skifahren, keine beim Gassi gehen.':'Headgear of the figure. “Automatic”: a cap for hiking, a headband for running, a helmet for cycling, a beanie for skiing, none for dog walks.',
 'Speichert Foto und Ausschnitt nur im Browser dieses Geräts (nicht im Internet), damit du es beim nächsten Mal nicht neu wählen musst.':'Saves the photo and crop only in the browser on this device (not on the internet), so you do not have to choose it again next time.',
@@ -1022,11 +1022,13 @@ function inFront(lo,la){const M=maplibregl.MercatorCoordinate,c=M.fromLngLat(map
 /* Gruppe versetzt: [x, y, Größe] je Person in Figur-Einheiten. Wandern/Laufen: zwei vorne, zwei dahinter. Rad/Ski: Person 1 führt, x in Fahrtrichtung. Gassi: Person 1 mit Hund vorne */
 const LAYW={2:[[-20,6,1],[24,-18,0.94]],3:[[-26,6,1],[28,6,1],[0,-24,0.92]],4:[[-40,8,1],[14,8,1],[-14,-22,0.92],[42,-22,0.92]]};
 /* Mit Gesichtsfotos sind die Köpfe größer: Abstände wachsen mit, sonst verschwindet, wer hinten geht */
-function groupPos(kind,n){const k=1+(groupHead()-1)*0.9;return(kind==='hike'||kind==='run'?LAYW[n]:Array.from({length:n},(_,i)=>[((n-1)/2-i)*(kind==='dog'?34:60),i%2?(kind==='dog'?-16:-24):8,i%2?0.93:1])).map(q=>[q[0]*k,q[1]<0?q[1]*k:q[1],q[2]])}
+/* zwei Hunde: Person 2 geht versetzt hinter dem ersten Hund und führt den zweiten, die übrigen folgen */
+const LAYD=[[0,8,1],[46,-16,0.93],[-34,-16,0.93],[-66,8,1]],twoDogs=()=>curKind()==='dog'&&groupN()>1&&!!$('avDog2M').value;
+function groupPos(kind,n){const k=1+(groupHead()-1)*0.9,L=twoDogs()?LAYD.slice(0,n):null,m=L?L.reduce((a,q)=>a+q[0],0)/n:0;return(L?L.map(q=>[q[0]-m,q[1],q[2]]):kind==='hike'||kind==='run'?LAYW[n]:Array.from({length:n},(_,i)=>[((n-1)/2-i)*(kind==='dog'?34:60),i%2?(kind==='dog'?-16:-24):8,i%2?0.93:1])).map(q=>[q[0]*k,q[1]<0?q[1]*k:q[1],q[2]])}
 function drawAvatar(ctx,st){const n=groupN();if(n<2||!$('avatar').checked)return drawFig(ctx,st);
  const kind=curKind(),L=groupPos(kind,n),A=AV,kid=isKid;
- if(kind!=='bike'&&kind!=='ski')/* Kinder tauschen mit Erwachsenen vor ihnen, sonst verschwinden sie dahinter; wer den Hund führt, bleibt */for(let i=0;i<n;i++)if(kid(i)&&L[i][1]<0){const j=L.findIndex((q,j)=>q[1]>0&&!kid(j)&&!(kind==='dog'&&!j));if(j>=0)[L[i],L[j]]=[L[j],L[i]]}
- const o=L.map((q,i)=>i).sort((a,b)=>L[a][1]-L[b][1]||b-a),fr=kind==='hike'||kind==='run'?L.reduce((m,q,i)=>q[0]>L[m][0]?i:m,0):0;
+ if(kind!=='bike'&&kind!=='ski')/* Kinder tauschen mit Erwachsenen vor ihnen, sonst verschwinden sie dahinter; wer den Hund führt, bleibt */for(let i=0;i<n;i++)if(kid(i)&&L[i][1]<0&&!(i===1&&twoDogs())){const j=L.findIndex((q,j)=>q[1]>0&&!kid(j)&&!(kind==='dog'&&!j));if(j>=0)[L[i],L[j]]=[L[j],L[i]]}
+ const o=L.map((q,i)=>i).sort((a,b)=>L[a][1]-L[b][1]||b-a),fr=kind==='hike'||kind==='run'?L.reduce((m,q,i)=>q[0]>L[m][0]?i:m,0):twoDogs()?1:0;
  try{for(const i of o){PI=i;AV=PP[i];PD=i===cur?null:AV;drawFig(ctx,st,{i,n,x:L[i][0],y:L[i][1],s:L[i][2],air:i===fr/* Atemwolken und Noten nur ganz vorne, sonst verdecken sie die anderen */,top:i===o[n-1]})}}finally{AV=A;PD=null;PI=0}}
 /* eine Figur; g = Platz in der Gruppe (fehlt bei nur einer Person) */
 function drawFig(ctx,st,g0){
@@ -1054,13 +1056,14 @@ function drawFig(ctx,st,g0){
  const SKIN='#f0c8a0',BOOT='#2b2420',hr=KID?36:29,hrL=KID&&lift?hr*KIDS:hr;
  const FEM=pv('avSex')==='f',GIRL=pv('avSex')==='g',side=kind==='bike'||kind==='ski',G=kind==='dog',fc=side||G?faceScale(p,st):1,DX=58;
  /* Gassi-Spuren: Pfütze und Häufchen bleiben dort liegen, wo der Hund war (Seite aus dem Moment des Ereignisses) */
- const DOG=G&&(!g0||!g0.i),EL=DOG?evList(phases().F):null,D2=DOG&&$('avDog2M').value,X2=44,Y2=-14;/* zweiter Hund: versetzt neben dem ersten */
- const biz=EL?EL.filter(e=>e.type==='pee'||e.type==='poop').sort((a,b)=>a.k-b.k):[],isD2=e=>!!D2&&biz.indexOf(e)%2===1;/* abwechselnd */let bag=false;
- if(EL)for(const e of EL){if(e.type==='poop'&&(st.f>e.k+0.5||(ev===e&&ep>0.9)))bag=true;
+ const two=G?$('avDog2M').value:'',SP=!!two&&!!g0,DN=SP&&g0.i===1?1:0/* SP: Hunde aufgeteilt, DN = welcher Hund zu dieser Person gehört */,DOG=G&&(!g0||g0.i===DN),EL=DOG?evList(phases().F):null,D2=DOG&&!SP&&two,X2=44,Y2=-14;/* eine Person mit zwei Hunden: der zweite versetzt neben dem ersten */
+ const DM=DN?two:$('avDogM').value,DF=$(DN?'avDog2':'avDog').value==='f';
+ const biz=EL?EL.filter(e=>e.type==='pee'||e.type==='poop').sort((a,b)=>a.k-b.k):[],isD2=e=>!!two&&biz.indexOf(e)%2===1;/* abwechselnd */let bag=false;
+ if(EL)for(const e of EL){if(SP&&isD2(e)!==!!DN)continue;if(e.type==='poop'&&(st.f>e.k+0.5||(ev===e&&ep>0.9)))bag=true;
   const g=ev===e?(e.type==='pee'?smo((ep-0.2)/0.6):smo((ep-0.35)/0.4)):st.f>e.k+0.5?1:0;if((e.type!=='pee'&&e.type!=='poop')||g<=0)continue;const lo2=track.lon[e.k],la2=track.lat[e.k];
   if(!inFront(lo2,la2))continue;
   const q=map.project([lo2,la2]);if(!isFinite(q.x)||q.x<-60||q.x>W+60||q.y<-60||q.y>H+60)continue;
-  ctx.save();ctx.translate(q.x,q.y);ctx.scale(SF*0.72,SF*0.72);if(ev===e)e.dir=fc<0?-1:1;const d=e.dir||1,w2=isD2(e),F2=(w2?$('avDog2').value:$('avDog').value)==='f';if(w2)ctx.translate((X2+10)*d,Y2);
+  if(ev===e)e.dir=fc<0?-1:1;const d=e.dir||1;ctx.save();ctx.translate(q.x+(g0?g0.x*d*S0:0),q.y+(g0?g0.y*S0:0));ctx.scale(SF*0.72,SF*0.72);const w2=!SP&&isD2(e),F2=w2?$('avDog2').value==='f':DF;if(w2)ctx.translate((X2+10)*d,Y2);
   /* Pfütze/Häufchen hinter dem Hund; 78 = Abstand Hund (DX 58) + Schritt zur Seite (20) */if(e.type==='pee')drawPud(ctx,(78-(F2?17:46))*d,0,g);else drawPile(ctx,(78-44)*d,0,g,t);
   ctx.restore()}
  /* am Lift hängen alle am selben, leicht schrägen Seil */const ox=g0?g0.x*fc*S0:0,oy=g0?(lift?g0.x*0.0368:g0.y)*S0:0;
@@ -1081,9 +1084,9 @@ function drawFig(ctx,st,g0){
   const R=kind==='run',PANTS=R?PC('#1f2a44'):G?'#4a4d57':PC('#3b4a6b'),SHIRT=R?PC('#2b7fd1'):G?PC('#2f6b8a'):PC('#d9482f'),PACK=PC('#c9822b'),SHOE=R?'#d7ff3a':BOOT,ls=fc<0?-1:1;let dogP=null;const leash=(hx,hy,d)=>{const mx=(hx+d[0])/2,my=Math.max(hy,d[1])+16;ctx.strokeStyle='#6e4322';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(hx,hy);ctx.quadraticCurveTo(mx,my,d[0],d[1]);ctx.stroke()},lhy=-50+by+Math.sin(ph+(ls>0?Math.PI:0))*amp*2;/* Höhe der Leinenhand */
   /* Gassi: Hund (Letti) neben dem Menschen, zuerst gezeichnet; Leine folgt nach den Armen */
   if(DOG){if(ev)ev.dir=fc<0?-1:1;const dOff=ev&&(ev.type==='pee'||ev.type==='poop')?20*smo(ep/0.12)*(1-smo((ep-0.88)/0.12)):0;/* Hund tritt fürs Geschäft etwas zur Seite */
-   const bz=ev&&(ev.type==='pee'||ev.type==='poop'),b2=bz&&isD2(ev),ac=ev&&ev.type,o2=X2+dOff*(b2?1.5:1);/* der zweite macht immer Platz */ctx.save();ctx.scale(1/KS,1/KS);
+   const bz=ev&&(ev.type==='pee'||ev.type==='poop'),b2=bz&&!SP&&isD2(ev),idle=b2||bz&&SP&&isD2(ev)!==!!DN,ac=ev&&ev.type,o2=X2+dOff*(b2?1.5:1);/* der zweite macht immer Platz */ctx.save();ctx.scale(1/KS,1/KS);
    if(D2){ctx.save();ctx.translate((DX+o2)*fc,Y2);ctx.scale(0.95,0.95);const q=drawDog(ctx,0,fc,t+0.17,amp,rest,bz&&!b2?null:ac,ep,$('avDog2').value==='f',D2);ctx.restore();ctx.restore();/* seine Leine gleich danach, sie läuft hinter dem vorderen Hund */leash(ls*22,lhy,[(q[0]*0.95+(DX+o2)*fc)/KS,(q[1]*0.95+Y2)/KS]);ctx.save();ctx.scale(1/KS,1/KS)}
-   dogP=drawDog(ctx,(DX+(b2?0:dOff))*fc,fc,t,amp,rest,b2?null:ac,ep,$('avDog').value==='f').map(v=>v/KS);ctx.restore()}
+   dogP=drawDog(ctx,(DX+(idle?0:dOff))*fc,fc,t,amp,rest,idle?null:ac,ep,DF,DM).map(v=>v/KS);ctx.restore()}
   if(sit>0){ctx.globalAlpha=Math.min(1,sit*1.6);const st=()=>{ctx.beginPath();ctx.moveTo(-31,1);ctx.quadraticCurveTo(-34,-14,-22,-21);ctx.quadraticCurveTo(-4,-27,16,-23);ctx.quadraticCurveTo(33,-17,32,1);ctx.closePath()};st();ctx.fillStyle='#8b8f94';ctx.fill();ctx.save();st();ctx.clip();ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.ellipse(-4,-22,28,6,0,0,7);ctx.fill();ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(-40,-6,80,10);ctx.restore();ctx.globalAlpha=1}
   if(!R&&!G){ctx.fillStyle=PACK;rr(-17,-84+by+lean*0.6,34,44,8);ctx.fill();ctx.fillStyle=PC('#8a5a1c');rr(-14,-91+by+lean*0.6,28,10,5);ctx.fill()}
   for(const sg of[-1,1]){const q=ph+(sg>0?0:Math.PI),lift2=Math.max(0,Math.sin(q))*(R?13:7)*amp,fx=sg*8+Math.cos(q)*2*amp,fy=-lift2;
@@ -1386,7 +1389,7 @@ const TIPS={
  merge:'Wo du länger stillgestanden bist (Rast, Ampel), springt das GPS-Signal etwas herum. Diese Punkte werden zu einem zusammengefasst, damit die Linie dort nicht zittert. Distanz und Aufstieg ändern sich dadurch meist nur wenig.',
  avatar:'Statt des roten Punkts zieht eine gezeichnete Figur die Strecke entlang, passend zur Aktivität. Am höchsten Gipfel (ab 300 m Höhenunterschied) und bei langen Rasten (ab 5 min) hält sie kurz an.',
  avKind:'Bestimmt Figur und Bewegung. „Automatisch“ erkennt die Aktivität aus der GPX-Datei und dem Tempo. „Gassi gehen“ zeigt die Figur mit Hund, inklusive Pinkel- und Geschäftspausen.',
- avN:'Bis zu vier Personen gehen oder fahren leicht versetzt miteinander. Kleidungsfarben vergibt die App. Aussehen, Kopfbedeckung und Gesichtsfoto stellst du je Person ein; Aktivität und Größe gelten für alle. Kinder gehen vorne, damit man sie sieht. Bei der Rast essen und trinken alle abwechselnd. Beim Gassi gehen führt Person 1 die Hunde.',
+ avN:'Bis zu vier Personen gehen oder fahren leicht versetzt miteinander. Kleidungsfarben vergibt die App. Aussehen, Kopfbedeckung und Gesichtsfoto stellst du je Person ein; Aktivität und Größe gelten für alle. Kinder gehen vorne, damit man sie sieht. Bei der Rast essen und trinken alle abwechselnd. Beim Gassi gehen führt Person 1 den Hund; gehen zwei Hunde mit, führt Person 2 den zweiten.',
  avSex:'Aussehen der Figur: Mann, Frau (lange Haare, beim Radfahren und Skifahren mit Pferdeschwanz), Bub oder Mädchen (Kinder sind kleiner und haben einen größeren Kopf, das Mädchen trägt Zöpfe).',
  avDogM:'Nur beim Gassi gehen: welcher Hund mitgeht. Darunter kannst du einen zweiten dazunehmen.',
  avDog2M:'Ein zweiter Hund geht neben dem ersten mit. Beim Pinkeln und beim Geschäft wechseln sie sich ab.',
