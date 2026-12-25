@@ -282,6 +282,26 @@ addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeo
 
 /* ---------- Karte ---------- */
 const ORTHO='https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg';
+/* Export: feinere Luftbilder als in der Vorschau. In Stufe 17 und 18 druckt basemap.at das Aufnahmejahr ein, immer an derselben Stelle eines 320-Pixel-Rasters (YEAR: x, y der Ecke).
+   Diese Stellen (26×16 Pixel) kommen verkleinert aus Stufe 19, dort steht keine Zahl. Fehlt die Kachel, dient der Ausschnitt aus der gröberen Stufe */
+const YEAR={17:[244,87],18:[180,23]},YW=26,YH=16;
+const oGet=async(z,x,y,signal)=>{const r=await fetch(ORTHO.replace('{z}',z).replace('{y}',y).replace('{x}',x),{signal});if(!r.ok)throw Object.assign(new Error('HTTP '+r.status),{status:r.status});return r.blob()};
+async function orthoTile(z,x,y,signal){
+ let im;try{im=await createImageBitmap(await oGet(z,x,y,signal))}catch(e){if(e.status!==404||z<17)throw e;
+  /* nahe der Staatsgrenze fehlen feine Kacheln, wo es gröbere noch gibt: Viertel der gröberen vergrößern */
+  const p=await orthoTile(z-1,x>>1,y>>1,signal),q=await createImageBitmap(p,(x&1)*128,(y&1)*128,128,128,{resizeWidth:256,resizeHeight:256,resizeQuality:'high'});p.close();return q}
+ const o=YEAR[z];if(!o)return im;
+ const X=x*256,Y=y*256,L=[];for(let u=Math.floor((X-o[0]-YW)/320)*320+o[0];u<X+256;u+=320)for(let v=Math.floor((Y-o[1]-YH)/320)*320+o[1];v<Y+256;v+=320)if(u+YW>X&&v+YH>Y)L.push([u,v]);
+ if(!L.length)return im;
+ const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.drawImage(im,0,0);im.close();g.imageSmoothingQuality='high';
+ await Promise.all(L.map(async([u,v])=>{
+  const x0=Math.max(u,X),y0=Math.max(v,Y),x1=Math.min(u+YW,X+256),y1=Math.min(v+YH,Y+256);
+  const fill=async q=>{const f=2**(q-z),P=[],k=document.createElement('canvas');k.width=(x1-x0)*Math.max(1,f);k.height=(y1-y0)*Math.max(1,f);const h=k.getContext('2d'),m=Math.max(1,f)/f;
+   for(let i=Math.floor(x0*f/256);i<=Math.floor((x1*f-1e-6)/256);i++)for(let j=Math.floor(y0*f/256);j<=Math.floor((y1*f-1e-6)/256);j++)P.push(oGet(q,i,j,signal).then(createImageBitmap).then(t=>{h.drawImage(t,(i*256-x0*f)*m,(j*256-y0*f)*m,256*m,256*m);t.close()}));
+   await Promise.all(P);g.drawImage(k,x0-X,y0-Y,x1-x0,y1-y0)};
+  try{await fill(19)}catch(e){if(e.status!==404)throw e;await fill(z-1)}}));
+ return createImageBitmap(c)}
+if(window.maplibregl)maplibregl.addProtocol('ortho',async(q,ac)=>{const[z,x,y]=q.url.slice(8).split('/').map(Number);return{data:await orthoTile(z,x,y,ac.signal)}});
 const mapErrs=[];
 /* Fehlgeschlagene Kacheln, die gerade im Bild gebraucht werden (MapLibre zeigt dort gröbere Kacheln bzw. flaches Gelände und versucht es von selbst nicht noch einmal) */
 const badT=new Map();
@@ -301,6 +321,7 @@ function initMap(){
     /* grobes Luftbild unter dem feinen: wenige Kacheln, die im Speicher bleiben; füllt kurz fehlende Stellen (schneller Zoom am Schluss, langsame Geräte) unscharf statt einfarbig */
     orthobase:{type:'raster',tiles:[ORTHO],tileSize:256,maxzoom:10,bounds:[9.3,46.3,17.3,49.1]},
     orthohi:{type:'raster',tiles:[ORTHO],tileSize:128,maxzoom:16,bounds:[9.3,46.3,17.3,49.1]},
+    orthox:{type:'raster',tiles:['ortho://{z}/{x}/{y}'],tileSize:128,maxzoom:19,bounds:[9.3,46.3,17.3,49.1]},
     dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,maxzoom:15,encoding:'terrarium'},
     full:{type:'geojson',data:emptyLine()},prog:{type:'geojson',data:emptyLine()},head:{type:'geojson',data:{type:'FeatureCollection',features:[]}}},
    layers:[
@@ -308,6 +329,7 @@ function initMap(){
     {id:'orthobase',type:'raster',source:'orthobase',layout:{visibility:'none'},paint:{'raster-fade-duration':0}},
     {id:'ortho',type:'raster',source:'ortho',layout:{visibility:'none'},paint:{'raster-fade-duration':0}},
     {id:'orthohi',type:'raster',source:'orthohi',layout:{visibility:'none'},paint:{'raster-fade-duration':0}},
+    {id:'orthox',type:'raster',source:'orthox',layout:{visibility:'none'},paint:{'raster-fade-duration':0}},
     {id:'full',type:'line',source:'full',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':3,'line-opacity':.65,'line-dasharray':[1.5,2]}},
     {id:'case',type:'line',source:'prog',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':10}},
     {id:'line',type:'line',source:'prog',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff2418','line-width':6}},
@@ -1288,7 +1310,7 @@ let snowTouched=false;
 function applyWinter(){
  if(!map||!map.getLayer('ortho'))return;
  const on=$('snow').checked;$('snowOpts').style.display=on?'block':'none';
- for(const id of['orthobase','ortho','orthohi']){map.setPaintProperty(id,'raster-saturation',on?-0.55:0);map.setPaintProperty(id,'raster-brightness-min',on?0.3:0);map.setPaintProperty(id,'raster-contrast',on?-0.2:0);map.setPaintProperty(id,'raster-hue-rotate',on?12:0)}
+ for(const id of['orthobase','ortho','orthohi','orthox']){map.setPaintProperty(id,'raster-saturation',on?-0.55:0);map.setPaintProperty(id,'raster-brightness-min',on?0.3:0);map.setPaintProperty(id,'raster-contrast',on?-0.2:0);map.setPaintProperty(id,'raster-hue-rotate',on?12:0)}
  if(track&&!playing&&!exporting)renderAt(curT)}
 $('snow').addEventListener('change',()=>{snowTouched=true;applyWinter()});
 $('snowAmt').addEventListener('change',()=>{if(track&&!playing&&!exporting)renderAt(curT)});
@@ -1389,7 +1411,7 @@ async function exportVideo(){
   let encErr=null;
   enc=new VideoEncoder({output:(c,m)=>{try{muxer.addVideoChunk(c,m)}catch(e){encErr=encErr||e}},error:e=>{encErr=e}});
   enc.configure(encCfg)
-  map.setPixelRatio(2);map.setLayoutProperty('orthohi','visibility','visible');map.setLayoutProperty('ortho','visibility','none');await demReady();await settle();
+  map.setPixelRatio(2);for(const id of['ortho','orthohi'])map.setLayoutProperty(id,'visibility','none');map.setLayoutProperty('orthox','visibility','visible');await demReady();await settle();
   const comp=document.createElement('canvas');comp.width=VW;comp.height=VH;const cx=comp.getContext('2d');
   const t1=performance.now();hidMs=0;
   for(let i=0;i<frames;i++){
@@ -1413,7 +1435,7 @@ async function exportVideo(){
   $('expInfo').textContent=T('Fertig: {0}',window.__lastExport);ok=true;window.__exportDone=blob.size;if(G.n)msg(T('Das Video ist fertig, aber bei {0} von {1} Bildern fehlten Kartenteile (Internetverbindung). Dort ist die Karte unscharf oder das Gelände flach. Am besten später noch einmal exportieren.',G.n,frames));
  }catch(e){if(cancelExp)msg(T('Export abgebrochen.'),true);else msg(T('Export fehlgeschlagen: {0}',e&&e.message||e));$('expInfo').textContent='';window.__exportErr=String(e&&e.message||e)}
  finally{saving=false;try{if(enc&&enc.state!=='closed')enc.close()}catch(e){}
-  settleMax=30000;cover.hide();map.setPixelRatio(PR);orthoHi(PR>=1.5);exporting=false;wakeOff();$('cancel').style.display='none';lockUI(false);renderAt(0)}
+  settleMax=30000;cover.hide();map.setPixelRatio(PR);map.setLayoutProperty('orthox','visibility','none');orthoHi(PR>=1.5);exporting=false;wakeOff();$('cancel').style.display='none';lockUI(false);renderAt(0)}
 }
 const cover={show(t){$('cvT').textContent=t;$('cvB').style.width='0';$('cvS').textContent='';$('cover').classList.add('on')},set(p,sub){$('cvB').style.width=Math.round(p)+'%';$('cvB').parentNode.setAttribute('aria-valuenow',Math.round(p));$('cvS').textContent=sub||''},hide(){$('cover').classList.remove('on')}};
 let preKey='';
