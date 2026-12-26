@@ -104,7 +104,8 @@ small{color:#8a93a0}
     <label>Avatar-Größe <span class="val" id="vAvS">100 %</span></label><input id="avS" type="range" min="60" max="160" step="5" value="100">
     <hr>
     <div id="avWho" style="display:none"><label>Person bearbeiten</label><div id="avTabs" role="group" aria-label="Person bearbeiten" style="display:flex;gap:6px"><button class="sec">1</button><button class="sec">2</button><button class="sec">3</button><button class="sec">4</button></div></div>
-    <div class="two"><div><label>Person</label><select id="avSex"><option value="m">Mann</option><option value="f">Frau</option><option value="b">Bub</option><option value="g">Mädchen</option></select></div><div><label>Kopfbedeckung</label><select id="avGear"><option value="auto">Automatisch</option><option value="cap">Kappe</option><option value="band">Stirnband</option><option value="helmet">Helm</option><option value="beanie">Mütze</option><option value="none">Keine</option></select></div></div>
+    <div class="two"><div><label>Person</label><select id="avSex"><option value="m">Mann</option><option value="f">Frau</option><option value="b">Bub</option><option value="g">Mädchen</option></select></div><div id="avGearW"><label>Kopfbedeckung</label><select id="avGear"><option value="auto">Automatisch</option><option value="cap">Kappe</option><option value="band">Stirnband</option><option value="helmet">Helm</option><option value="beanie">Mütze</option><option value="none">Keine</option></select></div></div>
+    <label id="avFestL" style="display:none;gap:6px;align-items:center"><input type="checkbox" id="avFest" checked> Festtags-Kopfbedeckung</label>
     <div style="display:flex;gap:10px;align-items:center;margin-top:8px"><canvas id="avPrev" width="160" height="160" style="width:96px;height:96px;border-radius:50%;background:#0f1114;border:1px solid #333a44;touch-action:none"></canvas>
      <div style="flex:1"><button class="sec" id="avPick" style="padding:7px 10px">Gesichtsfoto wählen</button> <button class="sec" id="avClear" style="padding:7px 10px">Entfernen</button><br><small>Das Foto bleibt auf deinem Gerät.</small><br><small id="avFace"></small><small id="avCutS" role="status"></small></div></div>
     <div id="avGrp" style="display:none"><label>Wer ist diese Person? Im Foto antippen</label><canvas id="avGrpC" style="width:100%;border-radius:8px;display:block;cursor:pointer"></canvas></div>
@@ -198,7 +199,7 @@ const EN={
 'Während das Video erstellt oder die Karte geladen wird, kann keine andere Datei geöffnet werden.':'No other file can be opened while the video is being created or the map is loading.','GPX konnte nicht gelesen werden: {0}':'The GPX file could not be read: {0}','Datei konnte nicht gelesen werden.':'The file could not be read.',
 'Hinweis: Die Seite läuft über content:// (Download/Drive). Auf Handys fehlen dann Linien und Gelände. Öffne sie stattdessen über die https-Adresse (z. B. GitHub Pages).':'Note: this page is running from content:// (downloads/Drive). On phones, lines and terrain are missing then. Open it from its https address instead (e.g. GitHub Pages).',
 'Das Foto konnte nicht gespeichert werden ({0}).':'The photo could not be saved ({0}).','Das Foto konnte nicht gelesen werden.':'The photo could not be read.',
-'Suche Gesicht …':'Looking for a face …','Wer ist diese Person? Im Foto antippen':'Who is this person? Tap them in the photo','Kopf aus dem Foto':'Head from the photo','Freigestellt, mit Haaren und Kleidungsfarbe':'Cut out, with hair and clothing colour','Gesicht im Oval':'Face in an oval',
+'Suche Gesicht …':'Looking for a face …','Festtags-Kopfbedeckung':'Holiday headgear','Die Tour war an einem Festtag, deshalb tragen die Figuren etwas Passendes, auch mit Gesichtsfoto: Weihnachtsmütze (24.–26. Dezember), Hasenohren (Karsamstag bis Ostermontag), Hexenhut oder Kürbis (31. Oktober). Ausschalten entfernt es.':'The tour was on a holiday, so the figures wear something to match, also with a face photo: Santa hat (24–26 December), bunny ears (Easter Saturday to Easter Monday), witch hat or pumpkin (31 October). Switch it off to remove it.','Wer ist diese Person? Im Foto antippen':'Who is this person? Tap them in the photo','Kopf aus dem Foto':'Head from the photo','Freigestellt, mit Haaren und Kleidungsfarbe':'Cut out, with hair and clothing colour','Gesicht im Oval':'Face in an oval',
 'Kopf wird freigestellt … (beim ersten Mal werden rund 35 MB geladen)':'Cutting out the head … (about 35 MB are loaded the first time)','Kopf freigestellt.':'Head cut out.','Freistellen hat nicht geklappt, das Gesicht bleibt im Oval.':'Cutting out did not work, the face stays in the oval.',
 '„Freigestellt“: Gesicht, Haare, Bart, Brille und Mütze kommen aus dem Foto, der Hintergrund wird entfernt. Die Kleidung bekommt die Farben aus dem Foto. „Gesicht im Oval“: nur das Gesicht in einem runden Ausschnitt, den du selbst verschieben kannst.':'“Cut out”: face, hair, beard, glasses and hat come from the photo, the background is removed. The clothes get the colours from the photo. “Face in an oval”: only the face in a round crop that you can move yourself.','Gesichtserkennung nicht verfügbar – bitte Ausschnitt im Oval selbst wählen.':'Face detection is not available. Please set the crop in the oval yourself.','Kein Gesicht erkannt – bitte Ausschnitt im Oval und Mund-Position selbst wählen.':'No face found. Please set the crop in the oval and the mouth position yourself.','Gesicht erkannt – Ausschnitt automatisch gesetzt. Feinjustieren im Oval möglich.':'Face found, crop set automatically. You can fine-tune it in the oval.',
 '{0} Foto konnte nicht gelesen werden (unterstützt: JPEG, PNG, WebP).':'{0} photo could not be read (supported: JPEG, PNG, WebP).','{0} Fotos konnten nicht gelesen werden (unterstützt: JPEG, PNG, WebP).':'{0} photos could not be read (supported: JPEG, PNG, WebP).',
@@ -224,7 +225,7 @@ const EN={
 'Aussehen der Figur: Mann, Frau (lange Haare, beim Radfahren und Skifahren mit Pferdeschwanz), Bub oder Mädchen (Kinder sind kleiner und haben einen größeren Kopf, das Mädchen trägt Zöpfe).':'Look of the figure: man, woman (long hair, with a ponytail when cycling and skiing), boy or girl (children are smaller with a bigger head, the girl wears pigtails).',
 'Bis zu vier Personen gehen oder fahren leicht versetzt miteinander. Kleidungsfarben vergibt die App. Aussehen, Kopfbedeckung und Gesichtsfoto stellst du je Person ein; Aktivität und Größe gelten für alle. Kinder gehen vorne, damit man sie sieht. Bei der Rast essen und trinken alle abwechselnd. Beim Gassi gehen führt Person 1 den Hund; gehen zwei Hunde mit, führt Person 2 den zweiten.':'Up to four people walk or ride together, slightly staggered. The app picks the clothing colours. Looks, headgear and face photo are set per person; activity and size apply to everyone. Children walk in front so you can see them. At a rest stop, everyone takes turns eating and drinking. On dog walks, person 1 leads the dog; with two dogs, person 2 leads the second one.',
 'Nur beim Gassi gehen: Ein Rüde hebt beim Pinkeln das Bein, eine Hündin hockt sich hin.':'Dog walks only: a male dog lifts a leg to pee, a female dog squats.',
-'Kopfbedeckung der Figur. „Automatisch“: Kappe beim Wandern, Stirnband beim Laufen, Helm beim Radfahren, Mütze beim Skifahren, keine beim Gassi gehen. Mit freigestelltem Kopf bleiben Haare und Mütze wie im Foto. War die Tour an einem Festtag, wird daraus eine passende: Weihnachtsmütze (24.–26. Dezember), Hasenohren (Karsamstag bis Ostermontag), Hexenhut oder Kürbis (31. Oktober).':'Headgear of the figure. “Automatic”: a cap for hiking, a headband for running, a helmet for cycling, a beanie for skiing, none for dog walks. With a cut-out head, hair and hat stay as in the photo. If the tour was on a holiday, it becomes a matching one: Santa hat (24–26 December), bunny ears (Easter Saturday to Easter Monday), witch hat or pumpkin (31 October).',
+'Kopfbedeckung der Figur. „Automatisch“: Kappe beim Wandern, Stirnband beim Laufen, Helm beim Radfahren, Mütze beim Skifahren, keine beim Gassi gehen. War die Tour an einem Festtag, wird daraus eine passende.':'Headgear of the figure. “Automatic”: a cap for hiking, a headband for running, a helmet for cycling, a beanie for skiing, none for dog walks. If the tour was on a holiday, it becomes a matching one.',
 'Speichert Foto und Ausschnitt nur im Browser dieses Geräts (nicht im Internet), damit du es beim nächsten Mal nicht neu wählen musst.':'Saves the photo and crop only in the browser on this device (not on the internet), so you do not have to choose it again next time.',
 'Vergrößert das Foto im Oval. Geht auch mit zwei Fingern oder dem Mausrad direkt im Oval.':'Enlarges the photo in the oval. Two fingers or the mouse wheel work directly in the oval too.',
 'Dreht das Foto, falls der Kopf schief ist.':'Rotates the photo if the head is tilted.',
@@ -697,7 +698,7 @@ function avMakeCrop(){
  const x=c.getContext('2d');x.translate(160,160);x.scale(320/sz,320/sz);x.rotate(-AV.rot);x.drawImage(AV.img,-AV.cx,-AV.cy);AV.crop=c;
  if(AV.mpx==null)avSlidersToMouth();else avMouthToSliders();
  avPreview();avSave()}
-function avOpts(){$('avPhotoOpts').style.display=AV.img?'block':'none';$('avRemL').style.display=AV.img?'flex':'none';$('avFit').style.display=AV.img?'':'none';const q=!!CUT();$('avMouthOpts').style.display=!q&&$('avMouth').value!=='off'?'block':'none';$('avOval').style.display=q?'none':'';$('avFace').style.display=q?'none':'';$('avCutS').textContent=T(AV.cutS);avGrp()}
+function avOpts(){$('avPhotoOpts').style.display=AV.img?'block':'none';$('avRemL').style.display=AV.img?'flex':'none';$('avFit').style.display=AV.img?'':'none';$('avGearW').style.display=AV.img?'none':'';const q=!!CUT();$('avMouthOpts').style.display=!q&&$('avMouth').value!=='off'?'block':'none';$('avOval').style.display=q?'none':'';$('avFace').style.display=q?'none':'';$('avCutS').textContent=T(AV.cutS);avGrp()}
 const avRedraw=()=>{if(track&&!playing&&!exporting)renderAt(curT)};
 /* Foto merken: nur lokal in IndexedDB dieses Browsers, nur wenn angehakt; verkleinert auf max. 2048 px */
 const avDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('gpxflug',1);r.onupgradeneeded=()=>r.result.createObjectStore('av');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
@@ -786,8 +787,9 @@ function avSetImg(src){/* große Fotos verkleinern: spart Speicher, Ausschnitt b
 $('avatar').addEventListener('change',()=>{$('avBox').style.display=$('avatar').checked?'block':'none';if(track&&!playing&&!exporting)renderAt(curT)});
 $('avKind').addEventListener('change',()=>{avDogVis();if(track&&!playing&&!exporting)renderAt(curT)});
 /* Mann/Frau und Rüde/Hündin: im Browser gemerkt (unabhängig vom Foto) */
-function avDogVis(){$('avDogL').style.display=(track?curKind():$('avKind').value)==='dog'?'':'none';$('avDog2L').style.display=$('avDog2M').value?'':'none';$('avDet').style.display=$('avKind').value==='auto'?'block':'none'}
+function avDogVis(){$('avFestL').style.display=track&&feast(track.date)?'flex':'none';$('avDogL').style.display=(track?curKind():$('avKind').value)==='dog'?'':'none';$('avDog2L').style.display=$('avDog2M').value?'':'none';$('avDet').style.display=$('avKind').value==='auto'?'block':'none'}
 const avMem=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+try{if(localStorage.getItem('avFest')==='0')$('avFest').checked=false}catch(e){}$('avFest').addEventListener('change',()=>{avMem('avFest',$('avFest').checked?'1':'0');avRedraw()});
 for(const id of['avN','avSex','avDogM','avDog','avDog2M','avDog2']){try{const v=localStorage.getItem(id);if(v&&[...$(id).options].some(o=>o.value===v))$(id).value=v}catch(e){}$(id).addEventListener('change',()=>{avMem(id==='avSex'?pKey(id,cur):id,$(id).value);if(id==='avDog2M')avDogVis();if(id==='avN'){if(cur>=groupN())pSel(0);avTabs()}avRedraw()})}
 for(let k=1;k<4;k++)try{const v=localStorage.getItem(pKey('avSex',k));if([...$('avSex').options].some(o=>o.value===v))PP[k].v.avSex=v}catch(e){}
 [...$('avTabs').children].forEach((b,k)=>b.onclick=()=>{if(k!==cur)pSel(k)});avTabs();
@@ -882,11 +884,10 @@ function feast(d){if(!d)return'';const y=d.getFullYear(),m=d.getMonth()+1,t=d.ge
  /* Ostersonntag nach dem gregorianischen Kalender (Meeus) */const a=y%19,b=y/100|0,c=y%100,h=(19*a+b-(b>>2)-((b-((b+8)/25|0)+1)/3|0)+15)%30,l=(32+2*(b%4)+2*(c>>2)-h-c%4)%7,n=(a+11*h+22*l)/451|0,q=h+l-7*n+114,em=q/31|0,ed=q%31+1;
  for(const k of[-1,0,1]){const e=new Date(y,em-1,ed+k);if(e.getMonth()+1===m&&e.getDate()===t)return'o'}return''}
 /* gewählte Kopfbedeckung am Festtag austauschen; zu Halloween abwechselnd Hexenhut und Kürbis. „Keine“ bleibt keine */
-const feastGear=(g,i)=>{const f=g==='none'?'':feast(track.date);return f==='x'?'santa':f==='o'?'bunny':f==='h'?(i%2?'pumpkin':'witch'):g};
-/* „Automatisch“ mit freigestelltem Kopf: Haare und Mütze aus dem Foto bleiben, nur Festtage setzen etwas auf */
-const gearOf=(v,auto,K,i)=>{if(v!=='auto')return feastGear(v,i);const g=feastGear(auto==='none'?'none':auto,i);return K&&g===auto?'none':g};
+const feastOn=()=>$('avFest').checked?feast(track.date):'';
+const feastGear=(g,i)=>{const f=g==='none'?'':feastOn();return f==='x'?'santa':f==='o'?'bunny':f==='h'?(i%2?'pumpkin':'witch'):g};
 /* so viel höher als eine Kappe (für Fotokarte und Gipfel-Schild) */
-const feastTop=()=>{const f=feast(track.date);return f&&PP.slice(0,groupN()).some((q,i)=>{const g=i===cur?$('avGear').value:q.v.avGear;return g!=='none'&&!(g==='auto'&&curKind()==='dog')})?(f==='x'?5:13)*groupHead():0};
+const feastTop=()=>{const f=feastOn();return f&&PP.slice(0,groupN()).some((q,i)=>{const g=q.crop?'auto':i===cur?$('avGear').value:q.v.avGear;return g!=='none'&&!(g==='auto'&&curKind()==='dog')})?(f==='x'?5:13)*groupHead():0};
 /* Haare oder Mütze aus dem Foto ragen über das Oval hinaus */
 const cutTop=()=>Math.max(0,...PP.slice(0,groupN()).map((q,i)=>q.cut&&(i===cur?$('avCutM').value:q.v.avCutM)==='cut'?cutUp(q.cut)*21.75*groupHead():0));
 /* Kopfbedeckungen auf dem Kopf-Oval (Mitte hx/cy, Halbachsen a/b); mit Foto (P) höher, damit das Gesicht frei bleibt */
@@ -961,14 +962,13 @@ function drawHead(ctx,hx,hy,hr,o){
  ctx.save();ctx.translate(hx,cy+b*0.7);ctx.rotate(o.nod||0);ctx.translate(-hx,-(cy+b*0.7));
  if(o.fem&&!K)drawHair(ctx,hx,cy,a,b,o);
  if(!o.nk){ctx.fillStyle=SKIN;ctx.fillRect(hx-5,cy+b-6,10,10)}
- if(K){/* freigestellt: Kopf wie im Foto. Eine gezeichnete Kopfbedeckung ersetzt, was im Foto über der Stirn ist */
-  const mm=pv('avMouth'),M=mm!=='off'?mouthOf(o):null,G=gear!=='none',k=cutK(K)*b,yT=cy+b-(K.chin-K.top)*k,gy=gear==='bunny'?cy+b-(K.chin-K.oben)*k+b*0.9:yT+b*(K.hut?0.98:0.84),ga=a*(K.hut?1.22:1.16);
-  ctx.save();if(G&&gear!=='bunny'&&gear!=='band'){/* unter dem Hut waagrecht, daneben rund auslaufend */const y0=gy-b*0.8,x1=ga*0.98,x2=a*3.4;ctx.beginPath();ctx.moveTo(hx-x1,y0);ctx.lineTo(hx+x1,y0);ctx.quadraticCurveTo(hx+a*2,y0+b*0.12,hx+x2,y0+b*1.9);ctx.lineTo(hx+x2,y0+b*8);ctx.lineTo(hx-x2,y0+b*8);ctx.lineTo(hx-x2,y0+b*1.9);ctx.quadraticCurveTo(hx-a*2,y0+b*0.12,hx-x1,y0);ctx.closePath();ctx.clip()}
+ if(K){/* freigestellt: Kopf wie im Foto. Nur an Festtagen kommt etwas drauf und ersetzt, was im Foto über der Stirn ist */
+  const mm=pv('avMouth'),M=mm!=='off'?mouthOf(o):null,G=gear!=='none',k=cutK(K)*b,gy=gear==='bunny'?cy+b-(K.chin-K.oben)*k+b*0.9:cy+b-(K.chin-K.top)*k+b*(K.hut?0.98:0.84),ga=a*(K.hut?1.22:1.16);
+  ctx.save();if(G&&gear!=='bunny'){/* unter dem Hut waagrecht, daneben rund auslaufend */const y0=gy-b*0.8,x1=ga*0.98,x2=a*3.4;ctx.beginPath();ctx.moveTo(hx-x1,y0);ctx.lineTo(hx+x1,y0);ctx.quadraticCurveTo(hx+a*2,y0+b*0.12,hx+x2,y0+b*1.9);ctx.lineTo(hx+x2,y0+b*8);ctx.lineTo(hx-x2,y0+b*8);ctx.lineTo(hx-x2,y0+b*1.9);ctx.quadraticCurveTo(hx-a*2,y0+b*0.12,hx-x1,y0);ctx.closePath();ctx.clip()}
   cutDraw(ctx,K,hx,cy,b);if(mm==='jaw')drawJaw(ctx,hx,cy,b*1.52,b,M.open,M.wide);
   if(o.effort>0.05)for(const sg of[-1,1]){const x=hx+sg*a*0.52,y=cy+b*0.34,g=ctx.createRadialGradient(x,y,0,x,y,a*0.42);g.addColorStop(0,'rgba(235,50,35,'+0.42*o.effort+')');g.addColorStop(1,'rgba(235,50,35,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,a*0.42,0,7);ctx.fill()}
   if(mm==='draw')drawMouth(ctx,hx,cy,b,0.03+0.25*M.open,o.effort);ctx.restore();
-  if(gear==='band'){ctx.save();eggPath(ctx,hx,gy,ga*2,b*2);ctx.clip();drawGear(ctx,'bandIn',hx,gy,ga,b,P,o.t);ctx.restore()}
-  if(G)drawGear(ctx,gear==='band'?'bandOut':gear,hx,gy,ga,b,P,o.t,o.dir);ctx.restore();return{cy,a,b}}
+  if(G)drawGear(ctx,gear,hx,gy,ga,b,P,o.t,o.dir);ctx.restore();return{cy,a,b}}
  ctx.save();eggPath(ctx,hx,cy,fw,fh);ctx.clip();
  if(P){ctx.drawImage(AV.crop,hx-b,cy-b,fh,fh)}
  else{ctx.fillStyle=SKIN;ctx.fillRect(hx-fw,cy-fh,fw*2,fh*2);if(o.fem&&!o.dir&&!o.kid)drawHairFront(ctx,hx,cy,a,b);else{ctx.fillStyle=PC('#5a3b22');ctx.beginPath();ctx.ellipse(hx,T+b*0.18,a*1.25,b*0.55,0,0,7);ctx.fill()}
@@ -1182,7 +1182,7 @@ function drawFig(ctx,st,g0){
  const ph=t*2*Math.PI*(kind==='run'?2.8:kind==='ski'?1.1:1.7)*(KID&&kind!=='bike'&&kind!=='ski'?1.2:1);
  const sit=kind==='hike'&&ev&&ev.type==='rest'?smo(ep/0.12)*(1-smo((ep-0.9)/0.1)):0;/* Rast beim Wandern: setzt sich auf einen Stein */
  const by=sit*17-Math.abs(Math.sin(ph))*(kind==='run'?5:3)*amp*(1+0.6*down)+Math.sin(t*2.2)*0.8*rest+(KID&&kind!=='bike'&&kind!=='ski'?5:0)/* Kinder: kürzere Beine */,lean=effort*5+(kind==='run'?4:0);
- const CO=CUT(),SKIN=CO?CO.skin:'#f0c8a0',TOP=c=>CO?CO.shirt:PC(c),ARM=c=>CO&&CO.sleeve||TOP(c),LEG=c=>CO&&CO.pants||PC(c),BOOT='#2b2420',hr=KID?36:29,hrL=KID&&lift?hr*KIDS:hr;
+ const CO=CUT(),SKIN=CO?CO.skin:'#f0c8a0',TOP=c=>CO?CO.shirt:PC(c),ARM=c=>CO&&CO.sleeve||TOP(c),LEG=c=>CO&&CO.pants||PC(c),BOOT='#2b2420',up=[]/* Jubelarme */,hr=KID?36:29,hrL=KID&&lift?hr*KIDS:hr;
  const FEM=pv('avSex')==='f',GIRL=pv('avSex')==='g',side=kind==='bike'||kind==='ski',G=kind==='dog',fc=side||G?faceScale(p,st):1,DX=58;
  /* Gassi-Spuren: Pfütze und Häufchen bleiben dort liegen, wo der Hund war (Seite aus dem Moment des Ereignisses) */
  const two=G?$('avDog2M').value:'',SP=!!two&&!!g0,DN=SP&&g0.i===1?1:0/* SP: Hunde aufgeteilt, DN = welcher Hund zu dieser Person gehört */,DOG=G&&(!g0||g0.i===DN),EL=DOG?evList(phases().F):null,D2=DOG&&!SP&&two,X2=44,Y2=-14;/* eine Person mit zwei Hunden: der zweite versetzt neben dem ersten */
@@ -1229,7 +1229,7 @@ function drawFig(ctx,st,g0){
    let hx=sg*(21+Math.abs(sw)*2),hy=-50+by+sw*(R?14:7)*(1+0.5*down)-effort*4;
    if(R){hx=sg*(18+Math.abs(sw)*2);hy=-60+by+sw*13}
    const dh=G?-ls:1;if(DOG&&sg===ls){hx=sg*22;hy=lhy}
-   if(ch&&!(DOG&&sg===ls)){/* Gipfel: Arme hoch, winken */hx=sg*38;hy=-112+by+Math.sin(t*9+(sg>0?0:1.6))*5}
+   if(ch&&!(DOG&&sg===ls)){up.push({sx,sy,sg,c:R?SKIN:SLV,w:R?AW-1:AW});continue}
    if(drinking&&sg===dh){drk={sx,sy,sg,c:R?SKIN:SLV,w:R?AW-1:AW};continue}
    limb(sx,sy,hx,hy,R?AW-1:AW,R?SKIN:SLV);ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(hx,hy,3.6,0,7);ctx.fill();
    if(G&&sg===ls&&dogP)leash(hx,hy,dogP);
@@ -1247,7 +1247,7 @@ function drawFig(ctx,st,g0){
   for(let i=0;i<2;i++){const fx=bbx+Math.cos(pa[i])*11,fy=bby+Math.sin(pa[i])*11,kn=ik(hip[0],hip[1],fx,fy,29,29,1);
    limb(hip[0],hip[1],kn[0],kn[1],BL,LEG('#1f2a44'));limb(kn[0],kn[1],fx,fy,BL-1,LEG('#1f2a44'));ctx.fillStyle='#222';rr(fx-6,fy-3,13,6,3);ctx.fill();limb(bbx,bby,fx,fy,2.5,'#555')}
   limb(hip[0],hip[1],sh[0],sh[1],FEM?18.5:KID?21:23.5,TOP('#2b7fd1'));
-  if(ch){const ux=sh[0]-22,uy=sh[1]-75+Math.sin(t*9)*5;limb(sh[0],sh[1],ux,uy,6,ARM('#2b7fd1'));ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(ux,uy,3.6,0,7);ctx.fill()}
+  if(ch)up.push({sx:sh[0]-4,sy:sh[1]+3,sg:-1,c:ARM('#2b7fd1'),w:6});
   limb(sh[0],sh[1],26,-60,6,ARM('#2b7fd1'));ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(26,-60,3.6,0,7);ctx.fill();
   if(drinking)drk={sx:sh[0],sy:sh[1]+3,sg:1,c:ARM('#2b7fd1'),w:6};
   head=neckHead(hip,sh,'helmet');
@@ -1285,14 +1285,17 @@ function drawFig(ctx,st,g0){
    const hip=[0,-52],sh=[4+ln*0.6,-92];
    for(const sg of[-1,1]){const fx=sg*sw*0.9+sg*3;const kn=ik(hip[0],hip[1],fx,-10,28,28,1);limb(hip[0],hip[1],kn[0],kn[1],10,PANT);limb(kn[0],kn[1],fx,-10,9,PANT);ctx.fillStyle=BOOT;rr(fx-8,-14,16,9,3);ctx.fill()}
    limb(hip[0],hip[1],sh[0],sh[1],TW,SUIT);
-   for(const sg of[-1,1]){const pl=Math.sin(ph+(sg>0?0:Math.PI))*amp,up=ch&&sg>0;let hx2=16+pl*8*(sg>0?1:-1),hy2=-62-pl*4;if(up){hx2=sh[0]-28;hy2=-160+Math.sin(t*9)*5}if(drinking&&sg>0){drk={sx:sh[0],sy:sh[1]+4,sg:1,c:SA,w:7};limb(24,-62,20,0,3,'#555');continue}limb(sh[0],sh[1]+4,hx2,hy2,7,SA);ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(hx2,hy2,3.8,0,7);ctx.fill();if(up)limb(hx2,hy2+8,hx2-8,hy2-40,3,'#555');else limb(hx2,hy2,hx2-18-pl*12,0,3,'#555')}
+   for(const sg of[-1,1]){const pl=Math.sin(ph+(sg>0?0:Math.PI))*amp,hoch=ch&&sg>0;let hx2=16+pl*8*(sg>0?1:-1),hy2=-62-pl*4;if(hoch){up.push({sx:sh[0]-4,sy:sh[1]+4,sg:-1,c:SA,w:7,pole:1});continue}if(drinking&&sg>0){drk={sx:sh[0],sy:sh[1]+4,sg:1,c:SA,w:7};limb(24,-62,20,0,3,'#555');continue}limb(sh[0],sh[1]+4,hx2,hy2,7,SA);ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(hx2,hy2,3.8,0,7);ctx.fill();limb(hx2,hy2,hx2-18-pl*12,0,3,'#555')}
    head=neckHead(hip,sh,'beanie');
   }
  }
  ctx.restore();
- const o={effort,down,rest,ph,t,nod:Math.sin(ph)*0.07*amp+Math.sin(t*1.3)*0.05*rest*(drinking?0:1)-(drk&&!eating?drk.sg*(side?Math.sign(fc)||1:1)*0.16*drinkUp(dq):0),gear:gearOf(pv('avGear'),head.gear,CO,PI),fem:FEM||GIRL,kid:KID,drinking,eat:eating?dq:-1,cheer:ch,ep:ev?ep:-1,evt:ev?ev.type:'',air:!g0||g0.air};
+ const o={effort,down,rest,ph,t,nod:Math.sin(ph)*0.07*amp+Math.sin(t*1.3)*0.05*rest*(drinking?0:1)-(drk&&!eating?drk.sg*(side?Math.sign(fc)||1:1)*0.16*drinkUp(dq):0),gear:AV.crop?(head.gear!=='none'&&feastOn()?feastGear('auto',PI):'none')/* mit Foto nur an Festtagen etwas aufsetzen */:feastGear(pv('avGear')==='auto'?head.gear:pv('avGear'),PI),fem:FEM||GIRL,kid:KID,drinking,eat:eating?dq:-1,cheer:ch,ep:ev?ep:-1,evt:ev?ev.type:'',air:!g0||g0.air};
  if(side){head.hx*=fc;o.dir=fc;if(head.nk)o.nk=[head.nk[0]*fc,head.nk[1]]}
  const HD=drawHead(ctx,head.hx,head.hy,hrL,o);
+ /* Gipfel: Arme hoch und winken. Nach dem Kopf und außen am Gesicht vorbei gezeichnet, sonst verdeckt sie ein großer Kopf */
+ for(const q of up){const m=side?fc:1,s=q.sg*m,x0=q.sx*0.72*m,y0=q.sy*0.72,hx=head.hx+s*(HD.a*1.3+7),hy=Math.max(HD.cy-HD.b*0.9,y0-52)+Math.sin(t*9+(q.sg>0?0:1.6))*3.6,ex=head.hx+s*(HD.a*1.2+3),ey=lerp(y0,hy,0.3);
+  if(q.pole)limb(hx-s*2,hy+8,hx+s*7,hy-28,2.2,'#555');ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=q.c;ctx.lineWidth=q.w*0.72;ctx.beginPath();ctx.moveTo(x0,y0);ctx.quadraticCurveTo(lerp(x0,ex,0.6),y0+1,ex,ey);ctx.lineTo(hx,hy);ctx.stroke();ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(hx,hy,3.1,0,7);ctx.fill()}
  if(drk){const m=side?fc:1;(eating?drawEat:drawDrink)(ctx,{q:dq,sx:drk.sx*0.72*m,sy:drk.sy*0.72,sg:side&&fc<0?-drk.sg:drk.sg,c:drk.c,w:drk.w*0.72},head.hx,HD,o.nod,SKIN)}
  drawFx(ctx,head.hx,HD.cy,HD.a*1.3,o);
  if(ch&&(!g0||g0.top)){/* Gipfel-Schild über dem Kopf, bei Gruppen eines über der Mitte */const a=smo(ep0/0.15)*(1-smo((ep0-0.85)/0.15)),hx=g0?-ox/SF:head.hx*KS,tx=T('Gipfel · {0} m',Math.round(ev.e));ctx.globalAlpha=a;ctx.font='800 22px '+FONT;ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.fillStyle='#fff';
@@ -1526,7 +1529,8 @@ const TIPS={
  avDog2M:'Ein zweiter Hund geht neben dem ersten mit. Beim Pinkeln und beim Geschäft wechseln sie sich ab.',
  avDog:'Nur beim Gassi gehen: Ein Rüde hebt beim Pinkeln das Bein, eine Hündin hockt sich hin.',
  avDog2:'Nur beim Gassi gehen: Ein Rüde hebt beim Pinkeln das Bein, eine Hündin hockt sich hin.',
- avGear:'Kopfbedeckung der Figur. „Automatisch“: Kappe beim Wandern, Stirnband beim Laufen, Helm beim Radfahren, Mütze beim Skifahren, keine beim Gassi gehen. Mit freigestelltem Kopf bleiben Haare und Mütze wie im Foto. War die Tour an einem Festtag, wird daraus eine passende: Weihnachtsmütze (24.–26. Dezember), Hasenohren (Karsamstag bis Ostermontag), Hexenhut oder Kürbis (31. Oktober).',
+ avFest:'Die Tour war an einem Festtag, deshalb tragen die Figuren etwas Passendes, auch mit Gesichtsfoto: Weihnachtsmütze (24.–26. Dezember), Hasenohren (Karsamstag bis Ostermontag), Hexenhut oder Kürbis (31. Oktober). Ausschalten entfernt es.',
+ avGear:'Kopfbedeckung der Figur. „Automatisch“: Kappe beim Wandern, Stirnband beim Laufen, Helm beim Radfahren, Mütze beim Skifahren, keine beim Gassi gehen. War die Tour an einem Festtag, wird daraus eine passende.',
  avRem:'Speichert Foto und Ausschnitt nur im Browser dieses Geräts (nicht im Internet), damit du es beim nächsten Mal nicht neu wählen musst.',
  avZ:'Vergrößert das Foto im Oval. Geht auch mit zwei Fingern oder dem Mausrad direkt im Oval.',
  avR:'Dreht das Foto, falls der Kopf schief ist.',
