@@ -1247,8 +1247,8 @@ function drawFig(ctx,st,g0){
   for(let i=0;i<2;i++){const fx=bbx+Math.cos(pa[i])*11,fy=bby+Math.sin(pa[i])*11,kn=ik(hip[0],hip[1],fx,fy,29,29,1);
    limb(hip[0],hip[1],kn[0],kn[1],BL,LEG('#1f2a44'));limb(kn[0],kn[1],fx,fy,BL-1,LEG('#1f2a44'));ctx.fillStyle='#222';rr(fx-6,fy-3,13,6,3);ctx.fill();limb(bbx,bby,fx,fy,2.5,'#555')}
   limb(hip[0],hip[1],sh[0],sh[1],FEM?18.5:KID?21:23.5,TOP('#2b7fd1'));
-  if(ch)up.push({sx:sh[0]-4,sy:sh[1]+3,sg:-1,c:ARM('#2b7fd1'),w:6});
-  limb(sh[0],sh[1],26,-60,6,ARM('#2b7fd1'));ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(26,-60,3.6,0,7);ctx.fill();
+  if(ch)up.push({sx:sh[0]-8,sy:sh[1]+4,sg:-1,c:ARM('#2b7fd1'),w:6});
+  limb(sh[0]+(ch?6:0),sh[1]+(ch?5:0),26,-60,6,ARM('#2b7fd1'));ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(26,-60,3.6,0,7);ctx.fill();
   if(drinking)drk={sx:sh[0],sy:sh[1]+3,sg:1,c:ARM('#2b7fd1'),w:6};
   head=neckHead(hip,sh,'helmet');
  }else{ /* ski */
@@ -1285,7 +1285,7 @@ function drawFig(ctx,st,g0){
    const hip=[0,-52],sh=[4+ln*0.6,-92];
    for(const sg of[-1,1]){const fx=sg*sw*0.9+sg*3;const kn=ik(hip[0],hip[1],fx,-10,28,28,1);limb(hip[0],hip[1],kn[0],kn[1],10,PANT);limb(kn[0],kn[1],fx,-10,9,PANT);ctx.fillStyle=BOOT;rr(fx-8,-14,16,9,3);ctx.fill()}
    limb(hip[0],hip[1],sh[0],sh[1],TW,SUIT);
-   for(const sg of[-1,1]){const pl=Math.sin(ph+(sg>0?0:Math.PI))*amp,hoch=ch&&sg>0;let hx2=16+pl*8*(sg>0?1:-1),hy2=-62-pl*4;if(hoch){up.push({sx:sh[0]-4,sy:sh[1]+4,sg:-1,c:SA,w:7,pole:1});continue}if(drinking&&sg>0){drk={sx:sh[0],sy:sh[1]+4,sg:1,c:SA,w:7};limb(24,-62,20,0,3,'#555');continue}limb(sh[0],sh[1]+4,hx2,hy2,7,SA);ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(hx2,hy2,3.8,0,7);ctx.fill();limb(hx2,hy2,hx2-18-pl*12,0,3,'#555')}
+   for(const sg of[-1,1]){const pl=Math.sin(ph+(sg>0?0:Math.PI))*amp;let hx2=16+pl*8*(sg>0?1:-1),hy2=-62-pl*4;if(ch){/* beide Arme samt Stöcken hoch, je Schulterseite einer */up.push({sx:sh[0]+sg*TW*0.36,sy:sh[1]+4,sg,c:SA,w:7,pole:1});continue}if(drinking&&sg>0){drk={sx:sh[0],sy:sh[1]+4,sg:1,c:SA,w:7};limb(24,-62,20,0,3,'#555');continue}limb(sh[0],sh[1]+4,hx2,hy2,7,SA);ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(hx2,hy2,3.8,0,7);ctx.fill();limb(hx2,hy2,hx2-18-pl*12,0,3,'#555')}
    head=neckHead(hip,sh,'beanie');
   }
  }
