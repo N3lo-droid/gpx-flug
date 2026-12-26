@@ -36,7 +36,7 @@ hr{border:0;border-top:1px solid #272c34;margin:14px 0 10px}summary{cursor:point
 #cover .pb{width:70%;height:8px;background:#272c34;border-radius:4px;overflow:hidden}#cover .pb i{display:block;height:100%;width:0;background:#dc3227}
 #cover b{font-size:18px}#cover small{color:#8a93a0}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){#cover .sp{animation-duration:3s}}
+@media(prefers-reduced-motion:reduce){#cover .sp,#avLoad::before{animation-duration:3s}}
 @media(max-width:759px){#app{display:block;padding:0 8px 8px}#top{display:flex;flex-wrap:wrap;gap:8px 12px;position:sticky;top:0;z-index:20;padding:8px 0;background:#0f1114}#stageWrap{position:relative;top:0}#ctl{flex:1;margin:0}#top>#msg,#tabs{width:100%;margin:0}#play{padding:9px 4px}
  .empty #top{position:static}.empty #ctl{flex:0 0 100%;order:-1}.empty #pg0{display:none}body:not(.empty):not(.big) #cover{padding:8px;gap:8px}body:not(.empty):not(.big) #cover :is(b,small){font-size:12px}body:not(.empty):not(.big) #cover .sp{width:30px;height:30px}}
 @media(max-width:759px) and (max-height:560px){#top{position:static}}
@@ -58,6 +58,7 @@ button.sec{background:#2b313a} button:disabled{opacity:.4;cursor:default}
 #drop{border:2px dashed #3a4350;border-radius:10px;padding:18px;text-align:center;cursor:pointer;color:#aab}
 #drop small{display:block;margin-top:8px;font-size:12px}
 #drop.lock,#avPrev.lock{opacity:.4;pointer-events:none}
+#avLoad{position:absolute;inset:0;display:none;align-items:center;justify-content:center;border-radius:50%;background:#0f1114;font-size:15px;font-weight:700}#avLoad.on{display:flex}#avLoad::before{content:'';position:absolute;inset:0;border-radius:50%;border:5px solid #272c34;border-top-color:#dc3227;animation:spin 1s linear infinite}
 #drop.over{border-color:#dc3227;color:#fff}
 #phList div{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}#phList canvas{width:44px;height:44px;border-radius:6px;flex:none}#phList span{flex:1;min-width:0}#phList .no{color:#e0a060}#phList button{padding:4px 9px}
 #msg{display:none;background:#4a1d1a;border:1px solid #8a3a33;padding:8px 10px;border-radius:8px;margin-bottom:12px}
@@ -106,7 +107,7 @@ small{color:#8a93a0}
     <div id="avWho" style="display:none"><label>Person bearbeiten</label><div id="avTabs" role="group" aria-label="Person bearbeiten" style="display:flex;gap:6px"><button class="sec">1</button><button class="sec">2</button><button class="sec">3</button><button class="sec">4</button></div></div>
     <div class="two"><div><label>Person</label><select id="avSex"><option value="m">Mann</option><option value="f">Frau</option><option value="b">Bub</option><option value="g">Mädchen</option></select></div><div id="avGearW"><label>Kopfbedeckung</label><select id="avGear"><option value="auto">Automatisch</option><option value="cap">Kappe</option><option value="band">Stirnband</option><option value="helmet">Helm</option><option value="beanie">Mütze</option><option value="none">Keine</option></select></div></div>
     <label id="avFestL" style="display:none;gap:6px;align-items:center"><input type="checkbox" id="avFest" checked> Festtags-Kopfbedeckung</label>
-    <div style="display:flex;gap:10px;align-items:center;margin-top:8px"><canvas id="avPrev" width="160" height="160" style="width:96px;height:96px;border-radius:50%;background:#0f1114;border:1px solid #333a44;touch-action:none"></canvas>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:8px"><div style="position:relative;flex:none;width:96px;height:96px"><canvas id="avPrev" width="160" height="160" style="width:96px;height:96px;border-radius:50%;background:#0f1114;border:1px solid #333a44;touch-action:none"></canvas><div id="avLoad" aria-hidden="true"></div></div>
      <div style="flex:1"><button class="sec" id="avPick" style="padding:7px 10px">Gesichtsfoto wählen</button> <button class="sec" id="avClear" style="padding:7px 10px">Entfernen</button><br><small>Das Foto bleibt auf deinem Gerät.</small><br><small id="avFace"></small><small id="avCutS" role="status"></small></div></div>
     <div id="avGrp" style="display:none"><label>Wer ist diese Person? Im Foto antippen</label><canvas id="avGrpC" style="width:100%;border-radius:8px;display:block;cursor:pointer"></canvas></div>
     <label id="avRemL" style="display:none;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="avRem"> Foto auf diesem Gerät merken (nur in diesem Browser gespeichert)</label>
@@ -200,7 +201,7 @@ const EN={
 'Hinweis: Die Seite läuft über content:// (Download/Drive). Auf Handys fehlen dann Linien und Gelände. Öffne sie stattdessen über die https-Adresse (z. B. GitHub Pages).':'Note: this page is running from content:// (downloads/Drive). On phones, lines and terrain are missing then. Open it from its https address instead (e.g. GitHub Pages).',
 'Das Foto konnte nicht gespeichert werden ({0}).':'The photo could not be saved ({0}).','Das Foto konnte nicht gelesen werden.':'The photo could not be read.',
 'Suche Gesicht …':'Looking for a face …','Festtags-Kopfbedeckung':'Holiday headgear','Die Tour war an einem Festtag, deshalb tragen die Figuren etwas Passendes, auch mit Gesichtsfoto: Weihnachtsmütze (24.–26. Dezember), Hasenohren (Karsamstag bis Ostermontag), Hexenhut oder Kürbis (31. Oktober). Ausschalten entfernt es.':'The tour was on a holiday, so the figures wear something to match, also with a face photo: Santa hat (24–26 December), bunny ears (Easter Saturday to Easter Monday), witch hat or pumpkin (31 October). Switch it off to remove it.','Wer ist diese Person? Im Foto antippen':'Who is this person? Tap them in the photo','Kopf aus dem Foto':'Head from the photo','Freigestellt, mit Haaren und Kleidungsfarbe':'Cut out, with hair and clothing colour','Gesicht im Oval':'Face in an oval',
-'Kopf wird freigestellt … (beim ersten Mal werden rund 35 MB geladen)':'Cutting out the head … (about 35 MB are loaded the first time)','Kopf freigestellt.':'Head cut out.','Freistellen hat nicht geklappt, das Gesicht bleibt im Oval.':'Cutting out did not work, the face stays in the oval.',
+'Foto wird vorbereitet …':'Preparing the photo …','Erkennung wird geladen (einmalig rund 35 MB) …':'Loading the recognition (about 35 MB, only once) …','Kopf wird freigestellt …':'Cutting out the head …','Kopf freigestellt.':'Head cut out.','Freistellen hat nicht geklappt, das Gesicht bleibt im Oval.':'Cutting out did not work, the face stays in the oval.',
 '„Freigestellt“: Gesicht, Haare, Bart, Brille und Mütze kommen aus dem Foto, der Hintergrund wird entfernt. Die Kleidung bekommt die Farben aus dem Foto. „Gesicht im Oval“: nur das Gesicht in einem runden Ausschnitt, den du selbst verschieben kannst.':'“Cut out”: face, hair, beard, glasses and hat come from the photo, the background is removed. The clothes get the colours from the photo. “Face in an oval”: only the face in a round crop that you can move yourself.','Gesichtserkennung nicht verfügbar – bitte Ausschnitt im Oval selbst wählen.':'Face detection is not available. Please set the crop in the oval yourself.','Kein Gesicht erkannt – bitte Ausschnitt im Oval und Mund-Position selbst wählen.':'No face found. Please set the crop in the oval and the mouth position yourself.','Gesicht erkannt – Ausschnitt automatisch gesetzt. Feinjustieren im Oval möglich.':'Face found, crop set automatically. You can fine-tune it in the oval.',
 '{0} Foto konnte nicht gelesen werden (unterstützt: JPEG, PNG, WebP).':'{0} photo could not be read (supported: JPEG, PNG, WebP).','{0} Fotos konnten nicht gelesen werden (unterstützt: JPEG, PNG, WebP).':'{0} photos could not be read (supported: JPEG, PNG, WebP).',
 'MP4-Export benötigt Chrome oder Edge (WebCodecs) und Internet für den MP4-Baustein.':'MP4 export needs Chrome or Edge (WebCodecs) and an internet connection for the MP4 library.','Dieser Browser kann H.264 mit 1080×1920 nicht kodieren.':'This browser cannot encode H.264 at 1080×1920.','Export abgebrochen.':'Export cancelled.','Export fehlgeschlagen: {0}':'Export failed: {0}',
@@ -667,7 +668,7 @@ $('diagBtn').onclick=()=>{
 /* Gruppe: PP = bis zu 4 Personen mit Foto und eigenen Reglerwerten (v). Die Regler zeigen immer die gewählte Person (cur), AV ist deren Foto.
    Beim Zeichnen zeigt AV kurz auf die gezeichnete Person; PD = deren gespeicherte Werte (null: gerade in den Reglern), PI = ihre Nummer (Farben) */
 const PF={avSex:'m',avGear:'auto',avZ:'100',avR:'0',avMouth:'jaw',avM:'0',avMX:'0',avMS:'100',avCutM:'cut',avRem:false},sexDef=k=>k%2?'f':'m',pKey=(id,k)=>id+(k?k+1:'');
-const PP=[0,1,2,3].map(k=>({img:null,crop:null,cx:0,cy:0,blob:null,rot:0,mpx:null,mpy:null,note:'',cut:null,cutS:'',faces:null,v:{...PF,avSex:sexDef(k)}}));
+const PP=[0,1,2,3].map(k=>({img:null,crop:null,cx:0,cy:0,blob:null,rot:0,mpx:null,mpy:null,note:'',cut:null,cutS:'',busy:false,pct:null,faces:null,v:{...PF,avSex:sexDef(k)}}));
 let AV=PP[0],cur=0,PD=null,PI=0;
 const pv=id=>PD?PD.v[id]:$(id).value,groupN=()=>+$('avN').value;
 function pKeep(){for(const id in PF)AV.v[id]=id==='avRem'?$(id).checked:$(id).value}
@@ -698,7 +699,9 @@ function avMakeCrop(){
  const x=c.getContext('2d');x.translate(160,160);x.scale(320/sz,320/sz);x.rotate(-AV.rot);x.drawImage(AV.img,-AV.cx,-AV.cy);AV.crop=c;
  if(AV.mpx==null)avSlidersToMouth();else avMouthToSliders();
  avPreview();avSave()}
-function avOpts(){$('avPhotoOpts').style.display=AV.img?'block':'none';$('avRemL').style.display=AV.img?'flex':'none';$('avFit').style.display=AV.img?'':'none';$('avGearW').style.display=AV.img?'none':'';const q=!!CUT();$('avMouthOpts').style.display=!q&&$('avMouth').value!=='off'?'block':'none';$('avOval').style.display=q?'none':'';$('avFace').style.display=q?'none':'';$('avCutS').textContent=T(AV.cutS);avGrp()}
+/* solange der Kopf freigestellt wird: Ladekreis statt Oval, Regler ausgeblendet */
+function avLoad(){const b=AV.busy;$('avLoad').classList.toggle('on',b);$('avLoad').textContent=b&&AV.pct!=null&&AV.pct<100?AV.pct+' %':'';$('avPrev').style.visibility=b?'hidden':''}
+function avOpts(){avLoad();$('avPhotoOpts').style.display=AV.img?'block':'none';$('avRemL').style.display=AV.img?'flex':'none';$('avFit').style.display=AV.img&&!AV.busy?'':'none';$('avGearW').style.display=AV.img?'none':'';const q=!!CUT();$('avMouthOpts').style.display=!q&&$('avMouth').value!=='off'?'block':'none';$('avOval').style.display=q?'none':'';$('avFace').style.display=q||AV.busy?'none':'';$('avCutS').textContent=T(AV.cutS);avGrp()}
 const avRedraw=()=>{if(track&&!playing&&!exporting)renderAt(curT)};
 /* Foto merken: nur lokal in IndexedDB dieses Browsers, nur wenn angehakt; verkleinert auf max. 2048 px */
 const avDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('gpxflug',1);r.onupgradeneeded=()=>r.result.createObjectStore('av');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
@@ -717,15 +720,15 @@ let picoP=null;
 function picoLoad(){return picoP||(picoP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='lib/pico.js';sc.onload=ok;sc.onerror=()=>no(new Error('pico.js'));document.head.appendChild(sc)})
  .then(()=>fetch('lib/facefinder')).then(r=>{if(!r.ok)throw new Error('facefinder');return r.arrayBuffer()}).then(b=>pico.unpack_cascade(new Int8Array(b))).catch(e=>{picoP=null;throw e}))}
 /* Kopf freistellen (lib/kopf.js mit MediaPipe, rund 35 MB beim ersten Mal, bleibt am Gerät). Klappt es nicht, bleibt das Gesicht im Oval */
-let kopfP=null;const CUT=()=>AV.cut&&pv('avCutM')==='cut'?AV.cut:null;
-const kopfLoad=()=>kopfP||(kopfP=import('./lib/kopf.js').then(async m=>{await m.load();return m}).catch(e=>{kopfP=null;throw e}));
+let kopfP=null;const CUT=()=>AV.cut&&pv('avCutM')==='cut'?AV.cut:null,CROP=(A=AV)=>A.busy&&!A.cut&&!exporting?null:A.crop;/* beim Laden trägt die Figur den gezeichneten Kopf, nicht kurz das Oval */
+let kopfPct=0,kopfOk=false;const kopfLoad=()=>kopfP||(kopfPct=0,kopfP=import('./lib/kopf.js').then(async m=>{await m.load(q=>{kopfPct=q;for(const A of PP)if(A.pct!=null)A.pct=q;avLoad()});return m}).catch(e=>{kopfP=null;throw e}));
 /* F: angetipptes Gesicht; sonst das, das die Gesichtssuche gefunden hat, oder das größte */
-async function avCut(A=AV,F=null){const im=A.img,ok=()=>A.img===im,st=x=>{A.cutS=x;if(A===AV)$('avCutS').textContent=T(x)},wait=()=>new Promise(r=>setTimeout(r,40));if(!im)return;const nr=A.cutN=(A.cutN||0)+1;
- try{st('Kopf wird freigestellt … (beim ersten Mal werden rund 35 MB geladen)');const V=await kopfLoad();if(!ok()||nr!==A.cutN)return;await wait();
+async function avCut(A=AV,F=null){const im=A.img,ok=()=>A.img===im,st=x=>{A.cutS=x;if(A===AV)$('avCutS').textContent=T(x)},wait=()=>new Promise(r=>setTimeout(r,40)),ui=()=>{if(A===AV)avOpts()};if(!im)return;const nr=A.cutN=(A.cutN||0)+1;
+ try{A.busy=true;if(!kopfOk){A.pct=kopfPct;st('Erkennung wird geladen (einmalig rund 35 MB) …')}ui();const V=await kopfLoad();kopfOk=true;if(!ok()||nr!==A.cutN)return;A.pct=null;st('Kopf wird freigestellt …');ui();await wait();
   if(!A.faces){A.faces=V.faces(im);await wait();if(!ok()||nr!==A.cutN)return}
   if(!F){const L=[...A.faces].sort((a,b)=>b.h-a.h),q=A.mpx==null||!/^Gesicht erkannt/.test(A.note)?null:L.find(f=>Math.hypot(f.x-A.mpx,f.y-A.mpy)<f.h*.7);F=q||L[0]}
-  const K=F&&V.make(im,F,A.faces);while(exporting)await new Promise(r=>setTimeout(r,500));/* nicht mitten im Video wechseln */if(!ok()||nr!==A.cutN)return;A.sel=K?F:null;A.cut=K||null;st(K?'Kopf freigestellt.':'Freistellen hat nicht geklappt, das Gesicht bleibt im Oval.')}
- catch(e){if(!ok()||nr!==A.cutN)return;A.cut=null;st('Freistellen hat nicht geklappt, das Gesicht bleibt im Oval.')}
+  const K=F&&V.make(im,F,A.faces);while(exporting)await new Promise(r=>setTimeout(r,500));/* nicht mitten im Video wechseln */if(!ok()||nr!==A.cutN)return;A.busy=false;A.sel=K?F:null;A.cut=K||null;st(K?'Kopf freigestellt.':'Freistellen hat nicht geklappt, das Gesicht bleibt im Oval.')}
+ catch(e){if(!ok()||nr!==A.cutN)return;A.busy=false;A.pct=null;A.cut=null;st('Freistellen hat nicht geklappt, das Gesicht bleibt im Oval.')}
  if(A===AV){avOpts();avPreview();avSave()}else A.dirty=true;avRedraw()}
 /* Gruppenfoto: Gesichter einkreisen, antippen wählt die Person */
 function avGrp(){const L=AV.faces,on=!!(AV.img&&L&&L.length>1&&$('avCutM').value==='cut');$('avGrp').style.display=on?'':'none';if(!on)return;const c=$('avGrpC'),im=AV.img,k=Math.min(1,900/im.width);c.width=im.width*k;c.height=im.height*k;const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
@@ -795,8 +798,8 @@ for(let k=1;k<4;k++)try{const v=localStorage.getItem(pKey('avSex',k));if([...$('
 [...$('avTabs').children].forEach((b,k)=>b.onclick=()=>{if(k!==cur)pSel(k)});avTabs();
 $('avGear').addEventListener('change',()=>{avRedraw();avSave()});
 $('avPick').onclick=()=>$('avFile').click();
-$('avFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const k=cur,u=URL.createObjectURL(f),im=new Image();im.onload=()=>{if(cur!==k)pSel(k);AV.img=avSetImg(im);AV.cut=AV.faces=AV.sel=null;AV.cutS='';$('avCutM').value='cut';AV.blob=null;AV.cx=AV.img.width/2;AV.cy=AV.img.height/2;AV.rot=0;AV.mpx=null;$('avR').value=0;$('vAvR').textContent='0°';$('avZ').value=100;$('vAvZ').textContent=dec('1.0')+'×';$('avM').value=0;$('avMX').value=0;$('avMS').value=100;$('vAvMS').textContent='100 %';avMakeCrop();avOpts();const A=AV,B=A.img;avAutoFace().then(()=>{if(A.img===B)avCut(A)});URL.revokeObjectURL(u);if(track&&!playing&&!exporting)renderAt(curT)};im.onerror=()=>msg(T('Das Foto konnte nicht gelesen werden.'));im.src=u};
-$('avClear').onclick=()=>{AV.img=null;AV.crop=null;AV.cut=AV.faces=AV.sel=null;AV.cutS='';AV.blob=null;AV.pend=false;AV.note='';$('avFace').textContent='';$('avRem').checked=false;avForget();$('avFile').value='';avMakeCrop();avOpts();if(track&&!playing&&!exporting)renderAt(curT)};
+$('avFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const k=cur,u=URL.createObjectURL(f),im=new Image();im.onload=()=>{if(cur!==k)pSel(k);AV.img=avSetImg(im);AV.cut=AV.faces=AV.sel=null;AV.busy=true;AV.pct=null;AV.cutS='Foto wird vorbereitet …';$('avCutM').value='cut';AV.blob=null;AV.cx=AV.img.width/2;AV.cy=AV.img.height/2;AV.rot=0;AV.mpx=null;$('avR').value=0;$('vAvR').textContent='0°';$('avZ').value=100;$('vAvZ').textContent=dec('1.0')+'×';$('avM').value=0;$('avMX').value=0;$('avMS').value=100;$('vAvMS').textContent='100 %';avMakeCrop();avOpts();const A=AV,B=A.img;avAutoFace().then(()=>{if(A.img===B)avCut(A)});URL.revokeObjectURL(u);if(track&&!playing&&!exporting)renderAt(curT)};im.onerror=()=>msg(T('Das Foto konnte nicht gelesen werden.'));im.src=u};
+$('avClear').onclick=()=>{AV.img=null;AV.crop=null;AV.cut=AV.faces=AV.sel=null;AV.busy=false;AV.pct=null;AV.cutS='';AV.blob=null;AV.pend=false;AV.note='';$('avFace').textContent='';$('avRem').checked=false;avForget();$('avFile').value='';avMakeCrop();avOpts();if(track&&!playing&&!exporting)renderAt(curT)};
 for(const id of['avM','avMX','avMS'])$(id).addEventListener('input',()=>{$('vAvMS').textContent=$('avMS').value+' %';if(AV.img&&id!=='avMS')avSlidersToMouth();avPreview();avRedraw();avSave()});
 $('avR').addEventListener('input',()=>{const d=+$('avR').value;$('vAvR').textContent=d+'°';AV.rot=d*Math.PI/180;avMakeCrop();avRedraw()});
 $('avCutM').addEventListener('change',()=>{if($('avCutM').value==='cut'&&AV.img&&!AV.cut)avCut();avOpts();avPreview();avRedraw();avSave()});
@@ -808,7 +811,7 @@ $('avZ').addEventListener('input',()=>{$('vAvZ').textContent=dec(((+$('avZ').val
 /* gemerktes Foto beim Start wiederherstellen */
 for(let k=0;k<4;k++)try{avDBdo(o=>o.get(pKey('photo',k))).then(r=>{if(!r||!r.blob||PP[k].img)return;const u=URL.createObjectURL(r.blob),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);if(PP[k].img)return;avRestoring=true;const was=cur;if(k!==cur)pSel(k);
  AV.img=im;AV.blob=r.blob;AV.cx=r.cx;AV.cy=r.cy;AV.rot=(r.r||0)*Math.PI/180;$('avR').value=r.r||0;$('vAvR').textContent=(r.r||0)+'°';AV.mpx=r.px??null;AV.mpy=r.py??null;$('avZ').value=r.z;$('vAvZ').textContent=dec((r.z/100).toFixed(1))+'×';$('avMouth').value=typeof r.mouth==='string'?r.mouth:r.mouth?'draw':'off';$('avM').value=r.m;$('avMX').value=r.mx;$('avMS').value=r.ms;$('vAvMS').textContent=r.ms+' %';if(!k){$('avS').value=r.s;$('vAvS').textContent=r.s+' %'}if(r.h&&!k){$('avH').value=r.h;$('vAvH').textContent=r.h+' %'}if(r.g)$('avGear').value=r.g;if(r.cut&&!r.cut.lippe)r.cut=null;/* früher gemerkte Fotos bleiben im Oval */$('avCutM').value=r.cm==='cut'&&r.cut?'cut':'oval';AV.cut=null;$('avRem').checked=true;
- if(r.cut){const A=AV,b=r.cut.blob;createImageBitmap(b).then(q=>{if(A.img!==im)return;const c=document.createElement('canvas');c.width=q.width;c.height=q.height;c.getContext('2d').drawImage(q,0,0);A.cut={...r.cut,img:c};if(A===AV){avOpts();avPreview()}avRedraw()}).catch(()=>{})}
+ if(r.cut){const A=AV,b=r.cut.blob,fin=()=>{if(A.img!==im)return;A.busy=false;if(A===AV){avOpts();avPreview()}avRedraw()};A.busy=$('avCutM').value==='cut';createImageBitmap(b).then(q=>{if(A.img!==im)return;const c=document.createElement('canvas');c.width=q.width;c.height=q.height;c.getContext('2d').drawImage(q,0,0);A.cut={...r.cut,img:c}}).catch(()=>{}).then(fin)}
  avMakeCrop();avOpts();if(was!==cur)pSel(was);avRestoring=false;avRedraw()};im.src=u}).catch(()=>{})}catch(e){}
 
 /* freigestellter Kopf: Stirn bis Kinn füllen 86 % der Ovalhöhe, Kinn sitzt am unteren Rand; cutK = Maßstab je halber Kopfhöhe */
@@ -887,7 +890,7 @@ function ik(hx,hy,fx,fy,l1,l2,dir){let dx=fx-hx,dy=fy-hy,d=Math.hypot(dx,dy);d=M
 /* Kopf als Ei-Oval (oben breiter, Kinn schmaler); HEADK = Größe relativ zum früheren Kreis (Durchmesser 2·hr) */
 const HEADK=0.75;
 /* Kopfgröße (nur mit Gesichtsfoto): wächst vom Kinn aus nach oben, Hals und Körper bleiben gleich */
-const headScale=()=>AV.crop?(+$('avH').value)/100:1,groupHead=()=>PP.slice(0,groupN()).some(q=>q.crop)?(+$('avH').value)/100:1;
+const headScale=()=>CROP()?(+$('avH').value)/100:1,groupHead=()=>PP.slice(0,groupN()).some(q=>CROP(q))?(+$('avH').value)/100:1;
 function eggPath(ctx,cx,cy,w,h){const t=cy-h/2,b=cy+h/2;ctx.beginPath();ctx.moveTo(cx,t);ctx.bezierCurveTo(cx+w*0.56,t,cx+w*0.54,cy+h*0.18,cx+w*0.30,b-h*0.08);ctx.quadraticCurveTo(cx,b+h*0.02,cx-w*0.30,b-h*0.08);ctx.bezierCurveTo(cx-w*0.54,cy+h*0.18,cx-w*0.56,t,cx,t);ctx.closePath()}
 /* Festtag am Datum der Tour (Ortszeit wie im Titel): x Weihnachten 24.–26.12., o Karsamstag bis Ostermontag, h Halloween 31.10., sonst '' */
 function feast(d){if(!d)return'';const y=d.getFullYear(),m=d.getMonth()+1,t=d.getDate();if(m===12&&t>=24&&t<=26)return'x';if(m===10&&t===31)return'h';
@@ -897,7 +900,7 @@ function feast(d){if(!d)return'';const y=d.getFullYear(),m=d.getMonth()+1,t=d.ge
 const feastOn=()=>$('avFest').checked?feast(track.date):'';
 const feastGear=(g,i)=>{const f=g==='none'?'':feastOn();return f==='x'?'santa':f==='o'?'bunny':f==='h'?(i%2?'pumpkin':'witch'):g};
 /* so viel höher als eine Kappe (für Fotokarte und Gipfel-Schild) */
-const feastTop=()=>{const f=feastOn();return f&&PP.slice(0,groupN()).some((q,i)=>{const g=q.crop?'auto':i===cur?$('avGear').value:q.v.avGear;return g!=='none'&&!(g==='auto'&&curKind()==='dog')})?(f==='x'?5:13)*groupHead():0};
+const feastTop=()=>{const f=feastOn();return f&&PP.slice(0,groupN()).some((q,i)=>{const g=CROP(q)?'auto':i===cur?$('avGear').value:q.v.avGear;return g!=='none'&&!(g==='auto'&&curKind()==='dog')})?(f==='x'?5:13)*groupHead():0};
 /* Haare oder Mütze aus dem Foto ragen über das Oval hinaus */
 const cutTop=()=>Math.max(0,...PP.slice(0,groupN()).map((q,i)=>q.cut&&(i===cur?$('avCutM').value:q.v.avCutM)==='cut'?cutUp(q.cut)*21.75*groupHead():0));
 /* Kopfbedeckungen auf dem Kopf-Oval (Mitte hx/cy, Halbachsen a/b); mit Foto (P) höher, damit das Gesicht frei bleibt */
@@ -965,7 +968,7 @@ function drawHair(ctx,hx,cy,a,b,o){ctx.fillStyle=PC('#5a3b22');
 function drawHairFront(ctx,hx,cy,a,b){ctx.fillStyle=PC('#5a3b22');const T=cy-b;ctx.beginPath();ctx.ellipse(hx,T+b*0.18,a*1.25,b*0.55,0,0,7);ctx.fill();
  for(const sg of[-1,1]){ctx.beginPath();ctx.moveTo(hx+sg*a*1.1,cy-b*0.75);ctx.lineTo(hx+sg*a*0.72,cy-b*0.6);ctx.quadraticCurveTo(hx+sg*a*0.66,cy+b*0.2,hx+sg*a*0.62,cy+b*1.1);ctx.lineTo(hx+sg*a*1.1,cy+b*1.1);ctx.closePath();ctx.fill()}}
 function drawHead(ctx,hx,hy,hr,o){
- const K=CUT(),SKIN=K?K.skin:'#f0c8a0',fh=2*hr*HEADK*headScale(),fw=fh*0.76,b=fh/2,a=fw/2,cy=hy+hr-b,T=cy-b,P=!!AV.crop,gear=o.gear;
+ const K=CUT(),SKIN=K?K.skin:'#f0c8a0',fh=2*hr*HEADK*headScale(),fw=fh*0.76,b=fh/2,a=fw/2,cy=hy+hr-b,T=cy-b,P=!!CROP(),gear=o.gear;
  const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()};
  /* Hals: vom Rand des Oberkörpers (seitlich Punkt o.nk, von vorne Höhe o.nt) bis unter das Kinn */
  if(o.nk){ctx.strokeStyle=SKIN;ctx.lineWidth=10;ctx.lineCap='butt';ctx.beginPath();ctx.moveTo(o.nk[0],o.nk[1]);ctx.lineTo(hx,cy+b-6);ctx.stroke()}
@@ -1001,7 +1004,7 @@ function drawHead(ctx,hx,hy,hr,o){
    D: Schulter (sx,sy), Seite sg, Ärmelfarbe c und -breite w; Flasche wächst mit dem Kopf, die Öffnung sitzt am Mund */
 const drinkUp=q=>smo(q/0.2)*(1-smo((q-0.8)/0.2)),gulp=q=>q>0.2&&q<0.8?Math.pow(Math.sin((q-0.2)/0.6*3*Math.PI),2):0;
 function drawDrink(ctx,D,hx,HD,nod,SKIN){
- const{cy,b}=HD,P=!!AV.crop,u=drinkUp(D.q),sg=D.sg,L=Math.max(27,b*0.95),w=L*0.36,c=Math.cos(nod),s=Math.sin(nod),mp=mAt(),mx=P?b*mp.x:0,my=P?b*(mp.y-0.2):-b*0.26;
+ const{cy,b}=HD,P=!!CROP(),u=drinkUp(D.q),sg=D.sg,L=Math.max(27,b*0.95),w=L*0.36,c=Math.cos(nod),s=Math.sin(nod),mp=mAt(),mx=P?b*mp.x:0,my=P?b*(mp.y-0.2):-b*0.26;
  const lx=hx+mx*c-my*s,ly=cy+b*0.7+mx*s+my*c,x=lerp(D.sx+sg*9,lx+sg*b*0.04,u),y=lerp(D.sy+4,ly,u),th=lerp(1.5,-0.3-0.22*gulp(D.q),u),an=sg>0?th:Math.PI-th;
  const gx=x+Math.cos(an)*L*0.62,gy=y+Math.sin(an)*L*0.62,d=Math.hypot(gx-D.sx,gy-D.sy),l=Math.max(13,d*0.56),e=ik(D.sx,D.sy,gx,gy,l,l,sg);
  ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=D.c;ctx.lineWidth=D.w;ctx.beginPath();ctx.moveTo(D.sx,D.sy);ctx.lineTo(e[0],e[1]);ctx.lineTo(gx,gy);ctx.stroke();
@@ -1014,7 +1017,7 @@ function drawDrink(ctx,D,hx,HD,nod,SKIN){
 /* Essen in der Pause: q wie beim Trinken; gefüllte Semmel, dreimal abbeißen, dazwischen kauen. D wie bei drawDrink */
 const chew=q=>Math.max(...[0.3,0.5,0.7].map(c=>smo((q-c)/0.03)*(1-smo((q-c-0.09)/0.03))));
 function drawEat(ctx,D,hx,HD,nod,SKIN){
- const{cy,b}=HD,P=!!AV.crop,q=D.q,u=drinkUp(q),sg=D.sg,R=Math.max(13,b*0.52),c=Math.cos(nod),s=Math.sin(nod),mp=mAt(),mx=P?b*mp.x:0,my=P?b*(mp.y-0.2):-b*0.28;
+ const{cy,b}=HD,P=!!CROP(),q=D.q,u=drinkUp(q),sg=D.sg,R=Math.max(13,b*0.52),c=Math.cos(nod),s=Math.sin(nod),mp=mAt(),mx=P?b*mp.x:0,my=P?b*(mp.y-0.2):-b*0.28;
  /* n = abgebissen, d = so viel fehlt; zwischen den Bissen etwas abgesetzt, damit man den Mund sieht */
  const n=(q>0.3)+(q>0.5)+(q>0.7),d=n*R*0.42,aw=(1-gulp(q))*R*0.55,lx=hx+mx*c-my*s,ly=cy+b*0.7+mx*s+my*c,x=lerp(D.sx+sg*10,lx+sg*(R-d+aw),u),y=lerp(D.sy+20,ly+aw*0.7,u);
  const gx=x+sg*R*0.55,gy=y+R*0.5,l=Math.max(13,Math.hypot(gx-D.sx,gy-D.sy)*0.56),e=ik(D.sx,D.sy,gx,gy,l,l,sg);
@@ -1300,7 +1303,7 @@ function drawFig(ctx,st,g0){
   }
  }
  ctx.restore();
- const o={effort,down,rest,ph,t,nod:Math.sin(ph)*0.07*amp+Math.sin(t*1.3)*0.05*rest*(drinking?0:1)-(drk&&!eating?drk.sg*(side?Math.sign(fc)||1:1)*0.16*drinkUp(dq):0),gear:AV.crop?(head.gear!=='none'&&feastOn()?feastGear('auto',PI):'none')/* mit Foto nur an Festtagen etwas aufsetzen */:feastGear(pv('avGear')==='auto'?head.gear:pv('avGear'),PI),fem:FEM||GIRL,kid:KID,drinking,eat:eating?dq:-1,cheer:ch,ep:ev?ep:-1,evt:ev?ev.type:'',air:!g0||g0.air};
+ const o={effort,down,rest,ph,t,nod:Math.sin(ph)*0.07*amp+Math.sin(t*1.3)*0.05*rest*(drinking?0:1)-(drk&&!eating?drk.sg*(side?Math.sign(fc)||1:1)*0.16*drinkUp(dq):0),gear:CROP()?(head.gear!=='none'&&feastOn()?feastGear('auto',PI):'none')/* mit Foto nur an Festtagen etwas aufsetzen */:feastGear(pv('avGear')==='auto'?head.gear:pv('avGear'),PI),fem:FEM||GIRL,kid:KID,drinking,eat:eating?dq:-1,cheer:ch,ep:ev?ep:-1,evt:ev?ev.type:'',air:!g0||g0.air};
  o.nt=head.nt;if(side){head.hx*=fc;o.dir=fc;if(head.nk)o.nk=[head.nk[0]*fc,head.nk[1]]}
  const HD=drawHead(ctx,head.hx,head.hy,hrL,o);
  /* Gipfel: Arme hoch und winken. Kurz und schräg nach außen, dort ist neben dem Kinn auch bei großem Kopf Platz; nach dem Kopf gezeichnet, damit Haare und Bart sie nicht verdecken */
