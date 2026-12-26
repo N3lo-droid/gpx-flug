@@ -807,7 +807,7 @@ for(const id of['avS','avH'])$(id).addEventListener('input',()=>{$('vAvS').textC
 $('avZ').addEventListener('input',()=>{$('vAvZ').textContent=dec(((+$('avZ').value)/100).toFixed(1))+'×';avMakeCrop();avRedraw()});
 /* gemerktes Foto beim Start wiederherstellen */
 for(let k=0;k<4;k++)try{avDBdo(o=>o.get(pKey('photo',k))).then(r=>{if(!r||!r.blob||PP[k].img)return;const u=URL.createObjectURL(r.blob),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);if(PP[k].img)return;avRestoring=true;const was=cur;if(k!==cur)pSel(k);
- AV.img=im;AV.blob=r.blob;AV.cx=r.cx;AV.cy=r.cy;AV.rot=(r.r||0)*Math.PI/180;$('avR').value=r.r||0;$('vAvR').textContent=(r.r||0)+'°';AV.mpx=r.px??null;AV.mpy=r.py??null;$('avZ').value=r.z;$('vAvZ').textContent=dec((r.z/100).toFixed(1))+'×';$('avMouth').value=typeof r.mouth==='string'?r.mouth:r.mouth?'draw':'off';$('avM').value=r.m;$('avMX').value=r.mx;$('avMS').value=r.ms;$('vAvMS').textContent=r.ms+' %';if(!k){$('avS').value=r.s;$('vAvS').textContent=r.s+' %'}if(r.h&&!k){$('avH').value=r.h;$('vAvH').textContent=r.h+' %'}if(r.g)$('avGear').value=r.g;/* früher gemerkte Fotos bleiben im Oval */$('avCutM').value=r.cm==='cut'&&r.cut?'cut':'oval';AV.cut=null;$('avRem').checked=true;
+ AV.img=im;AV.blob=r.blob;AV.cx=r.cx;AV.cy=r.cy;AV.rot=(r.r||0)*Math.PI/180;$('avR').value=r.r||0;$('vAvR').textContent=(r.r||0)+'°';AV.mpx=r.px??null;AV.mpy=r.py??null;$('avZ').value=r.z;$('vAvZ').textContent=dec((r.z/100).toFixed(1))+'×';$('avMouth').value=typeof r.mouth==='string'?r.mouth:r.mouth?'draw':'off';$('avM').value=r.m;$('avMX').value=r.mx;$('avMS').value=r.ms;$('vAvMS').textContent=r.ms+' %';if(!k){$('avS').value=r.s;$('vAvS').textContent=r.s+' %'}if(r.h&&!k){$('avH').value=r.h;$('vAvH').textContent=r.h+' %'}if(r.g)$('avGear').value=r.g;if(r.cut&&!r.cut.lippe)r.cut=null;/* früher gemerkte Fotos bleiben im Oval */$('avCutM').value=r.cm==='cut'&&r.cut?'cut':'oval';AV.cut=null;$('avRem').checked=true;
  if(r.cut){const A=AV,b=r.cut.blob;createImageBitmap(b).then(q=>{if(A.img!==im)return;const c=document.createElement('canvas');c.width=q.width;c.height=q.height;c.getContext('2d').drawImage(q,0,0);A.cut={...r.cut,img:c};if(A===AV){avOpts();avPreview()}avRedraw()}).catch(()=>{})}
  avMakeCrop();avOpts();if(was!==cur)pSel(was);avRestoring=false;avRedraw()};im.src=u}).catch(()=>{})}catch(e){}
 
@@ -815,7 +815,7 @@ for(let k=0;k<4;k++)try{avDBdo(o=>o.get(pKey('photo',k))).then(r=>{if(!r||!r.blo
 const cutK=K=>1.72/(K.chin-K.top),cutUp=K=>Math.max(0,(K.chin-K.oben)*cutK(K)-2);
 /* Mund relativ zur Kopfmitte: x, y in halben Kopfhöhen (y ab 0,5 darunter), s = Größe; beim Oval aus den Reglern */
 const mAt=()=>{const K=CUT();if(!K)return{x:(+pv('avMX'))/100,y:(+pv('avM'))/100,s:(+pv('avMS'))/100};const k=cutK(K),[x,y,w]=K.mund;return{x:(x-K.mid)*k,y:0.5-(K.chin-y)*k,s:w*k/0.3}};
-function drawMouth(ctx,cx,cy,hr,open,effort){const m=mAt(),ms=m.s;open*=ms;cx+=hr*m.x;const sm=Math.max(0,1-effort*1.6),my=cy+hr*(0.50+m.y),mw=hr*(0.27+0.05*effort)*1.2*(1+0.25*sm)*ms,mh=hr*open,c=hr*0.11*sm,tc=my-c+hr*0.16*sm,bc=tc+2*Math.max(mh,hr*0.03);
+function drawMouth(ctx,cx,cy,hr,open,effort){const m=mAt(),K=CUT(),ms=m.s*(K?0.8:1);if(K)m.y-=K.mund[3]*cutK(K)/2;/* zwischen die Lippen */open*=ms;cx+=hr*m.x;const sm=Math.max(0,1-effort*1.6),my=cy+hr*(0.50+m.y),mw=hr*(0.27+0.05*effort)*1.2*(1+0.25*sm)*ms,mh=hr*open,c=hr*0.11*sm,tc=my-c+hr*0.16*sm,bc=tc+2*Math.max(mh,hr*0.03);
  const path=()=>{ctx.beginPath();ctx.moveTo(cx-mw,my-c);ctx.quadraticCurveTo(cx,tc,cx+mw,my-c);ctx.quadraticCurveTo(cx,bc+hr*0.10*sm,cx-mw,my-c);ctx.closePath()};
  path();ctx.fillStyle='#4a1414';ctx.fill();
  if(mh>hr*0.07){ctx.save();path();ctx.clip();ctx.fillStyle='#d9605a';ctx.beginPath();ctx.ellipse(cx,my+mh*1.1+hr*0.08*sm,mw*0.5,mh*0.55,0,0,7);ctx.fill();
@@ -831,13 +831,22 @@ function mouthOf(o){const t=o.t,bump=(u,a,b)=>u>a&&u<b?Math.sin(Math.PI*(u-a)/(b
   pant=0.35+0.55*Math.abs(Math.sin(o.ph)),sing=0.25+0.45*(0.5+0.5*Math.sin(t*5)),talk=0.3*bump(t%3.7,0,0.45);
  return{open:flat*talk+eff*pant+down*sing,wide:1}}
 /* Kiefer-Animation: Foto an der Lippenlinie öffnen, Unterlippe und Kinn rutschen nach unten (Mitte am meisten, zu den Wangen auslaufend); Aufrufer hat schon aufs Oval geclippt */
-function drawJaw(ctx,cx,cy,fw,b,open,wide){const d=b*0.2*open;if(d<0.4)return;
- const m=mAt(),K=CUT(),mx=cx+b*m.x,my=cy+b*(0.5+m.y),mw=b*0.3*m.s*wide,lip=mw*0.18,tt=Math.min(d*0.28,lip);
+function drawJaw(ctx,cx,cy,fw,b,open,wide){const d=b*0.2*open,K=CUT();if(d<0.4)return;if(K)return jawCut(ctx,K,cx,cy,b,d);
+ const m=mAt(),mx=cx+b*m.x,my=cy+b*(0.5+m.y),mw=b*0.3*m.s*wide,lip=mw*0.18,tt=Math.min(d*0.28,lip);
  ctx.fillStyle='#2a0a0a';ctx.beginPath();ctx.moveTo(mx-mw,my);ctx.quadraticCurveTo(mx,my+lip,mx+mw,my);ctx.lineTo(mx+mw,my+d*0.2);ctx.quadraticCurveTo(mx,my+lip+d*1.9,mx-mw,my+d*0.2);ctx.closePath();ctx.fill();
- ctx.save();ctx.clip();ctx.fillStyle='rgba(245,240,230,.9)';ctx.beginPath();if(K&&K.mund[3]>(K.chin-K.top)*0.03)ctx.fillStyle='transparent';/* lacht schon im Foto: die Zähne sind da */ctx.moveTo(mx-mw*0.8,my);ctx.quadraticCurveTo(mx,my+lip,mx+mw*0.8,my);ctx.lineTo(mx+mw*0.8,my+tt);ctx.quadraticCurveTo(mx,my+lip+tt,mx-mw*0.8,my+tt);ctx.fill();
+ ctx.save();ctx.clip();ctx.fillStyle='rgba(245,240,230,.9)';ctx.beginPath();ctx.moveTo(mx-mw*0.8,my);ctx.quadraticCurveTo(mx,my+lip,mx+mw*0.8,my);ctx.lineTo(mx+mw*0.8,my+tt);ctx.quadraticCurveTo(mx,my+lip+tt,mx-mw*0.8,my+tt);ctx.fill();
   ctx.fillStyle='#b5474a';ctx.beginPath();ctx.ellipse(mx,my+d*0.95+mw*0.1,mw*0.5,d*0.3,0,0,7);ctx.fill();ctx.restore();
- const C=K?K.img:AV.crop,s=K?1/(cutK(K)*b):C.width/(2*b),L=K?cx-K.mid/s:cx-b,bt=K?cy+b*1.35:cy+b/* unter dem Kinn kann ein Bart sein */,sy=K?K.mund[1]:(my-(cy-b))*s,sh=(bt-my)*s,n=Math.max(12,Math.min(48,Math.ceil(fw/1.5))),x0=cx-fw/2,sw=fw/n;
- for(let i=0;i<n;i++){const xs=x0+i*sw,u=Math.abs(xs+sw/2-mx)/(mw*1.9),dd=d*(u<1?(1-u*u)**2:0);if(dd<0.3)continue;ctx.drawImage(C,(xs-L)*s,sy,sw*s+1,sh,xs,my+dd,sw+0.6,K?bt-my:bt-my-dd)}}
+ const C=AV.crop,s=C.width/(2*b),sy=(my-(cy-b))*s,sh=(cy+b-my)*s,n=Math.max(12,Math.min(48,Math.ceil(fw/1.5))),x0=cx-fw/2,sw=fw/n;
+ for(let i=0;i<n;i++){const xs=x0+i*sw,u=Math.abs(xs+sw/2-mx)/(mw*1.9),dd=d*(u<1?(1-u*u)**2:0);if(dd<0.3)continue;ctx.drawImage(C,(xs-(cx-b))*s,sy,sw*s+1,sh,xs,my+dd,sw+0.6,cy+b-my-dd)}}
+/* Kiefer am freigestellten Kopf: Schnitt entlang der echten Unterlippe (K.lippe). Die Öffnung ist an den Mundwinkeln 0, das Kinn geht breiter mit, dazwischen wird gedehnt */
+function jawCut(ctx,K,cx,cy,b,d){const k=cutK(K)*b,X=x=>cx+(x-K.mid)*k,Y=y=>cy+b-(K.chin-y)*k,L=K.lippe.map(([x,y])=>[X(x),Y(y)]),N=L.length-1,mx=(L[0][0]+L[N][0])/2,hw=Math.max(1,(L[N][0]-L[0][0])/2),R=hw*2.2,
+  lip=x=>{if(x<=L[0][0])return L[0][1];for(let i=1;i<=N;i++)if(x<=L[i][0])return lerp(L[i-1][1],L[i][1],(x-L[i-1][0])/(L[i][0]-L[i-1][0]||1));return L[N][1]},gap=x=>{const v=(x-mx)/hw;return v*v<1?d*(1-v*v)**0.6:0},chin=cy+b,end=cy+b*1.35/* Bart */;
+ const Q=[];for(let i=0;i<=16;i++){const x=mx-hw+hw*i/8;Q.push([x,lip(x)])}
+ ctx.fillStyle='#2a0a0a';ctx.beginPath();for(const[x,y]of Q)ctx.lineTo(x,y-0.3);for(const[x,y]of[...Q].reverse())ctx.lineTo(x,y+gap(x)+0.6);ctx.closePath();ctx.fill();ctx.save();ctx.clip();
+ const my=lip(mx);if(K.mund[3]<(K.chin-K.top)*0.03){/* Mund im Foto zu: obere Zähne zeichnen, sonst sind sie schon da */const tt=Math.min(d*0.28,hw*0.18);ctx.fillStyle='rgba(245,240,230,.9)';ctx.beginPath();const q=Q.slice(2,-2);for(const[x,y]of q)ctx.lineTo(x,y);for(const[x,y]of q.reverse())ctx.lineTo(x,y+tt);ctx.fill()}
+ ctx.fillStyle='#b5474a';ctx.beginPath();ctx.ellipse(mx,my+d*0.95,hw*0.5,d*0.32,0,0,7);ctx.fill();ctx.restore();
+ const n=Math.max(16,Math.min(64,Math.ceil(R*2/1.5))),sw=2*R/n;for(let i=0;i<n;i++){const xs=mx-R+i*sw,xm=xs+sw/2,dd=d*(1-((xm-mx)/R)**2)**2,y=lip(xm),g=gap(xm),sx=(xs-cx)/k+K.mid,sy=K.chin-(chin-y)/k;if(dd<0.2)continue;
+  ctx.drawImage(K.img,sx,sy,sw/k+0.5,K.chin-sy,xs,y+g,sw+0.5,chin+dd-y-g);ctx.drawImage(K.img,sx,K.chin,sw/k+0.5,(end-chin)/k,xs,chin+dd-0.2,sw+0.5,end-chin)}}
 const cutDraw=(x,K,hx,cy,b)=>{const k=cutK(K)*b;x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(K.img,hx-K.mid*k,cy+b-K.chin*k,K.N*k,K.N*k)};
 function avPreview(){
  const c=$('avPrev'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);if(!AV.crop)return;
