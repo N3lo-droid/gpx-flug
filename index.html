@@ -873,6 +873,7 @@ function detectKind(tr){
  return'hike'}
 function curKind(){const v=$('avKind').value;return v==='auto'?(track.kind||'hike'):v}
 function avUpdateKind(){if(!track)return;track.kind=detectKind(track);avDogVis();$('avDet').textContent=T('Erkannt: {0}',T(KINDS[track.kind]))+(track.act?' (GPX: '+track.act+')':'')}
+/* Knie/Ellbogen zwischen zwei Punkten; dir -1 = Knie nach vorne (Fahrtrichtung rechts) */
 function ik(hx,hy,fx,fy,l1,l2,dir){let dx=fx-hx,dy=fy-hy,d=Math.hypot(dx,dy);d=Math.min(Math.max(d,1e-3),l1+l2-0.01);const a=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a*a)),ux=dx/Math.hypot(dx,dy)||0,uy=dy/Math.hypot(dx,dy)||1;return[hx+ux*a+dir*(-uy)*h,hy+uy*a+dir*ux*h]}
 /* Kopf als Ei-Oval (oben breiter, Kinn schmaler); HEADK = Größe relativ zum früheren Kreis (Durchmesser 2·hr) */
 const HEADK=0.75;
@@ -1244,7 +1245,7 @@ function drawFig(ctx,st,g0){
   limb(24,-52,22,-60,3,'#222');limb(18,-61,32,-61,3,'#222');limb(-10,-54,-10,-60,3,'#222');limb(-16,-60,-4,-60,5,'#222');
   const hip=[-8+sit*0,-64+by*0.4],sh=[10+effort*8,-92+effort*4+by*0.4];
   const pa=[cph,cph+Math.PI],BL=FEM?8.2:9.4;
-  for(let i=0;i<2;i++){const fx=bbx+Math.cos(pa[i])*11,fy=bby+Math.sin(pa[i])*11,kn=ik(hip[0],hip[1],fx,fy,29,29,1);
+  for(let i=0;i<2;i++){const fx=bbx+Math.cos(pa[i])*11,fy=bby+Math.sin(pa[i])*11,kn=ik(hip[0],hip[1],fx,fy,29,29,-1);
    limb(hip[0],hip[1],kn[0],kn[1],BL,LEG('#1f2a44'));limb(kn[0],kn[1],fx,fy,BL-1,LEG('#1f2a44'));ctx.fillStyle='#222';rr(fx-6,fy-3,13,6,3);ctx.fill();limb(bbx,bby,fx,fy,2.5,'#555')}
   limb(hip[0],hip[1],sh[0],sh[1],FEM?18.5:KID?21:23.5,TOP('#2b7fd1'));
   if(ch)up.push({sx:sh[0]-8,sy:sh[1]+4,sg:-1,c:ARM('#2b7fd1'),w:6});
@@ -1273,7 +1274,7 @@ function drawFig(ctx,st,g0){
    ctx.save();ctx.rotate(ro);
    ski(2,-3,96,0);ctx.fillStyle=BOOT;rr(-12,-12,16,9,3);ctx.fill();rr(-2,-12,16,9,3);ctx.fill();
    const hip=[-8,-48+Math.abs(sway)*0.3];
-   for(const dx of[-6,6]){const kn=ik(hip[0],hip[1],dx,-10,27,27,1);limb(hip[0],hip[1],kn[0],kn[1],10,PANT);limb(kn[0],kn[1],dx,-10,9,PANT)}
+   for(const dx of[-6,6]){const kn=ik(hip[0],hip[1],dx,-10,27,27,-1);limb(hip[0],hip[1],kn[0],kn[1],10,PANT);limb(kn[0],kn[1],dx,-10,9,PANT)}
    const sh=[12,-78];limb(hip[0],hip[1],sh[0],sh[1],TW,SUIT);
    limb(sh[0],sh[1],20,-52,7,SA);ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(20,-52,3.8,0,7);ctx.fill();limb(20,-52,-44,-26+sway,3,'#555');
    for(let i=0;i<8;i++){const u=(t*2.2+i/8)%1;ctx.globalAlpha=(1-u)*0.85;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-44-u*60,-6-u*(12+(i%3)*9),3+u*6,0,7);ctx.fill()}ctx.globalAlpha=1;
@@ -1283,7 +1284,7 @@ function drawFig(ctx,st,g0){
    const skin=g>0.03,sw=Math.sin(ph)*(skin?9:14)*amp,ln=skin?10+effort*6:2;
    ski(sw,-3,84,0);ski(-sw,-3,84,0);
    const hip=[0,-52],sh=[4+ln*0.6,-92];
-   for(const sg of[-1,1]){const fx=sg*sw*0.9+sg*3;const kn=ik(hip[0],hip[1],fx,-10,28,28,1);limb(hip[0],hip[1],kn[0],kn[1],10,PANT);limb(kn[0],kn[1],fx,-10,9,PANT);ctx.fillStyle=BOOT;rr(fx-8,-14,16,9,3);ctx.fill()}
+   for(const sg of[-1,1]){const fx=sg*sw*0.9+sg*3;const kn=ik(hip[0],hip[1],fx,-10,28,28,-1);limb(hip[0],hip[1],kn[0],kn[1],10,PANT);limb(kn[0],kn[1],fx,-10,9,PANT);ctx.fillStyle=BOOT;rr(fx-8,-14,16,9,3);ctx.fill()}
    limb(hip[0],hip[1],sh[0],sh[1],TW,SUIT);
    for(const sg of[-1,1]){const pl=Math.sin(ph+(sg>0?0:Math.PI))*amp;let hx2=16+pl*8*(sg>0?1:-1),hy2=-62-pl*4;if(ch){/* beide Arme samt Stöcken hoch, je Schulterseite einer */up.push({sx:sh[0]+sg*TW*0.36,sy:sh[1]+4,sg,c:SA,w:7,pole:1});continue}if(drinking&&sg>0){drk={sx:sh[0],sy:sh[1]+4,sg:1,c:SA,w:7};limb(24,-62,20,0,3,'#555');continue}limb(sh[0],sh[1]+4,hx2,hy2,7,SA);ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(hx2,hy2,3.8,0,7);ctx.fill();limb(hx2,hy2,hx2-18-pl*12,0,3,'#555')}
    head=neckHead(hip,sh,'beanie');
