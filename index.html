@@ -500,10 +500,10 @@ function dwell(s,F){const{S}=flight(F),g=S.find(g=>s<g.t+g.T);if(!g)return{u:1};
  return{u:g.u+(x<g.r?R(x/g.r):x>g.T-g.r?g.d-R((g.T-x)/g.r):v*(x-g.r/2))}}
 /* Gassi: Beim Schnüffeln wird der Flug langsamer (auf den Anteil SLOW), sonst sieht man es kaum; das Video wird um diese Zeit länger, das Tempo dazwischen bleibt gleich.
    Zonen: vor jedem Pinkeln/Geschäft (biz), dazu 1–3 freie in den längsten Lücken. s = Beginn in der Flugzeit ohne Verlangsamung, v = Beginn im Video, L = Länge im Video, r = Rampe, B = verbrauchte Flugzeit */
-const SLOW=0.15,NOSLOW={X:0,Z:[]},isBiz=e=>!!e&&(e.type==='pee'||e.type==='poop');
+const SLOW=0.05,NOSLOW={X:0,Z:[]},isBiz=e=>!!e&&(e.type==='pee'||e.type==='poop');
 function slowPlan(F){if(!track||!$('avatar').checked||curKind()!=='dog')return NOSLOW;const fl=flight(F);if(fl.slow)return fl.slow;
- const Z=[],zone=(L,r,biz)=>({L,r,biz,B:L-(1-SLOW)*(L-r)}),G=[];fl.S.forEach((g,i)=>{if(g.ev)return;let b=g.t+g.T;if(g.T>2&&isBiz(fl.S[i+1]&&fl.S[i+1].ev)){const z=zone(2,0.5,true);b=z.s=b-z.B;Z.push(z)}G.push([g.t,b])});
- for(let n=Math.max(1,Math.min(3,Math.round(F/9)-Z.length));n>0;n--){G.sort((a,b)=>b[1]-b[0]-a[1]+a[0]);const[a,b]=G[0];if(b-a<4.5)break;const z=zone(3.4,0.6,false);z.s=(a+b-z.B)/2;Z.push(z);G.splice(0,1,[a,z.s],[z.s+z.B,b])}
+ const Z=[],zone=(L,r,biz)=>({L,r,biz,B:L-(1-SLOW)*(L-r)}),G=[];fl.S.forEach((g,i)=>{if(g.ev)return;let b=g.t+g.T;if(g.T>2&&isBiz(fl.S[i+1]&&fl.S[i+1].ev)){const z=zone(2.8,0.6,true);b=z.s=b-z.B;Z.push(z)}G.push([g.t,b])});
+ for(let n=Math.max(1,Math.min(3,Math.round(F/9)-Z.length));n>0;n--){G.sort((a,b)=>b[1]-b[0]-a[1]+a[0]);const[a,b]=G[0];if(b-a<4.5)break;const z=zone(4.8,0.8,false);z.s=(a+b-z.B)/2;Z.push(z);G.splice(0,1,[a,z.s],[z.s+z.B,b])}
  let X=0;Z.sort((a,b)=>a.s-b.s);for(const z of Z){z.v=z.s+X;X+=z.L-z.B}return fl.slow={X,Z}}
 /* Videozeit → Flugzeit s ohne Verlangsamung, Tempo q (1 = normal), dazu die Zone z und die Zeit y darin */
 function warp(t,F){let lag=0,q=1,z=null,y=0;for(const c of slowPlan(F).Z){if(t<=c.v)break;const x=Math.min(c.L,t-c.v),R=x=>{const u=x/c.r;return c.r*(u*u*u-u*u*u*u/2)};
@@ -1156,7 +1156,7 @@ function drawDog(ctx,x,dir,t,amp,rest,act,ep,fem,m=$('avDogM').value,sn=0,tw=t/*
   const hind=(hx,far)=>{const c=lgc(far),hy=-24+b+sq*14-U;if(sq>0){L(hx,hy,hx+10*sq,-8,w1,c[0]);L(hx+10*sq,-8,hx+1,-2,w2,c[1]);E(hx+3,-2,4.5,2.6,0,paw(hx,far));return true}
    if(!far&&pl>0){const kx=hx-13*pl,ky=-16-14*pl-U,fx=hx-24*pl,fy=-4-28*pl-U*pl;L(hx,hy,kx,ky,w1,c[0]);L(kx,ky,fx,fy,w2,c[1]);E(fx-1,fy,4.5,2.6,0.6*pl,paw(hx,far));return true}return false};
   /* Schnüffeln: Rumpf neigt sich um die Hüfte nach vorn, der Hals klappt ab dem Ansatz NB so weit herunter, dass die Nase knapp über dem Boden ist (für jede Beinhöhe berechnet) */
-  const TL=0.16*sn,NB=M.body?[20,-4]:[17,-3],HP=M.hp||[31,-18],HR=0.85+Math.sin(t*4.5)*0.2+Math.sin(t*17)*0.05/* sucht vor und zurück, Nase zittert */,NL=Math.hypot(HP[0]-NB[0],HP[1]-NB[1]),NA=Math.atan2(HP[1]-NB[1],HP[0]-NB[0]),
+  const TL=0.16*sn,NB=M.body?[20,-4]:[17,-3],HP=M.hp||[31,-18],HR=0.85+Math.sin(t*3)*0.2+Math.sin(t*17)*0.05/* sucht vor und zurück, Nase zittert */,NL=Math.hypot(HP[0]-NB[0],HP[1]-NB[1]),NA=Math.atan2(HP[1]-NB[1],HP[0]-NB[0]),
    NR=sn>0?(Math.asin(Math.max(-1,Math.min(1,(26+U-b-35*Math.sin(TL)-NB[1]-20*Math.sin(HR+TL+0.12))/NL)))-TL-NA)*sn:0;
   const rot=(q,[cx,cy],a)=>{const X=q[0]-cx,Y=q[1]-cy;return[cx+X*Math.cos(a)-Y*Math.sin(a),cy+X*Math.sin(a)+Y*Math.cos(a)]},spin=([cx,cy],a)=>{ctx.translate(cx,cy);ctx.rotate(a);ctx.translate(-cx,-cy)};
   const tilt=()=>{if(sn>0)spin([-15,-30+b-U],TL)};
