@@ -222,7 +222,7 @@ const EN={
 'Macht Berge und Täler höher als in echt, damit das Gelände plastischer wirkt. 1,0× = echte Höhen.':'Makes mountains and valleys taller than in reality, so the terrain looks more three-dimensional. 1.0× = real heights.',
 'Wo du länger stillgestanden bist (Rast, Ampel), springt das GPS-Signal etwas herum. Diese Punkte werden zu einem zusammengefasst, damit die Linie dort nicht zittert. Distanz und Aufstieg ändern sich dadurch meist nur wenig.':'Where you stood still for a while (a rest, a traffic light), the GPS signal jumps around a little. These points are merged into one so the line does not jitter there. Distance and ascent usually change only slightly.',
 'Statt des roten Punkts zieht eine gezeichnete Figur die Strecke entlang, passend zur Aktivität. Am höchsten Gipfel (ab 300 m Höhenunterschied) und bei langen Rasten (ab 5 min) hält sie kurz an.':'Instead of the red dot, a drawn figure that suits the activity moves along the track. It stops briefly at the highest summit (from 300 m of height difference) and at long rests (from 5 min).',
-'Bestimmt Figur und Bewegung. „Automatisch“ erkennt die Aktivität aus der GPX-Datei und dem Tempo. „Gassi gehen“ zeigt die Figur mit Hund, inklusive Pinkel- und Geschäftspausen.':'Sets the figure and how it moves. “Detect automatically” uses the GPX file and the speed. “Dog walk” shows the figure with a dog, including pee and poop breaks.',
+'Bestimmt Figur und Bewegung. „Automatisch“ erkennt die Aktivität aus der GPX-Datei und dem Tempo. „Gassi gehen“ zeigt die Figur mit Hund, der unterwegs schnüffelt, inklusive Pinkel- und Geschäftspausen.':'Sets the figure and how it moves. “Detect automatically” uses the GPX file and the speed. “Dog walk” shows the figure with a dog that sniffs along the way, including pee and poop breaks.',
 'Aussehen der Figur: Mann, Frau (lange Haare, beim Radfahren und Skifahren mit Pferdeschwanz), Bub oder Mädchen (Kinder sind kleiner und haben einen größeren Kopf, das Mädchen trägt Zöpfe).':'Look of the figure: man, woman (long hair, with a ponytail when cycling and skiing), boy or girl (children are smaller with a bigger head, the girl wears pigtails).',
 'Bis zu vier Personen gehen oder fahren leicht versetzt miteinander. Kleidungsfarben vergibt die App. Aussehen, Kopfbedeckung und Gesichtsfoto stellst du je Person ein; Aktivität und Größe gelten für alle. Kinder gehen vorne, damit man sie sieht. Bei der Rast essen und trinken alle abwechselnd. Beim Gassi gehen führt Person 1 den Hund; gehen zwei Hunde mit, führt Person 2 den zweiten.':'Up to four people walk or ride together, slightly staggered. The app picks the clothing colours. Looks, headgear and face photo are set per person; activity and size apply to everyone. Children walk in front so you can see them. At a rest stop, everyone takes turns eating and drinking. On dog walks, person 1 leads the dog; with two dogs, person 2 leads the second one.',
 'Nur beim Gassi gehen: Ein Rüde hebt beim Pinkeln das Bein, eine Hündin hockt sich hin.':'Dog walks only: a male dog lifts a leg to pee, a female dog squats.',
@@ -1107,7 +1107,13 @@ const DOGS={
   head(k,x,y){const c=k.ctx,ear=(q,f)=>{k.F([x-6+q,y-8],[x-13+q,y-9,x-13+q,y],[x-12+q,y+7,x-8+q,y+7.5],[x-3+q,y+2,x-1+q,y-5]);c.fillStyle=f;c.fill();c.strokeStyle=this.ln;c.lineWidth=1;c.stroke()};
    k.E(x,y,11,9.8,0,'#232226');k.F([x+3,y-5.5],[x+10,y-4,x+19,y-0.4],[x+22,y+5,x+17,y+7.6],[x+8,y+10,x+1,y+8.6],[x-1,y+1,x+3,y-5.5]);c.fillStyle='#2b2a2e';c.fill();c.strokeStyle=this.ln;c.lineWidth=0.9;c.beginPath();c.moveTo(x-4,y-9);c.quadraticCurveTo(x+5,y-9.4,x+9,y-3.6);c.quadraticCurveTo(x+15,y-2,x+19,y-0.4);c.stroke();
    k.E(x+19,y+1.8,3,2.6,0,'#0c0b0d');k.E(x+18.4,y+0.8,1,0.6,0,'rgba(255,255,255,.6)');k.L(x+10,y+7,x+17,y+6,1.2,'#77757c');k.E(x+4.4,y-2.4,2.5,2.3,0,'#7a4f2c');k.E(x+4.6,y-2.4,1.5,1.5,0,'#0c0b0d');k.E(x+5.2,y-3.1,0.7,0.7,0,'#fff');ear(0.5,'#17161a')}}};
-function drawDog(ctx,x,dir,t,amp,rest,act,ep,fem,m=$('avDogM').value){
+/* Schnüffeln, 0 (Kopf oben) bis 1 (Nase am Boden): beim Gehen alle paar Sekunden kurz, dazu auf den letzten Metern vor dem eigenen Pinkeln oder Geschäft (own). Kostet keine Videozeit; nr = 1. oder 2. Hund, damit sie nicht im Gleichtakt schnüffeln */
+function sniffAt(s,F,nr,own){if(s<=0||s>=F)return 0;const{S}=flight(F),i=S.findIndex(g=>s<g.t+g.T),g=S[i];if(!g)return 0;
+ const x=s-g.t,near=i=>{const g=S[i],e=S[i+1]&&S[i+1].ev;return!!g&&!g.ev&&g.T>1.6&&!!e&&(e.type==='pee'||e.type==='poop')&&own(e)};
+ if(g.ev)return near(i-1)?1-smo(x/0.4):0;
+ const nx=near(i);if(nx&&g.T-x<1.6)return smo((1.6-g.T+x)/0.45);
+ const o=nr?3:0.9,j=Math.floor((x-o)/5.5),a=j*5.5+o+(j*37+nr*17)%10/10,e=a+1.7+(j*53+nr*3)%7/10;return j<0||e>g.T-(nx?2.2:0.5)?0:smo((x-a)/0.4)*smo((e-x)/0.45)}
+function drawDog(ctx,x,dir,t,amp,rest,act,ep,fem,m=$('avDogM').value,sn=0){
  const M=DOGS[m],U=M.up;
  const C='#8d5b3b',DK='#4f3324',GR='rgba(120,104,92,.75)',TAN='#c08048',TF='#93603a',WH='#f1ebe1',HAR='#6b7a3a',MZ='#b0703f';
  const L=(x1,y1,x2,y2,w,c)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()};
@@ -1135,9 +1141,15 @@ function drawDog(ctx,x,dir,t,amp,rest,act,ep,fem,m=$('avDogM').value){
   const lgc=far=>far?[M.lg[2],M.lg[3]]:M.lg,paw=(hx,far)=>M.pw[(hx>0?0:2)+(far?1:0)],[w1,w2]=M.w;
   const hind=(hx,far)=>{const c=lgc(far),hy=-24+b+sq*14-U;if(sq>0){L(hx,hy,hx+10*sq,-8,w1,c[0]);L(hx+10*sq,-8,hx+1,-2,w2,c[1]);E(hx+3,-2,4.5,2.6,0,paw(hx,far));return true}
    if(!far&&pl>0){const kx=hx-13*pl,ky=-16-14*pl-U,fx=hx-24*pl,fy=-4-28*pl-U*pl;L(hx,hy,kx,ky,w1,c[0]);L(kx,ky,fx,fy,w2,c[1]);E(fx-1,fy,4.5,2.6,0.6*pl,paw(hx,far));return true}return false};
-  const leg=(hx,p,far)=>{const s=Math.sin(p)*6*amp,l=Math.max(0,Math.cos(p))*3.5*amp,hy=-24+b-U,fx=hx+s,fy=-l,kx=hx+s*0.45+(hx>0?-1.5:1.5),ky=hy*0.5-l*0.5,c=lgc(far);L(hx,hy,kx,ky,w1,c[0]);L(kx,ky,fx,fy-2,w2,c[1]);E(fx+2,fy-2,4.5,2.6,0,paw(hx,far))};
+  /* Schnüffeln: Rumpf neigt sich um die Hüfte nach vorn, der Hals klappt ab dem Ansatz NB so weit herunter, dass die Nase knapp über dem Boden ist (für jede Beinhöhe berechnet) */
+  const TL=0.16*sn,NB=M.body?[20,-4]:[17,-3],HP=M.hp||[31,-18],HR=0.85+Math.sin(t*15)*0.05,NL=Math.hypot(HP[0]-NB[0],HP[1]-NB[1]),NA=Math.atan2(HP[1]-NB[1],HP[0]-NB[0]),
+   NR=sn>0?(Math.asin(Math.max(-1,Math.min(1,(26+U-b-35*Math.sin(TL)-NB[1]-20*Math.sin(HR+TL+0.12))/NL)))-TL-NA+Math.sin(t*4)*0.05)*sn:0;
+  const rot=(q,[cx,cy],a)=>{const X=q[0]-cx,Y=q[1]-cy;return[cx+X*Math.cos(a)-Y*Math.sin(a),cy+X*Math.sin(a)+Y*Math.cos(a)]},spin=([cx,cy],a)=>{ctx.translate(cx,cy);ctx.rotate(a);ctx.translate(-cx,-cy)};
+  const tilt=()=>{if(sn>0)spin([-15,-30+b-U],TL)};
+  const nk=(neck,hd)=>{ctx.save();if(sn>0)spin(NB,NR);const q=neck();ctx.restore();ctx.save();if(sn>0){const h=rot(HP,NB,NR);ctx.translate(h[0]-HP[0],h[1]-HP[1]);spin(HP,HR*sn)}hd();ctx.restore();return q};
+  const leg=(hx,p,far)=>{const s=Math.sin(p)*6*amp,l=Math.max(0,Math.cos(p))*3.5*amp,hy=-24+b-U+(hx>0?(hx+15)*Math.sin(TL):0),fx=hx+s,fy=-l,kx=hx+s*0.45+(hx>0?-1.5:1.5),ky=hy*0.5-l*0.5,c=lgc(far);L(hx,hy,kx,ky,w1,c[0]);L(kx,ky,fx,fy-2,w2,c[1]);E(fx+2,fy-2,4.5,2.6,0,paw(hx,far))};
   leg(14,ph+Math.PI,1);if(!hind(-15,1))leg(-15,ph,1);
-  ctx.save();ctx.translate(18,-30+b-U);ctx.rotate(-0.42*sq);ctx.translate(-18,30-b+U);
+  ctx.save();tilt();ctx.translate(18,-30+b-U);ctx.rotate(-0.42*sq);ctx.translate(-18,30-b+U);
   if(M.body){ctx.translate(0,-30+b-U);lp=M.body(K)}else{
   /* buschiger Schwanz, leicht gebogen, wedelt */
   ctx.strokeStyle=C;ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(-21,-33+b);ctx.quadraticCurveTo(-33,-37+b-6*sq,-41+5*sq,-37+b+wag*0.6*(1-sq)-14*sq);ctx.stroke();ctx.strokeStyle=DK;ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(-33,-37+b-4*sq);ctx.quadraticCurveTo(-37,-38+b-8*sq,-41+5*sq,-37+b+wag*0.6*(1-sq)-14*sq);ctx.stroke();
@@ -1150,8 +1162,8 @@ function drawDog(ctx,x,dir,t,amp,rest,act,ep,fem,m=$('avDogM').value){
   leg(18,ph,0);if(!hind(-12,0))leg(-12,ph+Math.PI,0);
   if(act==='pee'&&ep>0.15&&ep<0.85){ctx.strokeStyle='rgba(250,214,40,.95)';ctx.lineWidth=3.4;ctx.setLineDash([6,3]);ctx.lineDashOffset=-t*70;ctx.beginPath();if(fem){ctx.moveTo(-15,-15);ctx.lineTo(-17,-1)}else{ctx.moveTo(-16,-20+b-U);ctx.quadraticCurveTo(-34,-28-U,-46,-1)}ctx.stroke();ctx.setLineDash([])}
   /* hockt der Hund, dreht sich der Leinenpunkt am Geschirr mit */const turn=([X,Y])=>{const an=-0.42*sq;return[18+(X-18)*Math.cos(an)-Y*Math.sin(an),(X-18)*Math.sin(an)+Y*Math.cos(an)]};
-  if(M.body){ctx.save();ctx.translate(0,-30+b-U);const q=M.neck(K);lp=lp?turn(lp):q;M.head(K,M.hp[0],M.hp[1]+Math.sin(ph*2)*0.6);ctx.restore();lp=[lp[0],lp[1]-30+b-U]}
-  else{L(17,-33+b,26,-43+b,13,C);head(31,-48+b+Math.sin(ph*2)*0.6);lp=turn([10.5,-12]);lp[1]+=-30+b}
+  if(M.body){ctx.save();ctx.translate(0,-30+b-U);if(sn>0)spin([-15,0],TL);const q=nk(()=>M.neck(K),()=>M.head(K,HP[0],HP[1]+Math.sin(ph*2)*0.6*(1-sn)));lp=lp?turn(lp):sn>0?rot(q,NB,NR):q;if(sn>0)lp=rot(lp,[-15,0],TL);ctx.restore();lp=[lp[0],lp[1]-30+b-U]}
+  else{if(sn>0){ctx.save();ctx.translate(0,-30+b);spin([-15,0],TL);nk(()=>L(17,-3,26,-13,13,C),()=>head(31,-18+Math.sin(ph*2)*0.6*(1-sn)));ctx.restore()}else{L(17,-33+b,26,-43+b,13,C);head(31,-48+b+Math.sin(ph*2)*0.6)}lp=turn([10.5,-12]);if(sn>0)lp=rot(lp,[-15,0],TL);lp[1]+=-30+b}
  }
  ctx.restore();return[x+lp[0]*dir,lp[1]]}
 const kidV=v=>v==='b'||v==='g',isKid=i=>kidV(i===cur?$('avSex').value:PP[i].v.avSex);
@@ -1226,9 +1238,9 @@ function drawFig(ctx,st,g0){
   const R=kind==='run',PANTS=R?LEG('#1f2a44'):G?CO&&CO.pants||'#4a4d57':LEG('#3b4a6b'),TC=R?'#2b7fd1':G?'#2f6b8a':'#d9482f',SHIRT=TOP(TC),SLV=ARM(TC),SW=FEM?13.5:KID?14:16.5/* Schulterbreite */,LW=FEM?8.4:KID?9:10,AW=FEM?6:KID?6.5:7.6,PACK=PC('#c9822b'),SHOE=R?'#d7ff3a':BOOT,ls=fc<0?-1:1;let dogP=null;const leash=(hx,hy,d)=>{const mx=(hx+d[0])/2,my=Math.max(hy,d[1])+16;ctx.strokeStyle='#6e4322';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(hx,hy);ctx.quadraticCurveTo(mx,my,d[0],d[1]);ctx.stroke()},lhy=-50+by+Math.sin(ph+(ls>0?Math.PI:0))*amp*2;/* Höhe der Leinenhand */
   /* Gassi: Hund (Letti) neben dem Menschen, zuerst gezeichnet; Leine folgt nach den Armen */
   if(DOG){if(ev)ev.dir=fc<0?-1:1;const dOff=ev&&(ev.type==='pee'||ev.type==='poop')?20*smo(ep/0.12)*(1-smo((ep-0.88)/0.12)):0;/* Hund tritt fürs Geschäft etwas zur Seite */
-   const bz=ev&&(ev.type==='pee'||ev.type==='poop'),b2=bz&&!SP&&isD2(ev),idle=b2||bz&&SP&&isD2(ev)!==!!DN,ac=ev&&ev.type,o2=X2+dOff*(b2?1.5:1);/* der zweite macht immer Platz */ctx.save();ctx.scale(1/KS,1/KS);
-   if(D2){ctx.save();ctx.translate((DX+o2)*fc,Y2);ctx.scale(0.95,0.95);const q=drawDog(ctx,0,fc,t+0.17,amp,rest,bz&&!b2?null:ac,ep,$('avDog2').value==='f',D2);ctx.restore();ctx.restore();/* seine Leine gleich danach, sie läuft hinter dem vorderen Hund */leash(ls*22,lhy,[(q[0]*0.95+(DX+o2)*fc)/KS,(q[1]*0.95+Y2)/KS]);ctx.save();ctx.scale(1/KS,1/KS)}
-   dogP=drawDog(ctx,(DX+(idle?0:dOff))*fc,fc,t,amp,rest,idle?null:ac,ep,DF,DM).map(v=>v/KS);ctx.restore()}
+   const bz=ev&&(ev.type==='pee'||ev.type==='poop'),b2=bz&&!SP&&isD2(ev),idle=b2||bz&&SP&&isD2(ev)!==!!DN,ac=ev&&ev.type,o2=X2+dOff*(b2?1.5:1)/* der zweite macht immer Platz */,sf=nr=>sniffAt(st.t-PH0.I,PH0.F,nr,e=>!two||isD2(e)===!!nr);ctx.save();ctx.scale(1/KS,1/KS);
+   if(D2){ctx.save();ctx.translate((DX+o2)*fc,Y2);ctx.scale(0.95,0.95);const q=drawDog(ctx,0,fc,t+0.17,amp,rest,bz&&!b2?null:ac,ep,$('avDog2').value==='f',D2,sf(1));ctx.restore();ctx.restore();/* seine Leine gleich danach, sie läuft hinter dem vorderen Hund */leash(ls*22,lhy,[(q[0]*0.95+(DX+o2)*fc)/KS,(q[1]*0.95+Y2)/KS]);ctx.save();ctx.scale(1/KS,1/KS)}
+   dogP=drawDog(ctx,(DX+(idle?0:dOff))*fc,fc,t,amp,rest,idle?null:ac,ep,DF,DM,sf(DN)).map(v=>v/KS);ctx.restore()}
   if(sit>0){ctx.globalAlpha=Math.min(1,sit*1.6);const st=()=>{ctx.beginPath();ctx.moveTo(-31,1);ctx.quadraticCurveTo(-34,-14,-22,-21);ctx.quadraticCurveTo(-4,-27,16,-23);ctx.quadraticCurveTo(33,-17,32,1);ctx.closePath()};st();ctx.fillStyle='#8b8f94';ctx.fill();ctx.save();st();ctx.clip();ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.ellipse(-4,-22,28,6,0,0,7);ctx.fill();ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(-40,-6,80,10);ctx.restore();ctx.globalAlpha=1}
   if(!R&&!G){ctx.fillStyle=PACK;rr(-SW-2,-84+by+lean*0.6,SW*2+4,44,8);ctx.fill();ctx.fillStyle=PC('#8a5a1c');rr(-14,-91+by+lean*0.6,28,10,5);ctx.fill()}
   for(const sg of[-1,1]){const q=ph+(sg>0?0:Math.PI),lift2=Math.max(0,Math.sin(q))*(R?13:7)*amp,fx=sg*8+Math.cos(q)*2*amp,fy=-lift2;
@@ -1535,7 +1547,7 @@ const TIPS={
  exag:'Macht Berge und Täler höher als in echt, damit das Gelände plastischer wirkt. 1,0× = echte Höhen.',
  merge:'Wo du länger stillgestanden bist (Rast, Ampel), springt das GPS-Signal etwas herum. Diese Punkte werden zu einem zusammengefasst, damit die Linie dort nicht zittert. Distanz und Aufstieg ändern sich dadurch meist nur wenig.',
  avatar:'Statt des roten Punkts zieht eine gezeichnete Figur die Strecke entlang, passend zur Aktivität. Am höchsten Gipfel (ab 300 m Höhenunterschied) und bei langen Rasten (ab 5 min) hält sie kurz an.',
- avKind:'Bestimmt Figur und Bewegung. „Automatisch“ erkennt die Aktivität aus der GPX-Datei und dem Tempo. „Gassi gehen“ zeigt die Figur mit Hund, inklusive Pinkel- und Geschäftspausen.',
+ avKind:'Bestimmt Figur und Bewegung. „Automatisch“ erkennt die Aktivität aus der GPX-Datei und dem Tempo. „Gassi gehen“ zeigt die Figur mit Hund, der unterwegs schnüffelt, inklusive Pinkel- und Geschäftspausen.',
  avN:'Bis zu vier Personen gehen oder fahren leicht versetzt miteinander. Kleidungsfarben vergibt die App. Aussehen, Kopfbedeckung und Gesichtsfoto stellst du je Person ein; Aktivität und Größe gelten für alle. Kinder gehen vorne, damit man sie sieht. Bei der Rast essen und trinken alle abwechselnd. Beim Gassi gehen führt Person 1 den Hund; gehen zwei Hunde mit, führt Person 2 den zweiten.',
  avSex:'Aussehen der Figur: Mann, Frau (lange Haare, beim Radfahren und Skifahren mit Pferdeschwanz), Bub oder Mädchen (Kinder sind kleiner und haben einen größeren Kopf, das Mädchen trägt Zöpfe).',
  avDogM:'Nur beim Gassi gehen: welcher Hund mitgeht. Letti ist rotbraun gesprenkelt, Touchy weiß und schlank, Joey gestromt mit Ringelschwanz, Mali schwarz mit weißer Brust.',
