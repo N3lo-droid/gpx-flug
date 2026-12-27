@@ -207,7 +207,7 @@ const EN={
 'MP4-Export benötigt Chrome oder Edge (WebCodecs) und Internet für den MP4-Baustein.':'MP4 export needs Chrome or Edge (WebCodecs) and an internet connection for the MP4 library.','Dieser Browser kann H.264 mit 1080×1920 nicht kodieren.':'This browser cannot encode H.264 at 1080×1920.','Export abgebrochen.':'Export cancelled.','Export fehlgeschlagen: {0}':'Export failed: {0}',
 /* Anzeigen */
 'Punkte (neu abgetastet)':'Points (resampled)','Distanz':'Distance','Aufstieg':'Ascent','Höhe min/max':'Elevation min/max','Bewegungszeit':'Moving time','Gesamtzeit':'Total time',
-'Wanderer':'Hiker','Läufer':'Runner','Radfahrer':'Cyclist','Skifahrer':'Skier','Erkannt: {0}':'Detected: {0}','{0} Uhr':'{0}','ohne Uhrzeit':'no time','passt nicht zur Strecke':'does not match the track','Foto entfernen':'Remove photo','{0} s Fotos':'{0} s photos',
+'Wanderer':'Hiker','Läufer':'Runner','Radfahrer':'Cyclist','Skifahrer':'Skier','Erkannt: {0}':'Detected: {0}','{0} Uhr':'{0}','ohne Uhrzeit':'no time','passt nicht zur Strecke':'does not match the track','Foto entfernen':'Remove photo','{0} s Fotos':'{0} s photos','{0} s Schnüffeln':'{0} s sniffing',
 'Geschätzte Dateigröße: ca. {0} MB':'Estimated file size: about {0} MB',' – sehr groß fürs Handy, ggf. kürzere Dauer oder geringere Qualität wählen.':'. Very large for a phone; consider a shorter duration or lower quality.',
 'Karte wird geladen':'Loading map','Karte wird geladen … {0} %':'Loading map … {0}%','Einmalig vor dem Abspielen · {0} %':'Only once before playing · {0}%','Lade {0} %':'Loading {0}%','Karte wird im Hintergrund vorgeladen … {0} %':'Preloading the map in the background … {0}%','Karte vorgeladen.':'Map preloaded.',
 'Video wird erstellt':'Creating video','Bild {0} / {1} · noch ca. {2}':'Frame {0} / {1} · about {2} left','Noch ca. {0} · Bitte diesen Tab im Vordergrund lassen':'About {0} left · Please keep this tab in the foreground','⏸ Pausiert – {0}':'⏸ Paused – {0}',
@@ -216,7 +216,7 @@ const EN={
 'Wanderung':'Hike','Höhe':'Elevation','Zeit':'Time','Gipfel · {0} m':'Summit · {0} m','Orthofoto: basemap.at (CC BY 4.0) · Gelände: Terrain Tiles/AWS · Karte: MapLibre':'Orthophoto: basemap.at (CC BY 4.0) · Terrain: Terrain Tiles/AWS · Map: MapLibre',
 /* Erklärungen */
 'Erscheint oben im Video. Wird beim Laden mit dem Namen aus der GPX-Datei vorausgefüllt.':'Shown at the top of the video. Filled in with the name from the GPX file when you load it.',
-'Länge des fertigen Videos. Beim Laden wird ein Wert passend zur Streckenlänge vorgeschlagen (15–90 s). Fotos entlang der Strecke kommen zusätzlich dazu.':'Length of the finished video. When you load a track, a value that suits its length is suggested (15–90 s). Photos along the track add to this.',
+'Länge des fertigen Videos. Beim Laden wird ein Wert passend zur Streckenlänge vorgeschlagen (15–90 s). Fotos entlang der Strecke kommen zusätzlich dazu. Beim Gassi gehen wird es auch etwas länger, weil der Flug langsamer wird, wenn der Hund schnüffelt.':'Length of the finished video. When you load a track, a value that suits its length is suggested (15–90 s). Photos along the track add to this. Dog walks also get a little longer, because the flight slows down while the dog sniffs.',
 'Neigung der Kamera. Kleiner Wert: Blick eher von oben. Großer Wert: flacher Blick Richtung Horizont. Steht ein Berg im Weg, schaut die Kamera dort von selbst steiler nach unten.':'Tilt of the camera. Low value: more of a view from above. High value: a flat view towards the horizon. If a mountain is in the way, the camera looks down more steeply there by itself.',
 'Wie nah die Kamera über dem Boden fliegt. Höher = näher und detailreicher, die Landschaft zieht aber schneller vorbei. „(auto)“: passt sich an Strecke und Dauer an, damit die Kamera nicht zu schnell fliegt. Sobald du den Regler bewegst, gilt dein Wert.':'How close to the ground the camera flies. Higher = closer and more detailed, but the landscape passes by faster. “(auto)”: adapts to track and duration so the camera does not fly too fast. As soon as you move the slider, your value applies.',
 'Macht Berge und Täler höher als in echt, damit das Gelände plastischer wirkt. 1,0× = echte Höhen.':'Makes mountains and valleys taller than in reality, so the terrain looks more three-dimensional. 1.0× = real heights.',
@@ -448,7 +448,8 @@ const lerpAng=(a,b,u)=>{const d=((b-a+540)%360)-180;return (a+d*u+360)%360};
 function opts(){return{D:+$('dur').value,pitch:+$('pitch').value,zoom:+$('zoom').value}}
 /* Fotos verlängern das Video um ihre Anzeigezeit plus Bremsen und Anfahren (X, ~1 s je Foto), damit der Flug dazwischen nicht schneller wird */
 function photoTime(){const n=track&&$('photos').checked?PH.list.filter(p=>p.k!=null).length:0,D=+$('dur').value;return n?n*(+$('phD').value+Math.min(1,(D-Math.min(3,D*.15)-Math.min(4,D*.18))*.08)):0}
-function phases(){const o=opts(),X=photoTime();const I=Math.min(3,o.D*.15),O=Math.min(4,o.D*.18);return{I,O,X,F:o.D-I-O+X,D:o.D+X}}
+/* F0 = Flugzeit ohne die Verlangsamung beim Schnüffeln (damit rechnen evList, flight, dwell und camPath), F = im Video */
+function phases(){const o=opts(),X0=photoTime();const I=Math.min(3,o.D*.15),O=Math.min(4,o.D*.18),F0=o.D-I-O+X0,X=X0+slowPlan(F0).X;return{I,O,X,F0,F:o.D-I-O+X,D:o.D+X}}
 function overviewCam(){
  const [x0,y0,x1,y1]=track.bbox;const wx=l=>(l+180)/360*256;const wy=l=>256*(0.5-Math.log(Math.tan(Math.PI/4+l*rad/2))/(2*Math.PI));
  const dx=Math.abs(wx(x1)-wx(x0))||1e-6,dy=Math.abs(wy(y0)-wy(y1))||1e-6;
@@ -457,7 +458,7 @@ function overviewCam(){
 }
 /* oberer Kartenrand (px): legt den Punkt auf (H+TOP)/2 = 585 px, mit Abstand zum Höhenprofil (ab ~710 px), auch wenn er durch die Kameraglättung bis ~60 px wandert */
 const TOP=210;
-function followCam(f){const o=opts(),c=camPath(phases().F);return{center:[at(c.lon,f),at(c.lat,f)],zoom:o.zoom,pitch:pitchAt(f),bearing:(at(c.bear,f)%360+360)%360,top:TOP}}
+function followCam(f){const o=opts(),c=camPath(phases().F0);return{center:[at(c.lon,f),at(c.lat,f)],zoom:o.zoom,pitch:pitchAt(f),bearing:(at(c.bear,f)%360+360)%360,top:TOP}}
 /* Gassi-Ereignisse: Stopps aus der Standzeit, daraus Rast / Pinkeln / einmal Kacken; im Video hält der Avatar dort kurz an */
 function findStops(tr){const I=tr.idle,N=tr.N,out=[];if(!tr.hasTime)return out;let k=0;
  while(k<N-1){if(I[k+1]-I[k]>2){let j=k,sum=0,gap=0,best=k,bg=0;while(j<N-1&&gap<=3){const g=I[j+1]-I[j];if(g>2){sum+=g;gap=0;if(g>bg){bg=g;best=j}}else gap++;j++}if(sum>=30)out.push({k:best,d:sum});k=j}else k++}
@@ -497,6 +498,17 @@ function flight(F){const E=evList(F)||NOEV,c=track._fl;if(c&&c.F===F&&c.E===E)re
 function dwell(s,F){const{S}=flight(F),g=S.find(g=>s<g.t+g.T);if(!g)return{u:1};const x=Math.max(0,s-g.t);if(g.ev)return{u:g.u,ev:g.ev,ep:x/g.T};
  const v=g.v,R=y=>v*g.r*(y*y*y-y*y*y*y/2);/* Weg in der Rampe: Tempo steigt als Smoothstep von 0 auf das Tempo der Etappe */
  return{u:g.u+(x<g.r?R(x/g.r):x>g.T-g.r?g.d-R((g.T-x)/g.r):v*(x-g.r/2))}}
+/* Gassi: Beim Schnüffeln wird der Flug langsamer (auf den Anteil SLOW), sonst sieht man es kaum; das Video wird um diese Zeit länger, das Tempo dazwischen bleibt gleich.
+   Zonen: vor jedem Pinkeln/Geschäft (biz), dazu 1–3 freie in den längsten Lücken. s = Beginn in der Flugzeit ohne Verlangsamung, v = Beginn im Video, L = Länge im Video, r = Rampe, B = verbrauchte Flugzeit */
+const SLOW=0.15,NOSLOW={X:0,Z:[]},isBiz=e=>!!e&&(e.type==='pee'||e.type==='poop');
+function slowPlan(F){if(!track||!$('avatar').checked||curKind()!=='dog')return NOSLOW;const fl=flight(F);if(fl.slow)return fl.slow;
+ const Z=[],zone=(L,r,biz)=>({L,r,biz,B:L-(1-SLOW)*(L-r)}),G=[];fl.S.forEach((g,i)=>{if(g.ev)return;let b=g.t+g.T;if(g.T>2&&isBiz(fl.S[i+1]&&fl.S[i+1].ev)){const z=zone(2,0.5,true);b=z.s=b-z.B;Z.push(z)}G.push([g.t,b])});
+ for(let n=Math.max(1,Math.min(3,Math.round(F/9)-Z.length));n>0;n--){G.sort((a,b)=>b[1]-b[0]-a[1]+a[0]);const[a,b]=G[0];if(b-a<4.5)break;const z=zone(3.4,0.6,false);z.s=(a+b-z.B)/2;Z.push(z);G.splice(0,1,[a,z.s],[z.s+z.B,b])}
+ let X=0;Z.sort((a,b)=>a.s-b.s);for(const z of Z){z.v=z.s+X;X+=z.L-z.B}return fl.slow={X,Z}}
+/* Videozeit → Flugzeit s ohne Verlangsamung, Tempo q (1 = normal), dazu die Zone z und die Zeit y darin */
+function warp(t,F){let lag=0,q=1,z=null,y=0;for(const c of slowPlan(F).Z){if(t<=c.v)break;const x=Math.min(c.L,t-c.v),R=x=>{const u=x/c.r;return c.r*(u*u*u-u*u*u*u/2)};
+  lag+=(1-SLOW)*(x<c.r?R(x):x>c.L-c.r?c.L-c.r-R(c.L-x):x-c.r/2);if(x<c.L){z=c;y=x;q=1-(1-SLOW)*smo(x/c.r)*smo((c.L-x)/c.r)}}
+ return{s:t-lag,q,z,y}}
 /* Kamerapfad: Mitte und Blickrichtung nach Videozeit geglättet (Gauß, σ in Sekunden), damit die Kamera bei langen Touren bzw. kurzen Videos nicht herumreißt.
    Die Richtung wird vorher abgewickelt (fortlaufend statt 0–360°), sonst kippt sie bei Kehrtwenden schlagartig um */
 const SIGB=0.8,SIGC=0.3;
@@ -523,7 +535,7 @@ function demAt(D,lo,la){const x=tX(lo,D.n)-.5,y=tY(la,D.n)-.5,i=Math.floor(x),j=
 /* Neigung entlang der Strecke: der Regler ist der Wunschwert. Steht ein Berg zwischen Kamera und Punkt oder käme die Kamera dem Hang zu nahe, schaut sie dort steiler nach unten (bis 20°).
    Weich: höchstens PRATE Grad/s, dann gleitendes Minimum und Mittel über dasselbe Fenster (±PWIN s), damit der geglättete Wert nie über dem erlaubten liegt */
 const PRATE=15,PWIN=0.8;
-function pitchPath(){const o=opts(),F=phases().F,C=camPath(F),D=track.dem,ex=+$('exag').value,key=[o.pitch,o.zoom,ex].join(),q=track._pit;if(q&&q.C===C&&q.D===D&&q.key===key)return q.P;
+function pitchPath(){const o=opts(),F=phases().F0,C=camPath(F),D=track.dem,ex=+$('exag').value,key=[o.pitch,o.zoom,ex].join(),q=track._pit;if(q&&q.C===C&&q.D===D&&q.key===key)return q.P;
  const N=track.N,T=1/C.v,n=Math.max(2,Math.ceil(T/0.12)+1),dt=T/(n-1),A=new Float64Array(n);
  for(let i=0;i<n;i++){const f=i/(n-1)*(N-1),lo=at(track.lon,f),la=at(track.lat,f),cx=at(C.lon,f),cy=at(C.lat,f),b=at(C.bear,f)*rad,mx=111320*Math.cos(la*rad),d=camDist(o.zoom,cy),e0=demAt(D,cx,cy)*ex,h0=demAt(D,lo,la)*ex+3;
   if(!isFinite(e0+h0)){A[i]=o.pitch;continue}/* keine Höhen: nichts zu prüfen */
@@ -539,7 +551,7 @@ function pitchAt(f){if(!track.dem)return opts().pitch;const P=pitchPath();return
 function stateAt(t){
  const P=phases();t=Math.min(P.D,Math.max(0,t));const ov=overviewCam();let cam,p,ev=null,ep=0;
  if(t<P.I){p=0;const u=ease(t/P.I),b=followCam(0);cam=mix(ov,b,u)}
- else if(t<=P.I+P.F){const w=dwell(t-P.I,P.F);p=Math.min(1,Math.max(0,w.u));cam=followCam(p*(track.N-1));if(w.ev){ev=w.ev;ep=w.ep}}
+ else if(t<=P.I+P.F){const w=dwell(warp(t-P.I,P.F0).s,P.F0);p=Math.min(1,Math.max(0,w.u));cam=followCam(p*(track.N-1));if(w.ev){ev=w.ev;ep=w.ep}}
  else{p=1;const u=ease((t-P.I-P.F)/P.O),a=followCam(track.N-1);cam=mix(a,ov,u)}
  return{t,p,cam,f:p*(track.N-1),ev,ep}
 }
@@ -621,7 +633,7 @@ function loadText(text,fname,keepDur){
   msg('');track=parseGPX(text,$('merge').checked);lastText=text;lastName=fname;atCheck(track.coords);avUpdateKind();/* Schnee automatisch nur bei Skitouren; wieder aus, wenn danach eine andere Tour geladen wird */if(!snowTouched&&$('snow').checked!==(track.kind==='ski')){$('snow').checked=track.kind==='ski';applyWinter()}
  }catch(e){msg(T('GPX konnte nicht gelesen werden: {0}',e.message));return}
  if(!keepDur)$('title').value=track.name||fname.replace(/\.gpx$/i,'');
- if(!keepDur){$('dur').value=durAuto();durLabel()}sizeEst();autoZoom();
+ if(!keepDur){$('dur').value=durAuto()}durLabel();sizeEst();autoZoom();
  document.body.classList.remove('empty');fit();showStats();const tr=track;
  if(!map){msg(window.maplibregl?T(NOGL):T('MapLibre konnte nicht geladen werden (Internet?).'));return}
 /* Startbild weg; Luftbild und Gelände erst jetzt einschalten (beim Start lädt die Karte nichts) */
@@ -788,6 +800,7 @@ function avSetImg(src){/* große Fotos verkleinern: spart Speicher, Ausschnitt b
  const up=e=>{pts.delete(e.pointerId);last=snap()};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  cv.addEventListener('wheel',e=>{if(!AV.img)return;e.preventDefault();apply(0,0,Math.exp(-e.deltaY*0.0015))},{passive:false})}
 $('avatar').addEventListener('change',()=>{$('avBox').style.display=$('avatar').checked?'block':'none';if(track&&!playing&&!exporting)renderAt(curT)});
+for(const i of['avKind','avatar'])$(i).addEventListener('change',()=>{durLabel();sizeEst()});
 $('avKind').addEventListener('change',()=>{avDogVis();if(track&&!playing&&!exporting)renderAt(curT)});
 /* Mann/Frau und Rüde/Hündin: im Browser gemerkt (unabhängig vom Foto) */
 function avDogVis(){$('avFestL').style.display=track&&feast(track.date)?'flex':'none';$('avDogL').style.display=(track?curKind():$('avKind').value)==='dog'?'':'none';$('avDog2L').style.display=$('avDog2M').value?'':'none';$('avDet').style.display=$('avKind').value==='auto'?'block':'none'}
@@ -1107,18 +1120,19 @@ const DOGS={
   head(k,x,y){const c=k.ctx,ear=(q,f)=>{k.F([x-6+q,y-8],[x-13+q,y-9,x-13+q,y],[x-12+q,y+7,x-8+q,y+7.5],[x-3+q,y+2,x-1+q,y-5]);c.fillStyle=f;c.fill();c.strokeStyle=this.ln;c.lineWidth=1;c.stroke()};
    k.E(x,y,11,9.8,0,'#232226');k.F([x+3,y-5.5],[x+10,y-4,x+19,y-0.4],[x+22,y+5,x+17,y+7.6],[x+8,y+10,x+1,y+8.6],[x-1,y+1,x+3,y-5.5]);c.fillStyle='#2b2a2e';c.fill();c.strokeStyle=this.ln;c.lineWidth=0.9;c.beginPath();c.moveTo(x-4,y-9);c.quadraticCurveTo(x+5,y-9.4,x+9,y-3.6);c.quadraticCurveTo(x+15,y-2,x+19,y-0.4);c.stroke();
    k.E(x+19,y+1.8,3,2.6,0,'#0c0b0d');k.E(x+18.4,y+0.8,1,0.6,0,'rgba(255,255,255,.6)');k.L(x+10,y+7,x+17,y+6,1.2,'#77757c');k.E(x+4.4,y-2.4,2.5,2.3,0,'#7a4f2c');k.E(x+4.6,y-2.4,1.5,1.5,0,'#0c0b0d');k.E(x+5.2,y-3.1,0.7,0.7,0,'#fff');ear(0.5,'#17161a')}}};
-/* Schnüffeln, 0 (Kopf oben) bis 1 (Nase am Boden): beim Gehen alle paar Sekunden kurz, dazu auf den letzten Metern vor dem eigenen Pinkeln oder Geschäft (own). Kostet keine Videozeit; nr = 1. oder 2. Hund, damit sie nicht im Gleichtakt schnüffeln */
-function sniffAt(s,F,nr,own){if(s<=0||s>=F)return 0;const{S}=flight(F),i=S.findIndex(g=>s<g.t+g.T),g=S[i];if(!g)return 0;
- const x=s-g.t,near=i=>{const g=S[i],e=S[i+1]&&S[i+1].ev;return!!g&&!g.ev&&g.T>1.6&&!!e&&(e.type==='pee'||e.type==='poop')&&own(e)};
+/* Schnüffeln, 0 (Kopf oben) bis 1 (Nase am Boden): beim Gehen alle paar Sekunden kurz, dazu gut sichtbar in den langsamen Zonen (slowPlan) und vor dem eigenen Pinkeln oder Geschäft (own). s = Videozeit, F = Flugzeit F0; nr = 1. oder 2. Hund, damit sie nicht im Gleichtakt schnüffeln */
+function sniffAt(s,F,nr,own){const w=warp(s,F);if(w.z&&!w.z.biz)return smo((w.y-0.1-nr*0.35)/0.5)*smo((w.z.L-w.y-0.05-(1-nr)*0.3)/0.5);
+ s=w.s;if(s<=0||s>=F)return 0;const{S}=flight(F),i=S.findIndex(g=>s<g.t+g.T),g=S[i];if(!g)return 0;
+ const x=s-g.t,near=i=>{const g=S[i],e=S[i+1]&&S[i+1].ev;return!!g&&!g.ev&&g.T>1.6&&isBiz(e)&&own(e)};
  if(g.ev)return near(i-1)?1-smo(x/0.4):0;
  const nx=near(i);if(nx&&g.T-x<1.6)return smo((1.6-g.T+x)/0.45);
- const o=nr?3:0.9,j=Math.floor((x-o)/5.5),a=j*5.5+o+(j*37+nr*17)%10/10,e=a+1.7+(j*53+nr*3)%7/10;return j<0||e>g.T-(nx?2.2:0.5)?0:smo((x-a)/0.4)*smo((e-x)/0.45)}
-function drawDog(ctx,x,dir,t,amp,rest,act,ep,fem,m=$('avDogM').value,sn=0){
+ const o=nr?3:0.9,j=Math.floor((x-o)/5.5),a=j*5.5+o+(j*37+nr*17)%10/10,e=a+1.7+(j*53+nr*3)%7/10;return j<0||e>g.T-(nx?2.2:0.5)||slowPlan(F).Z.some(z=>!z.biz&&a+g.t<z.s+z.B+0.8&&e+g.t>z.s-0.8)?0:smo((x-a)/0.4)*smo((e-x)/0.45)}
+function drawDog(ctx,x,dir,t,amp,rest,act,ep,fem,m=$('avDogM').value,sn=0,tw=t/* Zeit fürs Gehen: läuft in langsamen Zonen langsamer */){
  const M=DOGS[m],U=M.up;
  const C='#8d5b3b',DK='#4f3324',GR='rgba(120,104,92,.75)',TAN='#c08048',TF='#93603a',WH='#f1ebe1',HAR='#6b7a3a',MZ='#b0703f';
  const L=(x1,y1,x2,y2,w,c)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()};
  const E=(cx,cy,rx,ry,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,r,0,7);ctx.fill()};
- const lie=rest>0.5,ph=t*2*Math.PI*2.4,b=lie?0:-Math.abs(Math.sin(ph*2))*1.3*amp,wag=Math.sin(t*(lie?3:act==='summit'?22:10))*(lie?2:act==='summit'?7:5);
+ const lie=rest>0.5,ph=tw*2*Math.PI*2.4,b=lie?0:-Math.abs(Math.sin(ph*2))*1.3*amp,wag=Math.sin(t*(lie?3:act==='summit'?22:10))*(lie?2:act==='summit'?7:5);
  ctx.save();ctx.translate(x,0);ctx.scale(dir,1);let lp;
  const F=(a,...q)=>{ctx.beginPath();ctx.moveTo(...a);for(const v of q)ctx.quadraticCurveTo(...v);ctx.closePath()},K={ctx,L,E,F,wag};
  /* Kopf: kräftig, dunklere Stirn, helle Schnauze, Ohren halb hängend (Spitze nach vorn-unten geklappt) */
@@ -1142,8 +1156,8 @@ function drawDog(ctx,x,dir,t,amp,rest,act,ep,fem,m=$('avDogM').value,sn=0){
   const hind=(hx,far)=>{const c=lgc(far),hy=-24+b+sq*14-U;if(sq>0){L(hx,hy,hx+10*sq,-8,w1,c[0]);L(hx+10*sq,-8,hx+1,-2,w2,c[1]);E(hx+3,-2,4.5,2.6,0,paw(hx,far));return true}
    if(!far&&pl>0){const kx=hx-13*pl,ky=-16-14*pl-U,fx=hx-24*pl,fy=-4-28*pl-U*pl;L(hx,hy,kx,ky,w1,c[0]);L(kx,ky,fx,fy,w2,c[1]);E(fx-1,fy,4.5,2.6,0.6*pl,paw(hx,far));return true}return false};
   /* Schnüffeln: Rumpf neigt sich um die Hüfte nach vorn, der Hals klappt ab dem Ansatz NB so weit herunter, dass die Nase knapp über dem Boden ist (für jede Beinhöhe berechnet) */
-  const TL=0.16*sn,NB=M.body?[20,-4]:[17,-3],HP=M.hp||[31,-18],HR=0.85+Math.sin(t*15)*0.05,NL=Math.hypot(HP[0]-NB[0],HP[1]-NB[1]),NA=Math.atan2(HP[1]-NB[1],HP[0]-NB[0]),
-   NR=sn>0?(Math.asin(Math.max(-1,Math.min(1,(26+U-b-35*Math.sin(TL)-NB[1]-20*Math.sin(HR+TL+0.12))/NL)))-TL-NA+Math.sin(t*4)*0.05)*sn:0;
+  const TL=0.16*sn,NB=M.body?[20,-4]:[17,-3],HP=M.hp||[31,-18],HR=0.85+Math.sin(t*4.5)*0.2+Math.sin(t*17)*0.05/* sucht vor und zurück, Nase zittert */,NL=Math.hypot(HP[0]-NB[0],HP[1]-NB[1]),NA=Math.atan2(HP[1]-NB[1],HP[0]-NB[0]),
+   NR=sn>0?(Math.asin(Math.max(-1,Math.min(1,(26+U-b-35*Math.sin(TL)-NB[1]-20*Math.sin(HR+TL+0.12))/NL)))-TL-NA)*sn:0;
   const rot=(q,[cx,cy],a)=>{const X=q[0]-cx,Y=q[1]-cy;return[cx+X*Math.cos(a)-Y*Math.sin(a),cy+X*Math.sin(a)+Y*Math.cos(a)]},spin=([cx,cy],a)=>{ctx.translate(cx,cy);ctx.rotate(a);ctx.translate(-cx,-cy)};
   const tilt=()=>{if(sn>0)spin([-15,-30+b-U],TL)};
   const nk=(neck,hd)=>{ctx.save();if(sn>0)spin(NB,NR);const q=neck();ctx.restore();ctx.save();if(sn>0){const h=rot(HP,NB,NR);ctx.translate(h[0]-HP[0],h[1]-HP[1]);spin(HP,HR*sn)}hd();ctx.restore();return q};
@@ -1203,14 +1217,14 @@ function drawFig(ctx,st,g0){
  if(kind==='ski'&&!lift&&down>0.3)effort=0;
  if(ziel>0){effort*=1-ziel;down*=1-ziel;rest=ziel;lift=false}
  const ev=st.ev||null,ep0=st.ep||0,ep=g0&&kind!=='dog'&&ev&&ev.type!=='photo'?clamp01((ep0-g0.i*0.05)/(1-0.05*(g0.n-1)))/* nicht alle gleichzeitig */:ep0,ch=!!ev&&ev.type==='summit';if(ev){effort=0;down=0;rest=ev.type==='rest'?1:0;lift=false}
- const amp=ev&&ev.type!=='rest'?0:1-rest,t=st.t+(g0?g0.i*0.37:0),S0=avScale(),KID=kidV(pv('avSex')),KS=KID&&!lift?KIDS:1,SF=S0*(g0&&!lift?g0.s:1),S=SF*KS;/* SF = ohne Kindergröße (Hund, Spuren, Gipfel-Schild) */
- const ph=t*2*Math.PI*(kind==='run'?2.8:kind==='ski'?1.1:1.7)*(KID&&kind!=='bike'&&kind!=='ski'?1.2:1);
+ const wp=kind==='dog'?warp(Math.min(PH0.F,Math.max(0,st.t-PH0.I)),PH0.F0):null,lag=wp?Math.min(PH0.F,Math.max(0,st.t-PH0.I))-wp.s:0,amp=(ev&&ev.type!=='rest'?0:1-rest)*(wp?0.45+0.55*wp.q:1),t=st.t+(g0?g0.i*0.37:0),tw=t-lag,S0=avScale(),KID=kidV(pv('avSex')),KS=KID&&!lift?KIDS:1,SF=S0*(g0&&!lift?g0.s:1),S=SF*KS;/* SF = ohne Kindergröße (Hund, Spuren, Gipfel-Schild) */
+ const ph=tw*2*Math.PI*(kind==='run'?2.8:kind==='ski'?1.1:1.7)*(KID&&kind!=='bike'&&kind!=='ski'?1.2:1);
  const sit=kind==='hike'&&ev&&ev.type==='rest'?smo(ep/0.12)*(1-smo((ep-0.9)/0.1)):0;/* Rast beim Wandern: setzt sich auf einen Stein */
  const by=sit*17-Math.abs(Math.sin(ph))*(kind==='run'?5:3)*amp*(1+0.6*down)+Math.sin(t*2.2)*0.8*rest+(KID&&kind!=='bike'&&kind!=='ski'?5:0)/* Kinder: kürzere Beine */,lean=effort*5+(kind==='run'?4:0);
  const CO=CUT(),SKIN=CO?CO.skin:'#f0c8a0',TOP=c=>CO?CO.shirt:PC(c),ARM=c=>CO&&CO.sleeve||TOP(c),LEG=c=>CO&&CO.pants||PC(c),BOOT='#2b2420',up=[]/* Jubelarme */,hr=KID?36:29,hrL=KID&&lift?hr*KIDS:hr;
  const FEM=pv('avSex')==='f',GIRL=pv('avSex')==='g',side=kind==='bike'||kind==='ski',G=kind==='dog',fc=side||G?faceScale(p,st):1,DX=58;
  /* Gassi-Spuren: Pfütze und Häufchen bleiben dort liegen, wo der Hund war (Seite aus dem Moment des Ereignisses) */
- const two=G?$('avDog2M').value:'',SP=!!two&&!!g0,DN=SP&&g0.i===1?1:0/* SP: Hunde aufgeteilt, DN = welcher Hund zu dieser Person gehört */,DOG=G&&(!g0||g0.i===DN),EL=DOG?evList(phases().F):null,D2=DOG&&!SP&&two,X2=44,Y2=-14;/* eine Person mit zwei Hunden: der zweite versetzt neben dem ersten */
+ const two=G?$('avDog2M').value:'',SP=!!two&&!!g0,DN=SP&&g0.i===1?1:0/* SP: Hunde aufgeteilt, DN = welcher Hund zu dieser Person gehört */,DOG=G&&(!g0||g0.i===DN),EL=DOG?evList(phases().F0):null,D2=DOG&&!SP&&two,X2=44,Y2=-14;/* eine Person mit zwei Hunden: der zweite versetzt neben dem ersten */
  const DM=DN?two:$('avDogM').value,DF=$(DN?'avDog2':'avDog').value==='f';
  const biz=EL?EL.filter(e=>e.type==='pee'||e.type==='poop').sort((a,b)=>a.k-b.k):[],isD2=e=>!!two&&biz.indexOf(e)%2===1;/* abwechselnd */let bag=false;
  if(EL)for(const e of EL){if(SP&&isD2(e)!==!!DN)continue;if(e.type==='poop'&&(st.f>e.k+0.5||(ev===e&&ep>0.9)))bag=true;
@@ -1226,7 +1240,7 @@ function drawFig(ctx,st,g0){
  const limb=(x1,y1,x2,y2,w,c)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()};
  let head={hx:0,hy:-86,gear:'cap'},drk=null;
  /* Trinken nur bei der Rast */
- const dq=ev&&ev.type==='rest'?(ep-0.12)/0.66:-1,drinking=dq>0&&dq<1,eating=drinking&&((g0?g0.i:0)+evList(PH0.F).filter(e=>e.type==='rest'&&e.k<ev.k).length)%2===1;/* erste Rast trinken, zweite essen; in der Gruppe jede zweite Person umgekehrt */
+ const dq=ev&&ev.type==='rest'?(ep-0.12)/0.66:-1,drinking=dq>0&&dq<1,eating=drinking&&((g0?g0.i:0)+evList(PH0.F0).filter(e=>e.type==='rest'&&e.k<ev.k).length)%2===1;/* erste Rast trinken, zweite essen; in der Gruppe jede zweite Person umgekehrt */
  /* Seitenansicht: Hals folgt der Neigung des Oberkörpers (Hüfte→Schulter, halb aufgerichtet); Kopf sitzt mittig darauf. r = Abstand Schulterpunkt–Rand des Oberkörpers, dort beginnt der Hals. Körper ist ×0.72 skaliert */
  const neckHead=(hip,sh,gear,r)=>{let dx=(sh[0]-hip[0])*0.5,dy=(sh[1]-hip[1])*0.5-Math.hypot(sh[0]-hip[0],sh[1]-hip[1])*0.5;const n=Math.hypot(dx,dy)||1;dx/=n;dy/=n;
   const q=r*0.72,A=d=>[sh[0]*0.72+dx*(q+d),sh[1]*0.72+dy*(q+d)],N=A(1.2);return{hx:N[0],hy:N[1]-hrL,gear,nk:A(-1.2)}};
@@ -1238,9 +1252,9 @@ function drawFig(ctx,st,g0){
   const R=kind==='run',PANTS=R?LEG('#1f2a44'):G?CO&&CO.pants||'#4a4d57':LEG('#3b4a6b'),TC=R?'#2b7fd1':G?'#2f6b8a':'#d9482f',SHIRT=TOP(TC),SLV=ARM(TC),SW=FEM?13.5:KID?14:16.5/* Schulterbreite */,LW=FEM?8.4:KID?9:10,AW=FEM?6:KID?6.5:7.6,PACK=PC('#c9822b'),SHOE=R?'#d7ff3a':BOOT,ls=fc<0?-1:1;let dogP=null;const leash=(hx,hy,d)=>{const mx=(hx+d[0])/2,my=Math.max(hy,d[1])+16;ctx.strokeStyle='#6e4322';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(hx,hy);ctx.quadraticCurveTo(mx,my,d[0],d[1]);ctx.stroke()},lhy=-50+by+Math.sin(ph+(ls>0?Math.PI:0))*amp*2;/* Höhe der Leinenhand */
   /* Gassi: Hund (Letti) neben dem Menschen, zuerst gezeichnet; Leine folgt nach den Armen */
   if(DOG){if(ev)ev.dir=fc<0?-1:1;const dOff=ev&&(ev.type==='pee'||ev.type==='poop')?20*smo(ep/0.12)*(1-smo((ep-0.88)/0.12)):0;/* Hund tritt fürs Geschäft etwas zur Seite */
-   const bz=ev&&(ev.type==='pee'||ev.type==='poop'),b2=bz&&!SP&&isD2(ev),idle=b2||bz&&SP&&isD2(ev)!==!!DN,ac=ev&&ev.type,o2=X2+dOff*(b2?1.5:1)/* der zweite macht immer Platz */,sf=nr=>sniffAt(st.t-PH0.I,PH0.F,nr,e=>!two||isD2(e)===!!nr);ctx.save();ctx.scale(1/KS,1/KS);
-   if(D2){ctx.save();ctx.translate((DX+o2)*fc,Y2);ctx.scale(0.95,0.95);const q=drawDog(ctx,0,fc,t+0.17,amp,rest,bz&&!b2?null:ac,ep,$('avDog2').value==='f',D2,sf(1));ctx.restore();ctx.restore();/* seine Leine gleich danach, sie läuft hinter dem vorderen Hund */leash(ls*22,lhy,[(q[0]*0.95+(DX+o2)*fc)/KS,(q[1]*0.95+Y2)/KS]);ctx.save();ctx.scale(1/KS,1/KS)}
-   dogP=drawDog(ctx,(DX+(idle?0:dOff))*fc,fc,t,amp,rest,idle?null:ac,ep,DF,DM,sf(DN)).map(v=>v/KS);ctx.restore()}
+   const bz=ev&&(ev.type==='pee'||ev.type==='poop'),b2=bz&&!SP&&isD2(ev),idle=b2||bz&&SP&&isD2(ev)!==!!DN,ac=ev&&ev.type,o2=X2+dOff*(b2?1.5:1)/* der zweite macht immer Platz */,sf=nr=>sniffAt(st.t-PH0.I,PH0.F0,nr,e=>!two||isD2(e)===!!nr);ctx.save();ctx.scale(1/KS,1/KS);
+   if(D2){ctx.save();ctx.translate((DX+o2)*fc,Y2);ctx.scale(0.95,0.95);const q=drawDog(ctx,0,fc,t+0.17,amp,rest,bz&&!b2?null:ac,ep,$('avDog2').value==='f',D2,sf(1),tw+0.17);ctx.restore();ctx.restore();/* seine Leine gleich danach, sie läuft hinter dem vorderen Hund */leash(ls*22,lhy,[(q[0]*0.95+(DX+o2)*fc)/KS,(q[1]*0.95+Y2)/KS]);ctx.save();ctx.scale(1/KS,1/KS)}
+   dogP=drawDog(ctx,(DX+(idle?0:dOff))*fc,fc,t,amp,rest,idle?null:ac,ep,DF,DM,sf(DN),tw).map(v=>v/KS);ctx.restore()}
   if(sit>0){ctx.globalAlpha=Math.min(1,sit*1.6);const st=()=>{ctx.beginPath();ctx.moveTo(-31,1);ctx.quadraticCurveTo(-34,-14,-22,-21);ctx.quadraticCurveTo(-4,-27,16,-23);ctx.quadraticCurveTo(33,-17,32,1);ctx.closePath()};st();ctx.fillStyle='#8b8f94';ctx.fill();ctx.save();st();ctx.clip();ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.ellipse(-4,-22,28,6,0,0,7);ctx.fill();ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(-40,-6,80,10);ctx.restore();ctx.globalAlpha=1}
   if(!R&&!G){ctx.fillStyle=PACK;rr(-SW-2,-84+by+lean*0.6,SW*2+4,44,8);ctx.fill();ctx.fillStyle=PC('#8a5a1c');rr(-14,-91+by+lean*0.6,28,10,5);ctx.fill()}
   for(const sg of[-1,1]){const q=ph+(sg>0?0:Math.PI),lift2=Math.max(0,Math.sin(q))*(R?13:7)*amp,fx=sg*8+Math.cos(q)*2*amp,fy=-lift2;
@@ -1350,8 +1364,8 @@ function photosChanged(){for(const p of PH.list)photoPlace(p);PH.list.sort((a,b)
   b.className='sec';b.textContent='✕';b.setAttribute('aria-label',T('Foto entfernen'));b.onclick=()=>{PH.list=PH.list.filter(q=>q!==p);photosChanged()};r.append(p.th,x,b);L.append(r)}
  $('phOpts').style.display=PH.list.length?'block':'none';photoInfo();avRedraw()}
 function photoInfo(){$('vPhD').textContent=dec((+$('phD').value).toFixed(1))+' s';durLabel();sizeEst()}
-/* Dauer-Anzeige: Flug + Fotos */
-function durLabel(){const X=photoTime();$('vDur').textContent=$('dur').value+' s'+(X?' + '+T('{0} s Fotos',dec(Math.round(X*10)/10)):'')}
+/* Dauer-Anzeige: Flug + Fotos + Schnüffeln */
+function durLabel(){const X=photoTime(),Y=phases().X-X;$('vDur').textContent=$('dur').value+' s'+(X?' + '+T('{0} s Fotos',dec(Math.round(X*10)/10)):'')+(Y?' + '+T('{0} s Schnüffeln',dec(Math.round(Y*10)/10)):'')}
 async function addPhotos(files){let bad=0;for(const f of files){if(PH.list.some(p=>p.id===f.name+f.size))continue;try{const x=exifOf(await f.slice(0,524288).arrayBuffer()),bm=await createImageBitmap(f),k=Math.min(1,1920/Math.max(bm.width,bm.height)),mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
    const im=mk(bm.width*k,bm.height*k);im.getContext('2d').drawImage(bm,0,0,im.width,im.height);bm.close();
    const cov=(c,fl)=>{const g=c.getContext('2d'),s=Math.max(c.width/im.width,c.height/im.height)*(fl?1.15:1);if(fl)g.filter=fl;g.drawImage(im,(c.width-im.width*s)/2,(c.height-im.height*s)/2,im.width*s,im.height*s);return c};
@@ -1425,7 +1439,7 @@ $('title').addEventListener('input',()=>{if(track&&!playing&&!exporting)renderAt
 
 /* ---------- Export ---------- */
 /* Geschätzte Dateigröße = Dauer × Datenrate (konstante Bitrate) */
-function sizeEst(){const mb=Math.round((+$('dur').value+photoTime())*(+$('qual').value||25)/8);$('sizeEst').textContent=T('Geschätzte Dateigröße: ca. {0} MB',mb)+(mb>=300&&matchMedia('(pointer:coarse)').matches?T(' – sehr groß fürs Handy, ggf. kürzere Dauer oder geringere Qualität wählen.'):'')}
+function sizeEst(){const mb=Math.round(phases().D*(+$('qual').value||25)/8);$('sizeEst').textContent=T('Geschätzte Dateigröße: ca. {0} MB',mb)+(mb>=300&&matchMedia('(pointer:coarse)').matches?T(' – sehr groß fürs Handy, ggf. kürzere Dauer oder geringere Qualität wählen.'):'')}
 /* Zoom automatisch: lange Touren bzw. kurze Videos etwas höher fliegen, damit die Kamera nicht schneller als bei ~465 m/s (10,7 km in 30 s) über die Karte rast.
    Gilt nur, solange der Zoom-Regler nicht selbst verstellt wurde. */
 let zoomTouched=false;
@@ -1541,7 +1555,7 @@ async function preload(){
 /* ---------- Erklärungen: „i“ neben jeder Option, Text beim Drüberfahren (Maus) oder Antippen (Handy) ---------- */
 const TIPS={
  title:'Erscheint oben im Video. Wird beim Laden mit dem Namen aus der GPX-Datei vorausgefüllt.',
- dur:'Länge des fertigen Videos. Beim Laden wird ein Wert passend zur Streckenlänge vorgeschlagen (15–90 s). Fotos entlang der Strecke kommen zusätzlich dazu.',
+ dur:'Länge des fertigen Videos. Beim Laden wird ein Wert passend zur Streckenlänge vorgeschlagen (15–90 s). Fotos entlang der Strecke kommen zusätzlich dazu. Beim Gassi gehen wird es auch etwas länger, weil der Flug langsamer wird, wenn der Hund schnüffelt.',
  pitch:'Neigung der Kamera. Kleiner Wert: Blick eher von oben. Großer Wert: flacher Blick Richtung Horizont. Steht ein Berg im Weg, schaut die Kamera dort von selbst steiler nach unten.',
  zoom:'Wie nah die Kamera über dem Boden fliegt. Höher = näher und detailreicher, die Landschaft zieht aber schneller vorbei. „(auto)“: passt sich an Strecke und Dauer an, damit die Kamera nicht zu schnell fliegt. Sobald du den Regler bewegst, gilt dein Wert.',
  exag:'Macht Berge und Täler höher als in echt, damit das Gelände plastischer wirkt. 1,0× = echte Höhen.',
