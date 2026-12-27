@@ -108,7 +108,7 @@ small{color:#8a93a0}
     <label>Personen</label><div id="avTabs" class="dogT" role="group" aria-label="Personen"></div>
     <label>Aussehen</label><div id="avLook" class="dogT" role="group" aria-label="Aussehen"></div>
     <div class="dogR"><button type="button" class="sec" id="avWeg" style="margin-left:auto">Person entfernen</button></div>
-    <div id="avGearW"><label>Kopfbedeckung</label><select id="avGear" style="width:100%"><option value="auto">Automatisch</option><option value="cap">Kappe</option><option value="band">Stirnband</option><option value="helmet">Helm</option><option value="beanie">Mütze</option><option value="none">Keine</option></select></div>
+    <div id="avGearW"><label>Kopfbedeckung</label><select id="avGear" style="width:100%"><option value="auto">Automatisch</option><option value="cap">Kappe</option><option value="band">Stirnband</option><option value="helmet">Radhelm</option><option value="ski">Skihelm</option><option value="beanie">Mütze</option><option value="none">Keine</option></select></div>
     <label id="avFestL" style="display:none;gap:6px;align-items:center"><input type="checkbox" id="avFest" checked> Festtags-Kopfbedeckung</label>
     <div style="display:flex;gap:10px;align-items:center;margin-top:8px"><div style="position:relative;flex:none;width:96px;height:96px"><canvas id="avPrev" width="160" height="160" style="width:96px;height:96px;border-radius:50%;background:#0f1114;border:1px solid #333a44;touch-action:none"></canvas><div id="avLoad" aria-hidden="true"></div></div>
      <div style="flex:1"><button class="sec" id="avPick" style="padding:7px 10px">Gesichtsfoto wählen</button> <button class="sec" id="avClear" style="padding:7px 10px">Entfernen</button><br><small>Das Foto bleibt auf deinem Gerät.</small><br><small id="avFace"></small><small id="avCutS" role="status"></small></div></div>
@@ -187,7 +187,7 @@ const EN={
 'Titel im Video':'Title in the video','▶ Abspielen':'▶ Play','Zum Anfang':'Back to start','Dauer':'Duration','Kamerawinkel (Pitch)':'Camera angle (pitch)','Höhenüberzeichnung':'Terrain exaggeration','Pausen zusammenfassen':'Merge pauses',
 'Avatar statt rotem Punkt':'Avatar instead of the red dot','Aktivität':'Activity','Automatisch':'Automatic','Wandern':'Hiking','Laufen':'Running','Radfahren':'Cycling','Skifahren':'Skiing','Gassi gehen':'Dog walk',
 'Personen':'People','Person':'Person','Person {0}':'Person {0}','Person hinzufügen':'Add person','Person entfernen':'Remove person','Rad':'Bike','Ski':'Ski','Gassi':'Walkies','Mann':'Man','Frau':'Woman','Bub':'Boy','Mädchen':'Girl','Hund':'Dog','Größe':'Size','Klein':'Small','Normal':'Normal','Groß':'Large','Rüde oder Hündin':'Male or female dog','Keiner':'No dog','Rüde':'Male','Hündin':'Female',
-'Kopfbedeckung':'Headgear','Kappe':'Cap','Stirnband':'Headband','Helm':'Helmet','Mütze':'Beanie','Keine':'None',
+'Kopfbedeckung':'Headgear','Kappe':'Cap','Stirnband':'Headband','Radhelm':'Bike helmet','Skihelm':'Ski helmet','Mütze':'Beanie','Keine':'None',
 'Gesichtsfoto wählen':'Choose face photo','Entfernen':'Remove','Das Foto bleibt auf deinem Gerät.':'The photo stays on your device.','Foto auf diesem Gerät merken (nur in diesem Browser gespeichert)':'Remember the photo on this device (saved in this browser only)',
 'Ausschnitt: im Oval ziehen, zoomen mit zwei Fingern oder Mausrad.':'Crop: drag inside the oval, zoom with two fingers or the mouse wheel.','Foto-Zoom':'Photo zoom','Drehen':'Rotate','Mund':'Mouth',
 'Echten Mund bewegen (Kiefer)':'Move the real mouth (jaw)','Gezeichneter Mund über dem Foto':'Drawn mouth on top of the photo','Aus':'Off','Mund oben/unten':'Mouth up/down','Mund links/rechts':'Mouth left/right','Mund-Größe':'Mouth size','Avatar-Größe':'Avatar size','Kopfgröße':'Head size',
@@ -236,7 +236,7 @@ const EN={
 'Bis zu vier Personen gehen oder fahren leicht versetzt miteinander. Antippen, um eine zu bearbeiten, mit + kommt eine dazu. Aussehen, Kopfbedeckung und Gesichtsfoto gelten je Person, Aktivität und Größe für alle. Kinder gehen vorne, damit man sie sieht. Bei der Rast essen und trinken alle abwechselnd. Eine entfernte Person kommt mit + wieder, samt Foto.':'Up to four people walk or ride together, slightly staggered. Tap one to edit it, + adds one. Looks, headgear and face photo are set per person, activity and size apply to everyone. Children walk in front so you can see them. At a rest stop, everyone takes turns eating and drinking. A removed person comes back with +, including the photo.',
 'Wie groß der Hund neben den Personen ist. Bei einem Hund nach Foto schlägt die App die Größe passend zur ähnlichsten Rasse vor, du kannst sie ändern.':'How big the dog is next to the people. For a dog from a photo, the app suggests the size of the most similar breed, and you can change it.',
 'Nur beim Gassi gehen: Ein Rüde hebt beim Pinkeln das Bein, eine Hündin hockt sich hin.':'Dog walks only: a male dog lifts a leg to pee, a female dog squats.',
-'Kopfbedeckung der Figur. „Automatisch“: Kappe beim Wandern, Stirnband beim Laufen, Helm beim Radfahren, Mütze beim Skifahren, keine beim Gassi gehen. War die Tour an einem Festtag, wird daraus eine passende.':'Headgear of the figure. “Automatic”: a cap for hiking, a headband for running, a helmet for cycling, a beanie for skiing, none for dog walks. If the tour was on a holiday, it becomes a matching one.',
+'Kopfbedeckung der Figur. „Automatisch“: Kappe beim Wandern, Stirnband beim Laufen, Radhelm beim Radfahren, Skihelm mit Brille beim Skifahren, keine beim Gassi gehen. War die Tour an einem Festtag, wird daraus eine passende.':'Headgear of the figure. “Automatic”: a cap for hiking, a headband for running, a bike helmet for cycling, a ski helmet with goggles for skiing, none for dog walks. If the tour was on a holiday, it becomes a matching one.',
 'Speichert Foto und Ausschnitt nur im Browser dieses Geräts (nicht im Internet), damit du es beim nächsten Mal nicht neu wählen musst.':'Saves the photo and crop only in the browser on this device (not on the internet), so you do not have to choose it again next time.',
 'Vergrößert das Foto im Oval. Geht auch mit zwei Fingern oder dem Mausrad direkt im Oval.':'Enlarges the photo in the oval. Two fingers or the mouse wheel work directly in the oval too.',
 'Dreht das Foto, falls der Kopf schief ist.':'Rotates the photo if the head is tilted.',
@@ -980,8 +980,6 @@ const cutTop=()=>Math.max(0,...PP.slice(0,groupN()).map((q,i)=>q.cut&&(i===cur?$
 function drawGear(ctx,g,hx,cy,a,b,P,t,dir){
  const T=cy-b;
  const shade=(path,c)=>{path();ctx.fillStyle=c;ctx.fill();ctx.save();path();ctx.clip();const gr=ctx.createLinearGradient(0,T-b*0.5,0,T+b*0.9);gr.addColorStop(0,'rgba(255,255,255,.28)');gr.addColorStop(0.45,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(0,0,0,.22)');ctx.fillStyle=gr;ctx.fillRect(hx-a*3,T-b*2,a*6,b*4);ctx.restore()};
- const dome=(w,y0,h)=>()=>{ctx.beginPath();ctx.moveTo(hx-w,y0);ctx.bezierCurveTo(hx-w*1.02,y0-h*1.3,hx+w*1.02,y0-h*1.3,hx+w,y0);ctx.quadraticCurveTo(hx,y0-b*0.05,hx-w,y0);ctx.closePath()};
- const ln=(x1,y1,x2,y2,w,c)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()};
  if(g==='santa'){/* Weihnachtsmütze: Zipfel fällt zur Seite (seitlich nach hinten) und schwingt, weißer Pelzrand, Bommel */
   const sd=dir>0?-1:1,y0=T+b*(P?0.2:0.42),h=b*(P?0.95:1.0),w=a*1.08,sw=Math.sin(t*3.1)*a*0.07,tx=hx+sd*w*1.22+sw,ty=y0-h*0.42+Math.abs(sw)*0.4,R=Math.max(3.4,a*0.27);
   shade(()=>{ctx.beginPath();ctx.moveTo(hx-sd*w*0.98,y0);ctx.bezierCurveTo(hx-sd*w*1.02,y0-h*0.75,hx-sd*w*0.35,y0-h*1.12,hx+sd*w*0.3,y0-h*1.02);ctx.bezierCurveTo(hx+sd*w*0.85,y0-h*0.95,tx+sd*a*0.08,y0-h*0.8,tx+sd*a*0.1,ty);ctx.lineTo(tx-sd*a*0.14,ty);ctx.quadraticCurveTo(hx+sd*w*0.92,y0-h*0.62,hx+sd*w*0.98,y0);ctx.closePath()},'#d3202c');
@@ -1000,34 +998,40 @@ function drawGear(ctx,g,hx,cy,a,b,P,t,dir){
   const bd=()=>{ctx.beginPath();for(const[x,q]of[[-0.6,0.42],[0.6,0.42],[-0.27,0.42],[0.27,0.42]]){ctx.moveTo(hx+(x+q)*w,my);ctx.ellipse(hx+x*w,my,q*w,h*0.5,0,0,7)}};shade(bd,'#ee7d1a');ctx.save();bd();ctx.clip();ctx.strokeStyle='rgba(150,60,0,.45)';ctx.lineWidth=1.4;for(const x of[-0.62,-0.25,0.25,0.62]){ctx.beginPath();ctx.moveTo(hx+x*w*0.5,my-h*0.52);ctx.quadraticCurveTo(hx+x*w*1.35,my,hx+x*w*0.6,my+h*0.52);ctx.stroke()}ctx.restore();
   ctx.fillStyle='#3a1c08';for(const sg of[-1,1]){ctx.beginPath();ctx.moveTo(hx+sg*w*0.42,my-h*0.02);ctx.lineTo(hx+sg*w*0.29,my-h*0.26);ctx.lineTo(hx+sg*w*0.15,my-h*0.02);ctx.closePath();ctx.fill()}
   ctx.beginPath();ctx.moveTo(hx-w*0.45,my+h*0.1);ctx.lineTo(hx-w*0.2,my+h*0.17);ctx.lineTo(hx-w*0.12,my+h*0.1);ctx.lineTo(hx-w*0.02,my+h*0.18);ctx.lineTo(hx+w*0.2,my+h*0.17);ctx.lineTo(hx+w*0.45,my+h*0.1);ctx.quadraticCurveTo(hx,my+h*0.52,hx-w*0.45,my+h*0.1);ctx.closePath();ctx.fill()}
- else if(g==='cap'){/* Schirmkappe von vorn: Kuppel mit Nähten und Knopf, gewölbter Schirm, Schatten auf der Stirn */
-  const y0=T+b*(P?0.2:0.42),h=b*(P?0.42:0.6),w=a*1.0,cr=dome(w,y0,h);
-  ctx.save();eggPath(ctx,hx,cy,a*2,b*2);ctx.clip();ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(hx,y0+b*0.24,w*0.9,b*0.1,0,0,7);ctx.fill();ctx.restore();
-  shade(cr,PC('#2f6b55'));
-  ctx.save();cr();ctx.clip();ctx.strokeStyle='rgba(0,0,0,.22)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(hx,y0-h*0.95);ctx.lineTo(hx,y0);ctx.moveTo(hx,y0-h*0.95);ctx.quadraticCurveTo(hx-w*0.55,y0-h*0.6,hx-w*0.62,y0);ctx.moveTo(hx,y0-h*0.95);ctx.quadraticCurveTo(hx+w*0.55,y0-h*0.6,hx+w*0.62,y0);ctx.stroke();
-  ctx.restore();
-  ctx.fillStyle=PC('#24584a');ctx.beginPath();ctx.arc(hx,y0-h*0.96,Math.max(1.5,a*0.09),0,7);ctx.fill();
-  const vp=()=>{ctx.beginPath();ctx.moveTo(hx-w*1.02,y0-b*0.01);ctx.quadraticCurveTo(hx,y0-b*0.09,hx+w*1.02,y0-b*0.01);ctx.quadraticCurveTo(hx+w*0.95,y0+b*0.2,hx,y0+b*0.24);ctx.quadraticCurveTo(hx-w*0.95,y0+b*0.2,hx-w*1.02,y0-b*0.01);ctx.closePath()};
-  vp();ctx.fillStyle=PC('#24584a');ctx.fill();ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(hx-w*0.95,y0);ctx.quadraticCurveTo(hx,y0-b*0.07,hx+w*0.95,y0);ctx.stroke()}
- else if(g==='bandIn'){/* Stirnband: der Kopfrundung folgend, mit hellem Streifen (innerhalb des Ovals gezeichnet) */
-  const yb=T+b*(P?0.16:0.36),th=b*0.2,bp=()=>{ctx.beginPath();ctx.moveTo(hx-a*1.2,yb-b*0.06);ctx.quadraticCurveTo(hx,yb+b*0.08,hx+a*1.2,yb-b*0.06);ctx.lineTo(hx+a*1.2,yb-b*0.06+th);ctx.quadraticCurveTo(hx,yb+b*0.08+th,hx-a*1.2,yb-b*0.06+th);ctx.closePath()};
-  shade(bp,PC('#e8312f'));ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=Math.max(1,th*0.16);ctx.beginPath();ctx.moveTo(hx-a*1.2,yb-b*0.06+th*0.5);ctx.quadraticCurveTo(hx,yb+b*0.08+th*0.5,hx+a*1.2,yb-b*0.06+th*0.5);ctx.stroke()}
- else if(g==='bandOut'){/* Bänder seitlich, wehen leicht */
-  const yb=T+b*(P?0.16:0.36)+b*0.04,x0=hx+a*0.92;for(const k of[0,1]){ctx.save();ctx.translate(x0,yb);ctx.rotate(0.9+k*0.4+Math.sin(t*6+k)*0.1);ctx.fillStyle=k?PC('#c42624'):PC('#e8312f');ctx.beginPath();ctx.roundRect(0,-b*0.05,b*0.4,b*0.1,b*0.05);ctx.fill();ctx.restore()}}
- else if(g==='helmet'){/* Radhelm: länglich, Lüftungsschlitze, kleiner Schild, Kinnriemen */
-  const y0=T+b*(P?0.24:0.42),h=b*(P?0.6:0.72),w=a*1.18,sh=dome(w,y0,h);
-  ctx.strokeStyle='rgba(40,40,40,.85)';ctx.lineWidth=1.2;for(const sg of[-1,1]){ctx.beginPath();ctx.moveTo(hx+sg*a*0.98,y0);ctx.bezierCurveTo(hx+sg*a*1.0,cy+b*0.25,hx+sg*a*0.7,cy+b*0.7,hx,cy+b*0.93);ctx.stroke()}
-  shade(sh,PC('#f2c200'));
-  ctx.save();sh();ctx.clip();ctx.fillStyle='rgba(35,35,35,.8)';for(let i=-2;i<=2;i++){ctx.beginPath();ctx.ellipse(hx+i*w*0.34,y0-h*0.5+Math.abs(i)*h*0.12,w*0.075,h*0.25,i*0.28,0,7);ctx.fill()}
-  ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(hx-w*0.95,y0-h*0.05);ctx.quadraticCurveTo(hx,y0-h*0.2,hx+w*0.95,y0-h*0.05);ctx.stroke();ctx.restore();
-  ctx.fillStyle='#2b2b2b';ctx.beginPath();ctx.moveTo(hx-w*0.7,y0-b*0.03);ctx.quadraticCurveTo(hx,y0-b*0.08,hx+w*0.7,y0-b*0.03);ctx.quadraticCurveTo(hx,y0+b*0.1,hx-w*0.7,y0-b*0.03);ctx.fill()}
- else if(g==='beanie'){/* Strickmütze: gerippter Umschlag, Rippen, flauschiger Bommel */
-  const y0=T+b*(P?0.22:0.42),h=b*(P?0.55:0.68),w=a*1.1,bd=dome(w*0.98,y0-b*0.1,h-b*0.1),pr=Math.max(3.5,a*0.27),px=hx,py=y0-h*1.08-pr*0.2;
-  ctx.fillStyle='#f4f1ea';for(let i=0;i<8;i++){const an=i/8*Math.PI*2;ctx.beginPath();ctx.arc(px+Math.cos(an)*pr*0.62,py+Math.sin(an)*pr*0.62,pr*0.5,0,7);ctx.fill()}ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px-pr*0.15,py-pr*0.15,pr*0.6,0,7);ctx.fill();ctx.fillStyle='rgba(0,0,0,.08)';ctx.beginPath();ctx.arc(px+pr*0.25,py+pr*0.3,pr*0.45,0,7);ctx.fill();
-  shade(bd,PC('#d62f3a'));
-  ctx.save();bd();ctx.clip();ctx.strokeStyle='rgba(0,0,0,.16)';ctx.lineWidth=1.2;for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(hx+i*w*0.3,y0);ctx.quadraticCurveTo(hx+i*w*0.24,y0-h*0.6,hx+i*w*0.08,y0-h*1.0);ctx.stroke()}ctx.restore();
-  const cf=()=>{ctx.beginPath();ctx.roundRect(hx-w*1.03,y0-b*0.2,w*2.06,b*0.26,b*0.1)};shade(cf,PC('#b8222d'));
-  ctx.save();cf();ctx.clip();ctx.strokeStyle='rgba(0,0,0,.22)';ctx.lineWidth=1.1;for(let x=hx-w;x<=hx+w;x+=Math.max(2.2,w*0.14)){ctx.beginPath();ctx.moveTo(x,y0-b*0.18);ctx.lineTo(x,y0+b*0.04);ctx.stroke()}ctx.restore()}}
+ else{/* Alltag: Trucker-Kappe, Stirnband, Rad- und Skihelm, Strickmütze. X/Y = Punkt in halben Kopfbreiten/-höhen ab der Stirnlinie y0 */
+  const y0=T+b*0.42,S='#23262b',X=v=>hx+v*a,Y=v=>y0+v*b,fill=(p,c)=>{p();ctx.fillStyle=c;ctx.fill()},clip=(p,f)=>{ctx.save();p();ctx.clip();f();ctx.restore()},rr=(x,y,w,h,r)=>()=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r)};ctx.lineCap=ctx.lineJoin='round';
+  /* Kuppel: halbe Breite w, Höhe h, top = wie flach sie oben ist */const crown=(w,h,e,top)=>()=>{ctx.beginPath();ctx.moveTo(X(-w),y0);ctx.bezierCurveTo(X(-w*1.05),Y(-h*0.72),X(-w*top),Y(-h),hx,Y(-h));ctx.bezierCurveTo(X(w*top),Y(-h),X(w*1.05),Y(-h*0.72),X(w),y0);ctx.quadraticCurveTo(hx,Y(-e),X(-w),y0);ctx.closePath()};
+  /* Licht von links, Schatten auf der Stirn, Berg als Logo */
+  const licht=(p,k=1)=>clip(p,()=>{const G=ctx.createLinearGradient(X(-1.2),0,X(1.2),0);G.addColorStop(0,'rgba(255,255,255,'+0.2*k+')');G.addColorStop(0.45,'rgba(255,255,255,0)');G.addColorStop(1,'rgba(0,0,0,'+0.24*k+')');ctx.fillStyle=G;ctx.fillRect(X(-3),Y(-3),a*6,b*6)});
+  const stirn=(o=0.18)=>{ctx.save();eggPath(ctx,hx,cy,a*2,b*2);ctx.clip();ctx.fillStyle='rgba(70,30,10,'+o+')';ctx.beginPath();ctx.ellipse(hx,Y(0.18),a*0.95,b*0.15,0,0,7);ctx.fill();ctx.restore()};
+  const berg=(x,y,q,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x-q,y+q*0.55);ctx.lineTo(x-q*0.25,y-q*0.6);ctx.lineTo(x+q*0.1,y-q*0.08);ctx.lineTo(x+q*0.36,y-q*0.38);ctx.lineTo(x+q,y+q*0.55);ctx.closePath();ctx.fill()};
+  if(g==='cap'){/* Netz an den Seiten, helle Front mit Aufnäher, gewölbter Schirm */
+   const c=PC('#2f6b55'),cr=crown(1.04,0.76,0.02,0.56);stirn();fill(cr,c);
+   clip(cr,()=>{ctx.fillStyle='rgba(255,255,255,.3)';const q=a*0.1;ctx.beginPath();for(let i=-13;i<=13;i++)for(let j=0;j<11;j++){const x=hx+(i+(j%2)/2)*q,y=Y(-0.02)-j*q*0.9;ctx.moveTo(x,y);ctx.arc(x,y,q*0.24,0,7)}ctx.fill();
+    fill(()=>{ctx.beginPath();ctx.moveTo(X(-0.7),y0);ctx.bezierCurveTo(X(-0.76),Y(-0.5),X(-0.42),Y(-0.8),hx,Y(-0.8));ctx.bezierCurveTo(X(0.42),Y(-0.8),X(0.76),Y(-0.5),X(0.7),y0);ctx.closePath()},'#f3eee4')});licht(cr);
+   fill(rr(X(-0.4),Y(-0.6),a*0.8,b*0.38,b*0.07),PC('#24584a'));berg(hx,Y(-0.4),a*0.27,'#fff');
+   const vp=()=>{ctx.beginPath();ctx.moveTo(X(-0.96),Y(-0.03));ctx.quadraticCurveTo(hx,Y(-0.17),X(0.96),Y(-0.03));ctx.bezierCurveTo(X(1.12),Y(0.12),X(0.6),Y(0.2),hx,Y(0.2));ctx.bezierCurveTo(X(-0.6),Y(0.2),X(-1.12),Y(0.12),X(-0.96),Y(-0.03));ctx.closePath()};
+   fill(vp,c);licht(vp,0.7);ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=Math.max(0.8,b*0.035);ctx.beginPath();ctx.moveTo(X(-0.92),Y(0.09));ctx.bezierCurveTo(X(-0.6),Y(0.165),X(0.6),Y(0.165),X(0.92),Y(0.09));ctx.stroke()}
+  else if(g==='band'){/* breites Stirnband mit schrägen Streifen (innerhalb des Kopf-Ovals gezeichnet) */
+   const p=()=>{ctx.beginPath();ctx.moveTo(X(-1.3),Y(-0.2));ctx.quadraticCurveTo(hx,Y(-0.1),X(1.3),Y(-0.2));ctx.lineTo(X(1.3),Y(0.12));ctx.quadraticCurveTo(hx,Y(0.24),X(-1.3),Y(0.12));ctx.closePath()};fill(p,PC('#e8312f'));
+   clip(p,()=>{for(const[x,w,c]of[[-0.5,0.42,PC('#c42624')],[-0.02,0.16,'#fff'],[0.24,0.08,'rgba(255,255,255,.65)']])fill(()=>{ctx.beginPath();ctx.moveTo(X(x),Y(0.4));ctx.lineTo(X(x+0.42),Y(-0.3));ctx.lineTo(X(x+0.42+w),Y(-0.3));ctx.lineTo(X(x+w),Y(0.4))},c)});licht(p,0.8)}
+  else if(g==='helmet'){/* Tourenhelm: runde Schale, schräge Schlitze, Schirm, Riemen */
+   const sh=crown(1.17,0.8,0.1,0.76);ctx.strokeStyle=S;ctx.lineWidth=Math.max(1,b*0.05);for(const q of[-1,1]){ctx.beginPath();ctx.moveTo(X(q*0.99),y0);ctx.quadraticCurveTo(X(q*1.02),cy+b*0.1,X(q*0.9),cy+b*0.34);ctx.quadraticCurveTo(X(q*0.62),cy+b*0.86,hx,cy+b*0.95);ctx.stroke()}
+   stirn(0.14);fill(()=>{ctx.beginPath();ctx.moveTo(X(-1.1),Y(-0.1));ctx.quadraticCurveTo(hx,Y(-0.2),X(1.1),Y(-0.1));ctx.lineTo(X(1.02),Y(0.1));ctx.quadraticCurveTo(hx,y0,X(-1.02),Y(0.1));ctx.closePath()},S);fill(sh,PC('#f2c200'));
+   clip(sh,()=>{ctx.strokeStyle=S;ctx.lineWidth=a*0.13;for(const q of[-1,1])for(const[x1,y1,x2,y2]of[[0.28,-0.5,0.62,-0.44],[0.5,-0.27,0.86,-0.2]]){ctx.beginPath();ctx.moveTo(X(q*x1),Y(y1));ctx.quadraticCurveTo(X(q*((x1+x2)/2+0.07)),Y((y1+y2)/2),X(q*x2),Y(y2));ctx.stroke()}});licht(sh,0.8);
+   fill(()=>{ctx.beginPath();ctx.moveTo(X(-0.86),Y(-0.09));ctx.quadraticCurveTo(hx,Y(-0.22),X(0.86),Y(-0.09));ctx.bezierCurveTo(X(0.95),Y(0.06),X(0.4),Y(0.11),hx,Y(0.11));ctx.bezierCurveTo(X(-0.4),Y(0.11),X(-0.95),Y(0.06),X(-0.86),Y(-0.09));ctx.closePath()},S);
+   ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=b*0.045;ctx.beginPath();ctx.moveTo(X(-0.98),Y(-0.3));ctx.quadraticCurveTo(X(-0.88),Y(-0.58),X(-0.6),Y(-0.7));ctx.stroke()}
+  else if(g==='beanie'){/* Strickmütze: Rippen, breiter Umschlag mit Etikett */
+   const cr=crown(1.08,0.9,0,0.6),cf=()=>{ctx.beginPath();ctx.moveTo(X(-1.13),Y(-0.3));ctx.quadraticCurveTo(hx,Y(-0.38),X(1.13),Y(-0.3));ctx.quadraticCurveTo(X(1.17),Y(-0.1),X(1.1),Y(0.08));ctx.quadraticCurveTo(hx,Y(0.02),X(-1.1),Y(0.08));ctx.quadraticCurveTo(X(-1.17),Y(-0.1),X(-1.13),Y(-0.3));ctx.closePath()};
+   const rip=(p,n,y1,y2,k)=>clip(p,()=>{ctx.strokeStyle='rgba(0,0,0,.2)';ctx.lineWidth=a*0.055;for(let i=-n;i<=n;i++){ctx.beginPath();ctx.moveTo(X(i/n*1.1),Y(y1));ctx.quadraticCurveTo(X(i/n*1.08),Y((y1+y2)/2),X(i/n*k),Y(y2));ctx.stroke()}});
+   stirn();fill(cr,PC('#d62f3a'));rip(cr,6,-0.2,-0.9,0.6);licht(cr);fill(cf,PC('#b8222d'));rip(cf,9,0.1,-0.4,1.12);licht(cf);fill(rr(X(0.22),Y(-0.24),a*0.5,b*0.21,b*0.03),'#c89a5e');berg(X(0.47),Y(-0.13),a*0.12,'#4a3018')}
+  else if(g==='ski'){/* Skihelm: Ohrenpolster, Kinnriemen, verspiegelte Brille auf der Stirn */
+   const sh=crown(1.2,0.88,0.02,0.8);ctx.strokeStyle=S;ctx.lineWidth=b*0.07;ctx.beginPath();ctx.moveTo(X(-0.98),cy+b*0.2);ctx.quadraticCurveTo(X(-0.72),cy+b*0.9,hx,cy+b*0.97);ctx.quadraticCurveTo(X(0.72),cy+b*0.9,X(0.98),cy+b*0.2);ctx.stroke();
+   for(const q of[-1,1])fill(rr(X(q*1.02)-a*0.19,Y(-0.12),a*0.38,b*0.86,a*0.18),S);fill(sh,PC('#d62f3a'));clip(sh,()=>{ctx.strokeStyle=S;ctx.lineWidth=a*0.12;for(const q of[-1,1]){ctx.beginPath();ctx.moveTo(X(q*0.3),Y(-0.62));ctx.lineTo(X(q*0.62),Y(-0.55));ctx.stroke()}});licht(sh);
+   fill(()=>{ctx.beginPath();ctx.moveTo(X(-1.2),Y(-0.3));ctx.quadraticCurveTo(hx,Y(-0.42),X(1.2),Y(-0.3));ctx.lineTo(X(1.21),Y(-0.08));ctx.quadraticCurveTo(hx,Y(-0.16),X(-1.21),Y(-0.08));ctx.closePath()},S);
+   const br=k=>()=>{const w=0.88*k,h=0.24*k,m=-0.17;ctx.beginPath();ctx.moveTo(X(-w*0.8),Y(m-h));ctx.quadraticCurveTo(hx,Y(m-h*1.25),X(w*0.8),Y(m-h));ctx.quadraticCurveTo(X(w*1.08),Y(m-h),X(w),Y(m+h*0.3));ctx.quadraticCurveTo(X(w*0.9),Y(m+h*1.1),X(w*0.45),Y(m+h));ctx.quadraticCurveTo(X(w*0.15),Y(m+h*0.95),hx,Y(m+h*0.62));ctx.quadraticCurveTo(X(-w*0.15),Y(m+h*0.95),X(-w*0.45),Y(m+h));ctx.quadraticCurveTo(X(-w*0.9),Y(m+h*1.1),X(-w),Y(m+h*0.3));ctx.quadraticCurveTo(X(-w*1.08),Y(m-h),X(-w*0.8),Y(m-h));ctx.closePath()};
+   fill(br(1),'#f4f4f2');const G=ctx.createLinearGradient(X(-0.8),0,X(0.8),0);for(const q of[[0,'#ff9d2e'],[0.4,'#f0467a'],[0.75,'#7a4be0'],[1,'#2f9be8']])G.addColorStop(...q);fill(br(0.84),G);
+   clip(br(0.84),()=>{for(const[x,w]of[[-0.55,0.16],[-0.3,0.06]])fill(()=>{ctx.beginPath();ctx.moveTo(X(x),Y(0.2));ctx.lineTo(X(x+0.25),Y(-0.5));ctx.lineTo(X(x+0.25+w),Y(-0.5));ctx.lineTo(X(x+w),Y(0.2))},'rgba(255,255,255,.4)')})}}}
 /* Frau: lange Haare hinter dem Kopf (Vorderansicht) bzw. Pferdeschwanz, der beim Gehen schwingt (Seitenansicht, o.dir) */
 function drawHair(ctx,hx,cy,a,b,o){ctx.fillStyle=PC('#5a3b22');
  if(o.dir){const d=o.dir<0?-1:1,sw=Math.sin((o.ph||0)*2)*0.16+Math.sin(o.t*1.7)*0.05,x0=hx-d*a*0.8,y0=cy-b*0.35;ctx.save();ctx.translate(x0,y0);ctx.rotate(d*(0.55+sw));ctx.beginPath();ctx.moveTo(-a*0.24,0);ctx.quadraticCurveTo(-a*0.42,b*0.75,0,b*1.3);ctx.quadraticCurveTo(a*0.34,b*0.7,a*0.24,0);ctx.closePath();ctx.fill();ctx.restore();ctx.fillStyle=PC('#d62f3a');ctx.beginPath();ctx.arc(x0,y0,a*0.16,0,7);ctx.fill()}
@@ -1068,10 +1072,10 @@ function drawHead(ctx,hx,hy,hr,o){
  if(mm==='jaw')drawJaw(ctx,hx,cy,fw,b,M.open,M.wide);
  if(o.effort>0.05){ctx.fillStyle='rgba(235,60,40,'+(0.30*o.effort)+')';ctx.fillRect(hx-fw,cy-fh,fw*2,fh*2)}
  if(mm==='draw')drawMouth(ctx,hx,cy,b,0.03+0.25*M.open,o.effort);
- if(gear==='band')drawGear(ctx,'bandIn',hx,cy,a,b,P,o.t);
+ if(gear==='band')drawGear(ctx,'band',hx,cy,a,b,P,o.t);
  ctx.restore();
  /* Kopfbedeckung auf dem Oval; mit Foto höher, damit das Gesicht frei bleibt */
- drawGear(ctx,gear==='band'?'bandOut':gear,hx,cy,a,b,P,o.t,o.dir);
+ if(gear!=='band')drawGear(ctx,gear,hx,cy,a,b,P,o.t,o.dir);
  ctx.restore();return{cy,a,b}}
 /* Trinken in der Pause: q 0..1 = Flasche heben, drei Schlucke, absetzen. Wird NACH dem Kopf gezeichnet, sonst verdeckt er die Flasche.
    D: Schulter (sx,sy), Seite sg, Ärmelfarbe c und -breite w; Flasche wächst mit dem Kopf, die Öffnung sitzt am Mund */
@@ -1372,7 +1376,7 @@ function drawFig(ctx,st,g0){
    limb(-2,-104,30,-82,7,SA);ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(30,-82,3.8,0,7);ctx.fill();limb(28,-88,34,-62,4,'#555');
    const wv=Math.sin(t*7);/* winkt nach außen, neben dem Kinn */limb(-7-TW*0.42,-103,-39+wv,-120+wv*4,7,SA);ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(-40+wv,-122+wv*4,3.8,0,7);ctx.fill();
    ctx.restore();ctx.restore();
-   head=neckHead([-6*ks,-94+12*ks],[-6*ks,-94-40*ks],'beanie',8*ks);
+   head=neckHead([-6*ks,-94+12*ks],[-6*ks,-94-40*ks],'ski',8*ks);
   }else if(down>0.3){
    const sway=Math.sin(t*2.6)*5,ro=sway*0.012;
    ctx.save();ctx.rotate(ro);
@@ -1383,7 +1387,7 @@ function drawFig(ctx,st,g0){
    limb(sh[0],sh[1],20,-52,7,SA);ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(20,-52,3.8,0,7);ctx.fill();limb(20,-52,-44,-26+sway,3,'#555');
    for(let i=0;i<8;i++){const u=(t*2.2+i/8)%1;ctx.globalAlpha=(1-u)*0.85;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-44-u*60,-6-u*(12+(i%3)*9),3+u*6,0,7);ctx.fill()}ctx.globalAlpha=1;
    ctx.restore();
-   head=neckHead(hip,sh,'beanie',TW/2);
+   head=neckHead(hip,sh,'ski',TW/2);
   }else{
    const skin=g>0.03,sw=Math.sin(ph)*(skin?9:14)*amp,ln=skin?10+effort*6:2;
    ski(sw,-3,84,0);ski(-sw,-3,84,0);
@@ -1391,7 +1395,7 @@ function drawFig(ctx,st,g0){
    for(const sg of[-1,1]){const fx=sg*sw*0.9+sg*3;const kn=ik(hip[0],hip[1],fx,-10,28,28,-1);limb(hip[0],hip[1],kn[0],kn[1],10,PANT);limb(kn[0],kn[1],fx,-10,9,PANT);ctx.fillStyle=BOOT;rr(fx-8,-14,16,9,3);ctx.fill()}
    limb(hip[0],hip[1],sh[0],sh[1],TW,SUIT);
    for(const sg of[-1,1]){const pl=Math.sin(ph+(sg>0?0:Math.PI))*amp;let hx2=16+pl*8*(sg>0?1:-1),hy2=-62-pl*4;if(ch){/* beide Arme samt Stöcken hoch, je Schulterseite einer */up.push({sx:sh[0]+sg*TW*0.36,sy:sh[1]+4,sg,c:SA,w:7,pole:1});continue}if(drinking&&sg>0){drk={sx:sh[0],sy:sh[1]+4,sg:1,c:SA,w:7};limb(24,-62,20,0,3,'#555');continue}limb(sh[0],sh[1]+4,hx2,hy2,7,SA);ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(hx2,hy2,3.8,0,7);ctx.fill();limb(hx2,hy2,hx2-18-pl*12,0,3,'#555')}
-   head=neckHead(hip,sh,'beanie',TW/2);
+   head=neckHead(hip,sh,'ski',TW/2);
   }
  }
  ctx.restore();
@@ -1635,7 +1639,7 @@ const TIPS={
  dogGr:'Wie groß der Hund neben den Personen ist. Bei einem Hund nach Foto schlägt die App die Größe passend zur ähnlichsten Rasse vor, du kannst sie ändern.',
  dogSex:'Nur beim Gassi gehen: Ein Rüde hebt beim Pinkeln das Bein, eine Hündin hockt sich hin.',
  avFest:'Die Tour war an einem Festtag, deshalb tragen die Figuren etwas Passendes, auch mit Gesichtsfoto: Weihnachtsmütze (24.–26. Dezember), Hasenohren (Karsamstag bis Ostermontag), Hexenhut oder Kürbis (31. Oktober). Ausschalten entfernt es.',
- avGear:'Kopfbedeckung der Figur. „Automatisch“: Kappe beim Wandern, Stirnband beim Laufen, Helm beim Radfahren, Mütze beim Skifahren, keine beim Gassi gehen. War die Tour an einem Festtag, wird daraus eine passende.',
+ avGear:'Kopfbedeckung der Figur. „Automatisch“: Kappe beim Wandern, Stirnband beim Laufen, Radhelm beim Radfahren, Skihelm mit Brille beim Skifahren, keine beim Gassi gehen. War die Tour an einem Festtag, wird daraus eine passende.',
  avRem:'Speichert Foto und Ausschnitt nur im Browser dieses Geräts (nicht im Internet), damit du es beim nächsten Mal nicht neu wählen musst.',
  avZ:'Vergrößert das Foto im Oval. Geht auch mit zwei Fingern oder dem Mausrad direkt im Oval.',
  avR:'Dreht das Foto, falls der Kopf schief ist.',
